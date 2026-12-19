@@ -1,13 +1,12 @@
 import { Link, NavLink } from 'react-router-dom';
 import { ClipboardList } from 'lucide-react';
 import { site } from '../config/site';
+import MegaMenu from './MegaMenu';
 import { useQuote } from '../context/QuoteContext';
 
 const nav = [
   { to: '/cong-cu', label: 'Công cụ' },
   { to: '/tin-tuc', label: 'Tin tức' },
-  { to: '/mau-tham', label: 'Tất cả mã thảm' },
-  { to: '/san-pham', label: 'Thảm trơn' },
   { to: '/hoi-dap', label: 'Hỏi đáp' },
 ];
 
@@ -20,6 +19,7 @@ export default function Header() {
           {site.brandName}
         </Link>
         <nav className="hidden items-center gap-6 text-sm font-medium text-stone-600 sm:flex">
+          <MegaMenu />
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'text-brand' : 'hover:text-stone-900')}>
               {n.label}
@@ -38,6 +38,8 @@ export default function Header() {
         </Link>
       </div>
       <nav className="flex gap-6 overflow-x-auto border-t border-stone-100 px-4 py-2 text-sm font-medium text-stone-600 sm:hidden">
+        <NavLink to="/mau-tham" className={({ isActive }) => (isActive ? 'text-brand' : '')}>Các loại thảm</NavLink>
+        <NavLink to="/san-pham" className={({ isActive }) => (isActive ? 'text-brand' : '')}>Thảm trơn</NavLink>
         {nav.map((n) => (
           <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'text-brand' : '')}>
             {n.label}

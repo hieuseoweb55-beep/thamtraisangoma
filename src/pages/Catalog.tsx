@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import raw from '../data/catalog.json';
 import { useSeo } from '../lib/seo';
@@ -12,10 +12,12 @@ const PAGE = 60;
 
 export default function Catalog() {
   useSeo('Tất cả mã thảm', 'Danh mục hơn 200 mã thảm cuộn, thảm tấm và thảm trang trí: thảm trơn, hoa văn, sang trọng. Lọc theo loại thảm và dòng thảm.', '/mau-tham');
-  const [type, setType] = useState('');
-  const [line, setLine] = useState('');
+  const [sp] = useSearchParams();
+  const [type, setType] = useState(sp.get('loai') ?? '');
+  const [line, setLine] = useState(sp.get('dong') ?? '');
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(PAGE);
+  useEffect(() => { setType(sp.get('loai') ?? ''); setLine(sp.get('dong') ?? ''); setLimit(PAGE); }, [sp]);
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();
     return items.filter((x) => (!type || x.t === type) && (!line || x.l === line) && (!k || x.c.toLowerCase().includes(k)));
