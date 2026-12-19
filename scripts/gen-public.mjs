@@ -28,7 +28,7 @@ export const toMarkdown = (a) => {
 mkdirSync('public/tin-tuc', { recursive: true });
 for (const a of articles) writeFileSync(`public/tin-tuc/${a.slug}.md`, toMarkdown(a));
 
-const paths = ['/', '/cong-cu', ...tools.map((t) => t.to), '/tin-tuc', ...articles.map((a) => `/tin-tuc/${a.slug}`), '/mau-tham', '/san-pham', ...products.map((p) => `/san-pham/${p.id}`), '/bao-gia', '/hoi-dap'];
+const paths = ['/', '/cong-cu', ...tools.map((t) => t.to), '/tin-tuc', ...articles.map((a) => `/tin-tuc/${a.slug}`), '/mau-tham', '/tu-van', '/san-pham', ...products.map((p) => `/san-pham/${p.id}`), '/bao-gia', '/hoi-dap'];
 const today = new Date().toISOString().slice(0, 10);
 const lastmod = (p) => (p.startsWith('/tin-tuc/') ? articles.find((a) => `/tin-tuc/${a.slug}` === p)?.updated ?? today : today);
 writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${base}${p === '/' ? '' : p}${p === '/' ? '/' : ''}</loc><lastmod>${lastmod(p)}</lastmod></url>`).join('\n')}\n</urlset>\n`);

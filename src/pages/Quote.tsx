@@ -67,7 +67,8 @@ export default function Quote() {
       {rows.length === 0 ? (
         <div className="mt-8 rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center">
           <p className="text-stone-600">Chưa có mã nào trong danh sách.</p>
-          <Link to="/san-pham" className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-white">Chọn mã thảm</Link>
+          {prefill && <p className="mx-auto mt-4 max-w-2xl rounded-lg bg-teal-50 p-3 text-left text-sm text-teal-950">Nhu cầu của bạn: {prefill}<br />Chọn ít nhất một mã thảm, nhu cầu này sẽ được điền sẵn vào ghi chú.</p>}
+          <Link to="/san-pham" state={prefill ? { note: prefill } : undefined} className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-white">Chọn mã thảm</Link>
         </div>
       ) : (
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]">

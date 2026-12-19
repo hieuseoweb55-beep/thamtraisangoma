@@ -5,6 +5,7 @@ import MegaMenu from './MegaMenu';
 import { useQuote } from '../context/QuoteContext';
 
 const nav = [
+  { to: '/tu-van', label: 'Tư vấn chọn thảm' },
   { to: '/cong-cu', label: 'Công cụ' },
   { to: '/tin-tuc', label: 'Tin tức' },
   { to: '/hoi-dap', label: 'Hỏi đáp' },
