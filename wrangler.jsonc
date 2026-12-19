@@ -1,0 +1,17 @@
+{
+  // Tên khác với Worker "thamtraisangoma" đang chạy, nên không đè lên site cũ.
+  "name": "dai-ly-tham-tron",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // Điền tên miền thật (https://ten-mien.vn) để chỉ cho phép form từ site mình gửi. Để trống = không kiểm tra.
+    "ALLOWED_ORIGIN": "",
+    // Từ số m² này trở lên, tin Telegram gắn nhãn ĐƠN LỚN.
+    "BIG_ORDER_M2": "100"
+  }
+}

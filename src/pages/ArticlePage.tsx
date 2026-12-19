@@ -1,0 +1,45 @@
+import { Link, useParams } from 'react-router-dom';
+import { articleBySlug, articles } from '../data/articles';
+import { useSeo } from '../lib/seo';
+import { articleLd, viDate } from '../lib/ld';
+import { site } from '../config/site';
+import NotFound from './NotFound';
+
+export default function ArticlePage() {
+  const { slug = '' } = useParams();
+  const a = articleBySlug(slug);
+  useSeo(a?.title ?? 'Không tìm thấy bài viết', a?.description ?? '', `/tin-tuc/${slug}`, a ? articleLd(a, site.siteUrl, site.brandName) : undefined);
+  if (!a) return <NotFound />;
+  const more = articles.filter((x) => x.slug !== a.slug).slice(0, 3);
+  return (
+    <article className="mx-auto max-w-3xl px-4 py-10">
+      <Link to="/tin-tuc" className="text-sm text-stone-600 hover:text-brand">← Tất cả bài viết</Link>
+      <p className="mt-4 text-xs text-stone-500"><span className="font-semibold text-brand">{a.category}</span> · Đăng <time dateTime={a.date}>{viDate(a.date)}</time> · Cập nhật <time dateTime={a.updated}>{viDate(a.updated)}</time> · {a.minutes} phút đọc</p>
+      <h1 className="mt-2 text-3xl font-bold leading-tight">{a.title}</h1>
+      <div className="mt-8 space-y-4 text-stone-700">
+        {a.body.map((b, i) => {
+          if (b.t === 'h2') return <h2 key={i} className="pt-4 text-xl font-bold text-stone-900">{b.x}</h2>;
+          if (b.t === 'p') return <p key={i} className="leading-relaxed">{b.x}</p>;
+          if (b.t === 'ul') return <ul key={i} className="list-disc space-y-1.5 pl-5">{b.x.map((x) => <li key={x}>{x}</li>)}</ul>;
+          if (b.t === 'note') return <p key={i} className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{b.x}</p>;
+          return (
+            <div key={i} className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-stone-100"><tr>{b.head.map((h) => <th key={h} className="p-3">{h}</th>)}</tr></thead>
+                <tbody>{b.rows.map((r, j) => <tr key={j} className="border-t border-stone-100">{r.map((c, k) => <td key={k} className={`p-3 ${k === 0 ? 'font-medium' : ''}`}>{c}</td>)}</tr>)}</tbody>
+              </table>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-10 rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600"><b>Cơ sở nội dung:</b> {a.basis} Trang này cũng có bán thảm trơn nên hãy đối chiếu thêm với nguồn khác khi quyết định mua.</p>
+      {a.tool && (
+        <Link to={a.tool.to} className="mt-10 inline-block rounded-lg bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-dark">{a.tool.label}</Link>
+      )}
+      <aside className="mt-12 border-t border-stone-200 pt-6">
+        <h2 className="font-semibold">Đọc tiếp</h2>
+        <ul className="mt-2 space-y-1 text-sm">{more.map((m) => <li key={m.slug}><Link className="text-brand underline" to={`/tin-tuc/${m.slug}`}>{m.title}</Link></li>)}</ul>
+      </aside>
+    </article>
+  );
+}

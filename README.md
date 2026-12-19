@@ -1,52 +1,48 @@
-# Goma Carpet - Website Kho Thảm Sàn Cao Cấp
+# Easy Carpet (bản làm lại, chưa đăng)
 
-Website React + Vite cho Goma Carpet: danh mục sản phẩm, giỏ hàng, công cụ tính toán vật tư/vận chuyển, khuyến mãi.
+Trang cẩm nang và công cụ về thảm trải sàn. Bán hàng chỉ là phần phụ: danh mục mã thảm trơn và form xin báo giá.
+Đây là bản sao độc lập, KHÔNG đè lên site `thamtraisangoma.io.vn` đang chạy.
 
-## Chạy thử ở máy tính (local)
+## Cấu trúc
+- `/` trang chủ, `/cong-cu/*` 4 công cụ, `/tin-tuc/*` 6 bài, `/san-pham` mã thảm, `/bao-gia` form, `/hoi-dap`
+- `site.config.json`: tên, tên miền, số điện thoại, Zalo, email, ngưỡng đơn lớn. Sửa ở đây, không phải sửa code.
+- `src/data/articles.ts`: nội dung bài viết. `src/data/faq.ts`: hỏi đáp. `src/data/groups.ts`: mô tả 4 dòng thảm.
+- `src/data/products.json`: 31 mã thảm trơn (Rainbow C, 866, PT, Sapphire). Không có giá, không có tồn kho.
+- `src/data/pricing.ts`: giá hiển thị công khai (đang để trống). KHÔNG ghi giá đại lý hay giá sàn vào đây.
+- `src/lib/calc.ts`: thuật toán tính cuộn, tấm, so sánh báo giá (có kiểm thử).
+- `worker/index.ts`: nhận form, gửi Telegram. Token nằm trong secret, không nằm trong JS của trang.
 
-**Yêu cầu:** Node.js (bản 18 trở lên).
+## Chạy thử ở máy
+    npm install
+    npm run dev            # trang chạy ở http://localhost:3000 (form báo giá cần Worker, xem dưới)
+    npm run lint           # kiểm tra kiểu
+    npm run test:worker && node --experimental-strip-types scripts/test-calc.mjs
 
-1. Cài thư viện:
-   ```
-   npm install
-   ```
-2. (Tuỳ chọn) Nếu muốn bật thông báo đơn hàng qua Telegram, copy `.env.example` thành `.env.local` rồi điền `VITE_TELEGRAM_BOT_TOKEN` và `VITE_TELEGRAM_CHAT_ID` của bạn.
-3. Chạy web:
-   ```
-   npm run dev
-   ```
-   Mở trình duyệt vào `http://localhost:3000`.
+## Đăng lên Cloudflare (khuyến nghị: nối GitHub, Cloudflare tự build)
+1. Tạo repo GitHub RIÊNG TƯ, đẩy thư mục này lên.
+2. Cloudflare > Workers & Pages > Create > Import a repository. Build command `npm run build`, deploy command `npx wrangler deploy`.
+3. Đặt secret: `npx wrangler secret put TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` (tạo bot MỚI ở @BotFather, đừng dùng lại token cũ).
+4. Trong `site.config.json` đổi `siteUrl` thành tên miền thật, trong `wrangler.jsonc` điền `ALLOWED_ORIGIN` (ví dụ https://ten-mien.vn).
+5. Gắn tên miền ở tab Domains của Worker.
+`wrangler.jsonc` đã bật chế độ SPA (route như /tin-tuc/... tải lại không lỗi) và chỉ cho Worker chạy với /api/*.
 
-## Build bản chạy thật (production)
+## Còn thiếu / cần Hiếu quyết trước khi đăng
+- Tên miền (tên thương hiệu đã chốt: Easy Carpet; siteUrl vẫn đang là example.com, đổi trong site.config.json).
+- Số điện thoại / Zalo / email (đang trống, nút liên hệ tự ẩn).
+- Ảnh sản phẩm: đang TẮT, dùng ô màu tham khảo. Chỉ bật khi Goma cho phép: `node scripts/merge-images.mjs` rồi đặt `showProductImages: true`.
+- Giá công khai (pricing.ts), hóa đơn, đặt cọc, thời gian giao: chưa hứa gì trên site.
+- Đọc lại 6 bài kiến thức bằng con mắt của người trong nghề và sửa chỗ nào chưa đúng thực tế. Bài chỉ nêu kiến thức chung, không ghi giá thị trường.
+- Rate limit cho /api/quote: hiện có chặn kích thước, ô bẫy bot, kiểm tra Origin. Nếu bị spam thì thêm Cloudflare Rate Limiting.
 
-```
-npm run build
-```
+## Cập nhật: trang Tin tức và dữ liệu cho AI đọc
 
-Kết quả nằm trong thư mục `dist/` — đây là các file tĩnh (HTML/CSS/JS) có thể upload lên bất kỳ hosting tĩnh nào.
+- `/tin-tuc`: danh sách bài theo danh mục, mới nhất trước. Mỗi bài có ngày đăng, ngày cập nhật và mục "Cơ sở nội dung" (trong `src/data/articles.ts`).
+- Khi `npm run build`, hệ thống tự sinh: `sitemap.xml`, `robots.txt`, `llms.txt`, `feed.xml`, bản Markdown từng bài (`/tin-tuc/<slug>.md`) và HTML dựng sẵn có JSON-LD cho `/tin-tuc` và từng bài (`scripts/gen-public.mjs`, `scripts/prerender.mjs`).
+- Cần Node từ 22.6 trở lên (đọc trực tiếp file .ts). Cloudflare Git build: đặt biến môi trường `NODE_VERSION=22` nếu build báo lỗi.
+- **Việc bắt buộc trước khi đăng:** đổi `siteUrl` trong `site.config.json` sang tên miền thật, vì sitemap, canonical, llms.txt và RSS đều lấy từ đó.
+- Thêm bài mới: thêm một mục vào `articles` trong `src/data/articles.ts`, build lại là các file trên tự cập nhật.
 
-## Deploy lên Cloudflare Pages (miễn phí)
+## Hai công cụ mới
 
-Vì domain đang quản lý ở Cloudflare, cách nhanh nhất:
-
-1. Đẩy toàn bộ thư mục này lên một repo GitHub (private hoặc public đều được — chỉ cần đừng commit file `.env` hay `.env.local`, chúng đã được `.gitignore` loại trừ sẵn).
-2. Vào [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create application** → tab **Pages** → **Connect to Git**.
-3. Chọn repo vừa đẩy lên. Ở phần cấu hình build:
-   - **Framework preset:** Vite
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Nếu dùng tính năng Telegram, vào **Settings → Environment variables** của Pages project, thêm `VITE_TELEGRAM_BOT_TOKEN` và `VITE_TELEGRAM_CHAT_ID`.
-5. Bấm **Save and Deploy**. Sau khi build xong, Cloudflare cho một domain dạng `ten-du-an.pages.dev`.
-6. Gắn domain riêng: vào project Pages vừa tạo → **Custom domains** → **Set up a custom domain** → nhập domain của bạn (vì domain đã ở Cloudflare, DNS sẽ tự trỏ, thường có hiệu lực sau vài phút).
-
-File `public/_redirects` đã có sẵn để các route như `/san-pham`, `/gio-hang`... hoạt động đúng khi tải lại trang (SPA routing).
-
-### Cách thay thế: kéo-thả không cần Git
-
-Nếu không muốn dùng GitHub: chạy `npm run build` ở máy bạn, sau đó vào Cloudflare Pages → **Upload assets** → kéo thả thư mục `dist/` vào. Cách này nhanh nhưng phải build và upload lại thủ công mỗi khi sửa code.
-
-## Lưu ý quan trọng
-
-- **Đã gỡ tính năng chat AI (Thùy Linh)** dùng Gemini API — theo yêu cầu, vì tính năng này cần API key và nếu để lộ ở phía client (trình duyệt) trên hosting tĩnh miễn phí thì bất kỳ ai cũng có thể lấy trộm key từ mã nguồn web.
-- **2 ảnh kho** (`goma_warehouse_1.jpg`, `goma_warehouse_2.jpg` ở trang Khuyến Mãi) trong file gốc bạn tải về đã bị **hỏng dữ liệu nặng** (không phải lỗi từ tôi — file gốc đã lỗi khi bạn tải xuống). Tôi đã thay tạm bằng ảnh placeholder màu xám để web không bị vỡ giao diện. Bạn nên thay 2 file này bằng ảnh thật tại `src/assets/images/`.
-- **Token Telegram cũ đã bị lộ** trong file `.env.example` gốc — hãy vào Telegram, chat với `@BotFather`, tạo token mới cho bot để vô hiệu hoá token cũ.
+- `/cong-cu/tho-tham`: đọc `src/data/installers.json` (đang rỗng). Chỉ hiện người có `"consent": true`. Mẫu dữ liệu ở `installers.example.json`. Chỉ đăng khi thợ đã đồng ý.
+- `/cong-cu/vat-tu`: đọc `src/data/supplies.json`, nội dung chung, không hãng, không giá, link tìm Shopee/Lazada theo từ khóa.

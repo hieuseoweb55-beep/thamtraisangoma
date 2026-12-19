@@ -1,0 +1,29 @@
+# Easy Carpet
+
+> Bạn chọn, bạn quyết, bạn làm chủ. Kiến thức, công cụ tính toán và báo giá cho người đang cần thảm trải sàn. Trang tin tức, kiến thức và công cụ tính toán về thảm trải sàn (tiếng Việt). Người vận hành cũng bán thảm trơn, phần danh mục mã thảm và báo giá là hàng của người bán, các bài kiến thức không nhằm quảng cáo.
+
+## Tin tức và kiến thức (bản Markdown)
+- [Phân loại thảm trải sàn: cuộn, tấm, chất liệu sợi và cấu trúc bề mặt](https://thamtraisangoma.io.vn/tin-tuc/phan-loai-tham-trai-san.md): Cách phân loại thảm trải sàn theo hình thức, chất liệu sợi, cấu trúc bề mặt và lớp đế, để chọn đúng loại cho công trình. (Kiến thức, cập nhật 2026-12-18)
+- [Cách đọc thông số thảm: độ dày, trọng lượng g/m², mật độ, khổ](https://thamtraisangoma.io.vn/tin-tuc/cach-doc-thong-so-tham.md): Hiểu các thông số trên bảng thông số thảm trải sàn: tổng độ dày, trọng lượng g/m², cấu trúc sợi, khổ cuộn, và cách so sánh giữa các mã. (Kiến thức, cập nhật 2026-12-18)
+- [Giá thảm trải sàn phụ thuộc vào những yếu tố nào?](https://thamtraisangoma.io.vn/tin-tuc/gia-tham-trai-san-phu-thuoc-gi.md): Các yếu tố quyết định giá thảm trải sàn, đơn vị tính giá, và danh sách cần hỏi khi nhận báo giá để so sánh công bằng. (Giá cả, cập nhật 2026-12-18)
+- [Cách lót thảm cuộn: từ chuẩn bị mặt nền đến nối và cố định](https://thamtraisangoma.io.vn/tin-tuc/cach-lot-tham-cuon.md): Các bước lót thảm cuộn tại công trình: kiểm tra mặt nền, đo cắt dư, thả phẳng, nối thảm, cố định và hoàn thiện viền. (Thi công, cập nhật 2026-12-18)
+- [Cách lát thảm tấm: kiểu lát, thứ tự và số tấm dự phòng](https://thamtraisangoma.io.vn/tin-tuc/cach-lot-tham-tam.md): Hướng dẫn lát thảm tấm 50 x 50 cm: bắt đầu từ đâu, các kiểu lát phổ biến, hướng sợi và cách tính số tấm dự phòng. (Thi công, cập nhật 2026-12-18)
+- [Chọn thảm theo công trình: văn phòng, showroom, quán, sự kiện, nhà ở](https://thamtraisangoma.io.vn/tin-tuc/chon-tham-theo-cong-trinh.md): Các tiêu chí chọn thảm trải sàn cho từng loại công trình: lưu lượng đi lại, vệ sinh, khả năng thay thế, ngân sách và thẩm mỹ. (Kiến thức, cập nhật 2026-12-18)
+
+## Công cụ tính toán
+- [Tính số m² và hao hụt theo mặt bằng](https://thamtraisangoma.io.vn/cong-cu/tinh-m2): Nhập phòng chữ nhật hoặc chữ L, biết nên mua bao nhiêu mét dài thảm cuộn, mấy mối nối hoặc bao nhiêu tấm.
+- [So sánh báo giá](https://thamtraisangoma.io.vn/cong-cu/so-sanh-bao-gia): Quy các báo giá về giá thực trên mỗi m² dùng được, gồm ship, VAT và hao hụt.
+- [Gợi ý loại thảm](https://thamtraisangoma.io.vn/cong-cu/chon-tham): Ba câu hỏi ngắn để biết nên chọn thảm cuộn hay thảm tấm, sợi vòng hay sợi xén.
+- [Quy đổi m², tấm, trọng lượng](https://thamtraisangoma.io.vn/cong-cu/quy-doi): Đổi m² sang số tấm 50 x 50 cm và ước tính khối lượng hàng để tính vận chuyển.
+- [Thợ thảm gợi ý](https://thamtraisangoma.io.vn/cong-cu/tho-tham): Tìm thợ thi công thảm theo khu vực, chỉ hiển thị người đã đồng ý đăng thông tin.
+- [Vật tư hỗ trợ thi công](https://thamtraisangoma.io.vn/cong-cu/vat-tu): Keo, băng keo, nẹp, lót đệm, dụng cụ: vật tư nào cần cho thảm cuộn hay thảm tấm.
+- [Tìm mẫu thảm theo ảnh](https://thamtraisangoma.io.vn/cong-cu/tim-tham-theo-anh): Tải ảnh thảm bạn thích, nhận gợi ý mã thảm trơn gần màu nhất và chỉnh lại ngay trên bảng chọn.
+- [Ước tính khối lượng và loại xe](https://thamtraisangoma.io.vn/cong-cu/uoc-tinh-xe): Biết hàng nặng khoảng bao nhiêu kg và thường đi xe máy, van hay xe tải khi giao trong nội thành TP.HCM.
+
+## Độ tin cậy
+- Nội dung là kiến thức chung của ngành, chưa đối chiếu tiêu chuẩn kỹ thuật riêng của từng nhà sản xuất. Mỗi bài có mục "Cơ sở nội dung".
+- Trang không công bố bảng giá thị trường. Giá thay đổi theo số lượng, thời điểm và địa điểm giao.
+
+## Nguồn cấp tin
+- [RSS](https://thamtraisangoma.io.vn/feed.xml)
+- [Sitemap](https://thamtraisangoma.io.vn/sitemap.xml)

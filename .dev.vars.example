@@ -1,0 +1,4 @@
+# Chạy thử Worker ở máy: copy file này thành .dev.vars rồi điền.
+# Khi đăng thật: wrangler secret put TELEGRAM_BOT_TOKEN  /  wrangler secret put TELEGRAM_CHAT_ID
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=

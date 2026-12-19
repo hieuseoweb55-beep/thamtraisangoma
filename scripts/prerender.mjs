@@ -1,0 +1,46 @@
+// Chạy SAU vite build: dựng sẵn HTML đầy đủ nội dung cho /tin-tuc và từng bài, để công cụ tìm kiếm và AI
+// không chạy JavaScript vẫn đọc được. Khi trình duyệt tải xong, React sẽ thay nội dung này bằng bản tương tác.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { articles, sortedArticles } from '../src/data/articles.ts';
+import { articleLd, websiteLd, viDate } from '../src/lib/ld.ts';
+
+const cfg = JSON.parse(readFileSync('site.config.json', 'utf8'));
+const base = cfg.siteUrl.replace(/\/$/, '');
+const tpl = readFileSync('dist/index.html', 'utf8');
+const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const bodyHtml = (a) => a.body.map((b) => {
+  if (b.t === 'h2') return `<h2>${e(b.x)}</h2>`;
+  if (b.t === 'p') return `<p>${e(b.x)}</p>`;
+  if (b.t === 'note') return `<p><em>${e(b.x)}</em></p>`;
+  if (b.t === 'ul') return `<ul>${b.x.map((x) => `<li>${e(x)}</li>`).join('')}</ul>`;
+  return `<table><thead><tr>${b.head.map((h) => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}).join('\n');
+
+function page(path, title, description, root, ld) {
+  const full = `${title} | ${cfg.brandName}`;
+  const url = base + path;
+  let h = tpl
+    .replace(/<title>.*?<\/title>/s, `<title>${e(full)}</title>`)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${e(description)}" />`);
+  const extra = [
+    `<link rel="canonical" href="${url}" />`,
+    `<meta property="og:title" content="${e(full)}" />`,
+    `<meta property="og:description" content="${e(description)}" />`,
+    `<meta property="og:type" content="${ld?.['@type'] === 'Article' ? 'article' : 'website'}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    ld ? `<script type="application/ld+json" data-ld="1">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : '',
+  ].join('\n    ');
+  h = h.replace('</head>', `    ${extra}\n  </head>`).replace('<div id="root"></div>', `<div id="root">${root}</div>`);
+  const dir = `dist${path}`;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(`${dir}/index.html`, h);
+}
+
+for (const a of articles) {
+  const root = `<article><p>${e(a.category)} · Đăng ${viDate(a.date)} · Cập nhật ${viDate(a.updated)}</p><h1>${e(a.title)}</h1>\n${bodyHtml(a)}\n<p><strong>Cơ sở nội dung:</strong> ${e(a.basis)}</p><p><a href="/tin-tuc">Tất cả bài viết</a></p></article>`;
+  page(`/tin-tuc/${a.slug}`, a.title, a.description, root, articleLd(a, base, cfg.brandName));
+}
+const listRoot = `<h1>Tin tức và kiến thức</h1><ul>${sortedArticles().map((a) => `<li><a href="/tin-tuc/${a.slug}">${e(a.title)}</a> (${e(a.category)}, ${viDate(a.date)}): ${e(a.description)}</li>`).join('')}</ul>`;
+page('/tin-tuc', 'Tin tức và kiến thức thảm trải sàn', 'Bài viết về phân loại thảm, cách đọc thông số, giá cả, cách lót thảm cuộn và thảm tấm, chọn thảm theo công trình. Có ngày đăng và cơ sở nội dung.', listRoot, websiteLd(base, cfg.brandName, cfg.tagline));
+console.log(`prerender: ${articles.length + 1} trang HTML dựng sẵn`);

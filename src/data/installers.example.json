@@ -1,0 +1,12 @@
+[
+  {
+    "id": "vi-du-1",
+    "name": "Tên thợ (ví dụ)",
+    "phone": "09xx xxx xxx",
+    "province": "TP.HCM",
+    "districts": ["Bình Tân", "Tân Phú"],
+    "skills": ["cuon", "tam"],
+    "note": "Ghi chú ngắn, ví dụ: nhận công trình nhỏ và vừa",
+    "consent": true
+  }
+]

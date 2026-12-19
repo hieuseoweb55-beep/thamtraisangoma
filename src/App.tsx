@@ -1,44 +1,65 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
-import ZaloButton from './components/ZaloButton';
+import FloatingContact from './components/FloatingContact';
+import { QuoteProvider } from './context/QuoteContext';
 import Home from './pages/Home';
-import Sitemap from './pages/Sitemap';
 import Products from './pages/Products';
 import ProductDetail from './pages/ProductDetail';
-import Tools from './pages/Tools';
-import About from './pages/About';
-import Cart from './pages/Cart';
-import Promotions from './pages/Promotions';
-import { CartProvider } from './context/CartContext';
-import { InventoryProvider } from './context/InventoryContext';
+import Quote from './pages/Quote';
+import HowTo from './pages/HowTo';
 import NotFound from './pages/NotFound';
+import ToolsIndex from './pages/ToolsIndex';
+import NewsIndex from './pages/NewsIndex';
+import ArticlePage from './pages/ArticlePage';
+import AreaCalc from './tools/AreaCalc';
+import QuoteCompare from './tools/QuoteCompare';
+import Picker from './tools/Picker';
+import Converter from './tools/Converter';
+import Installers from './tools/Installers';
+import Supplies from './tools/Supplies';
+import PhotoSearch from './tools/PhotoSearch';
+import ShipEstimate from './tools/ShipEstimate';
+
+function ScrollTop() {
+  const { pathname } = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  return null;
+}
 
 export default function App() {
   return (
-    <InventoryProvider>
-      <CartProvider>
-        <Router>
-          <div className="flex flex-col min-h-screen bg-bg text-text-main font-sans">
-            <Header />
-            <main className="flex-grow">
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/sitemap" element={<Sitemap />} />
-                <Route path="/san-pham" element={<Products />} />
-                <Route path="/san-pham/:id" element={<ProductDetail />} />
-                <Route path="/cong-cu" element={<Tools />} />
-                <Route path="/khuyen-mai" element={<Promotions />} />
-                <Route path="/ve-goma" element={<About />} />
-                <Route path="/gio-hang" element={<Cart />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </main>
-            <Footer />
-            <ZaloButton />
-          </div>
-        </Router>
-      </CartProvider>
-    </InventoryProvider>
+    <QuoteProvider>
+      <BrowserRouter>
+        <ScrollTop />
+        <div className="flex min-h-screen flex-col">
+          <Header />
+          <main className="flex-1">
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/san-pham" element={<Products />} />
+              <Route path="/san-pham/:id" element={<ProductDetail />} />
+              <Route path="/bao-gia" element={<Quote />} />
+              <Route path="/hoi-dap" element={<HowTo />} />
+              <Route path="/cong-cu" element={<ToolsIndex />} />
+              <Route path="/cong-cu/tinh-m2" element={<AreaCalc />} />
+              <Route path="/cong-cu/so-sanh-bao-gia" element={<QuoteCompare />} />
+              <Route path="/cong-cu/chon-tham" element={<Picker />} />
+              <Route path="/cong-cu/quy-doi" element={<Converter />} />
+              <Route path="/cong-cu/tho-tham" element={<Installers />} />
+              <Route path="/cong-cu/vat-tu" element={<Supplies />} />
+              <Route path="/cong-cu/tim-tham-theo-anh" element={<PhotoSearch />} />
+              <Route path="/cong-cu/uoc-tinh-xe" element={<ShipEstimate />} />
+              <Route path="/tin-tuc" element={<NewsIndex />} />
+              <Route path="/tin-tuc/:slug" element={<ArticlePage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </main>
+          <Footer />
+          <FloatingContact />
+        </div>
+      </BrowserRouter>
+    </QuoteProvider>
   );
 }
