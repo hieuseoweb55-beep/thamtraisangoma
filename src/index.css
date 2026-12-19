@@ -11,3 +11,9 @@
   body { @apply bg-stone-50 text-stone-900 font-sans antialiased; }
   :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 }
+
+.pile {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 1.3px), radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.3px);
+  background-size: 6px 6px, 6px 6px;
+  background-position: 0 0, 3px 3px;
+}

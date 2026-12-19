@@ -10,7 +10,7 @@ export function Swatch({ p, className = '' }: { p: Product; className?: string }
     return <img src={p.images[0]} alt={`Thảm ${p.code}`} loading="lazy" referrerPolicy="no-referrer" className={`object-cover ${className}`} />;
   }
   return (
-    <div className={`flex items-end ${className}`} style={{ backgroundColor: p.swatch }} role="img" aria-label={`Màu ${p.color}`}>
+    <div className={`pile flex items-end ${className}`} style={{ backgroundColor: p.swatch }} role="img" aria-label={`Màu ${p.color}`}>
       <span className="m-2 rounded bg-white/85 px-2 py-0.5 text-[11px] text-stone-600">Màu tham khảo</span>
     </div>
   );
