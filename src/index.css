@@ -17,3 +17,18 @@
   background-size: 6px 6px, 6px 6px;
   background-position: 0 0, 3px 3px;
 }
+
+/* Viền đậm hơn và đổ bóng nhẹ cho thẻ, tạo độ sâu */
+body { background-color: #f1efeb; }
+.border-stone-200 { border-color: #c9c3ba; }
+.rounded-xl.border, .rounded-2xl.border, .rounded-lg.border {
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.08), 0 6px 16px -6px rgb(28 25 23 / 0.14);
+}
+a.rounded-xl.border:hover, a.rounded-2xl.border:hover, a.group.rounded-xl:hover {
+  border-color: var(--color-brand);
+  box-shadow: 0 2px 4px rgb(28 25 23 / 0.1), 0 12px 24px -8px rgb(28 25 23 / 0.22);
+  transform: translateY(-2px);
+}
+a.rounded-xl.border, a.rounded-2xl.border { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+header.sticky { box-shadow: 0 1px 0 #c9c3ba, 0 4px 12px -6px rgb(28 25 23 / 0.15); }
+input, select, textarea { border-color: #b8b1a7; }
