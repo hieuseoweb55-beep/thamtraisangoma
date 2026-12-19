@@ -6,7 +6,8 @@ import { useQuote } from '../context/QuoteContext';
 const nav = [
   { to: '/cong-cu', label: 'Công cụ' },
   { to: '/tin-tuc', label: 'Tin tức' },
-  { to: '/san-pham', label: 'Mã thảm trơn' },
+  { to: '/mau-tham', label: 'Tất cả mã thảm' },
+  { to: '/san-pham', label: 'Thảm trơn' },
   { to: '/hoi-dap', label: 'Hỏi đáp' },
 ];
 

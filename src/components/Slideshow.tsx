@@ -15,7 +15,7 @@ interface Slide {
 }
 
 const slides: Slide[] = [
-  { tag: 'Thảm trải sàn', title: 'Thảm trải sàn cho nhà, văn phòng, khách sạn', text: 'Thảm cuộn trải liền cả phòng, thảm tấm 50 x 50 cm thay từng ô. Xem màu, hiểu thông số rồi hãy chọn.', cta: 'Xem các loại thảm', to: '/san-pham', ids: ['c101', 'c104', 'c102', 'c204', '866-09', 'pt05'], bg: 'from-rose-950 to-stone-900' },
+  { tag: 'Thảm trải sàn', title: 'Thảm trải sàn cho nhà, văn phòng, khách sạn', text: 'Thảm cuộn trải liền cả phòng, thảm tấm 50 x 50 cm thay từng ô. Xem màu, hiểu thông số rồi hãy chọn.', cta: 'Xem 328 mã thảm', to: '/mau-tham', ids: ['c101', 'c104', 'c102', 'c204', '866-09', 'pt05'], bg: 'from-rose-950 to-stone-900' },
   { tag: 'Thảm cuộn', title: 'Thảm cuộn: trải liền một khối, cắt theo mét dài', text: 'Khổ 3,66 m, cắt theo chiều dài cần dùng. Công cụ tự chia dải và đếm mối nối cho phòng của bạn.', cta: 'Tính thảm cuộn', to: '/cong-cu/tinh-m2', ids: ['866-01', '866-04', 'c201', 'c203', 'c206', '866-09'], bg: 'from-stone-900 to-slate-800' },
   { tag: 'Thảm tấm', title: 'Thảm tấm 50 x 50 cm: hỏng ô nào thay ô đó', text: 'Dễ vận chuyển, dễ lắp, phối màu theo ý. Đếm số tấm kèm tấm dự phòng chỉ trong vài giây.', cta: 'Tính thảm tấm', to: '/cong-cu/tinh-m2', ids: ['pt03', 'pt04', 'pt05', 'pt06', 'pt07', 'pt08'], bg: 'from-slate-900 to-sky-950' },
   { tag: 'Thợ thảm & thi công', title: 'Kiến thức thi công: lót, nối mối, dán keo', text: 'Vật tư cần chuẩn bị, cách lót thảm, ước tính xe chở. Tài liệu cho người tự làm và cho thợ.', cta: 'Công cụ cho thợ thảm', to: '/cong-cu/tho-tham', ids: ['c01', 'c05', 'c09', 'c10', 'c11', 'c02'], bg: 'from-amber-950 to-stone-900' },
