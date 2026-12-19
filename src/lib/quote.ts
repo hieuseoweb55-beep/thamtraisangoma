@@ -5,7 +5,7 @@ export interface QuotePayload {
   projectType: string;
   note: string;
   website: string; // ô ẩn chống bot, phải để trống
-  items: { code: string; group: string; type: 'cuon' | 'tam'; width: string; qtyM2: number }[];
+  items: { code: string; group: string; type: string; width: string; qtyM2: number }[];
 }
 
 export async function submitQuote(p: QuotePayload): Promise<{ ok: true; ref: string } | { ok: false; error: string }> {

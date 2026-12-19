@@ -2,8 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Trash2, CheckCircle2 } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
-import { productById } from '../data/products';
-import { groupBySlug } from '../data/groups';
+import { resolveItem } from '../lib/quoteItem';
 import { site, zaloHref, phoneHref } from '../config/site';
 import { submitQuote } from '../lib/quote';
 import { fmtM2, tamFromM2 } from '../lib/format';
@@ -24,7 +23,7 @@ export default function Quote() {
   const [done, setDone] = useState<string | null>(null);
 
   const rows = useMemo(
-    () => items.map((i) => ({ ...i, p: productById(i.id) })).filter((r): r is typeof r & { p: NonNullable<typeof r.p> } => !!r.p),
+    () => items.map((i) => ({ ...i, p: resolveItem(i.id) })).filter((r): r is typeof r & { p: NonNullable<typeof r.p> } => !!r.p),
     [items],
   );
   const total = rows.reduce((s, r) => s + r.qty, 0);
@@ -44,7 +43,7 @@ export default function Quote() {
     setBusy(true);
     const res = await submitQuote({
       ...form,
-      items: rows.map((r) => ({ code: r.p.code, group: groupBySlug(r.p.group)?.name ?? r.p.group, type: r.p.type, width: r.p.width, qtyM2: r.qty })),
+      items: rows.map((r) => ({ code: r.p.code, group: r.p.group, type: r.p.type, width: r.p.width, qtyM2: r.qty })),
     });
     setBusy(false);
     if (res.ok) { setDone(res.ref); clear(); } else setErr(res.error);
@@ -56,7 +55,7 @@ export default function Quote() {
         <CheckCircle2 className="mx-auto h-14 w-14 text-brand" aria-hidden />
         <h1 className="mt-4 text-2xl font-bold">Đã nhận yêu cầu báo giá</h1>
         <p className="mt-2 text-stone-600">Mã yêu cầu: <b>{done}</b>. Chúng tôi sẽ liên hệ qua số điện thoại bạn đã để lại.</p>
-        <Link to="/san-pham" className="mt-8 inline-block text-brand underline">Xem thêm mã thảm</Link>
+        <Link to="/mau-tham" className="mt-8 inline-block text-brand underline">Xem thêm mã thảm</Link>
       </div>
     );
   }
@@ -68,17 +67,19 @@ export default function Quote() {
         <div className="mt-8 rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center">
           <p className="text-stone-600">Chưa có mã nào trong danh sách.</p>
           {prefill && <p className="mx-auto mt-4 max-w-2xl rounded-lg bg-teal-50 p-3 text-left text-sm text-teal-950">Nhu cầu của bạn: {prefill}<br />Chọn ít nhất một mã thảm, nhu cầu này sẽ được điền sẵn vào ghi chú.</p>}
-          <Link to="/san-pham" state={prefill ? { note: prefill } : undefined} className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-white">Chọn mã thảm</Link>
+          <Link to="/mau-tham" state={prefill ? { note: prefill } : undefined} className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-white">Chọn mã thảm</Link>
         </div>
       ) : (
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
           <div className="space-y-3">
             {rows.map((r) => (
               <div key={r.id} className="flex items-center gap-4 rounded-xl border border-stone-200 bg-white p-4">
-                <div className="h-14 w-14 shrink-0 rounded-lg" style={{ backgroundColor: r.p.swatch }} aria-hidden />
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-stone-200" style={r.p.swatch ? { backgroundColor: r.p.swatch } : undefined}>
+                  {r.p.img && <img src={r.p.img} alt={`Thảm ${r.p.code}`} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />}
+                </div>
                 <div className="min-w-0 flex-1">
-                  <Link to={`/san-pham/${r.p.id}`} className="font-semibold hover:text-brand">{r.p.code}</Link>
-                  <p className="truncate text-sm text-stone-500">{groupBySlug(r.p.group)?.name} · {r.p.color} · {r.p.type === 'cuon' ? `khổ ${r.p.width}` : r.p.width}</p>
+                  <Link to={r.p.href} className="font-semibold hover:text-brand">{r.p.code}</Link>
+                  <p className="truncate text-sm text-stone-500">{r.p.sub}</p>
                   {r.p.type === 'tam' && r.qty > 0 && <p className="text-xs text-stone-500">≈ {tamFromM2(r.qty)} tấm</p>}
                 </div>
                 <label className="text-sm">

@@ -49,7 +49,7 @@ export function validate(raw: unknown):
 export function buildMessage(v: Extract<ReturnType<typeof validate>, { ok: true }>, ref: string, bigAt: number): string {
   const total = v.items.reduce((s, i) => s + i.qtyM2, 0);
   const big = total >= bigAt;
-  const lines = v.items.map((i) => `• <b>${esc(i.code)}</b> (${esc(i.group)}${i.type === 'cuon' ? `, khổ ${esc(i.width)}` : ', tấm'}): ${i.qtyM2} m²`);
+  const lines = v.items.map((i) => `• <b>${esc(i.code)}</b> (${esc(i.group)}${i.type === 'cuon' ? (i.width ? `, khổ ${esc(i.width)}` : ', cuộn') : i.type === 'trangtri' ? ', thảm trang trí' : ', tấm'}): ${i.qtyM2} m²`);
   return [
     big ? `🔴 <b>ĐƠN LỚN</b> (từ ${bigAt} m²) - Hiếu xử lý trực tiếp` : '🟢 <b>Yêu cầu báo giá mới</b>',
     `Mã: <code>${ref}</code>`,

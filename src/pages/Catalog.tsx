@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Check, Plus, Search } from 'lucide-react';
+import { useQuote } from '../context/QuoteContext';
+import { catId } from '../lib/quoteItem';
 import raw from '../data/catalog.json';
 import { useSeo } from '../lib/seo';
 
@@ -12,6 +14,7 @@ const PAGE = 60;
 
 export default function Catalog() {
   useSeo('Tất cả mã thảm', 'Danh mục hơn 200 mã thảm cuộn, thảm tấm và thảm trang trí: thảm trơn, hoa văn, sang trọng. Lọc theo loại thảm và dòng thảm.', '/mau-tham');
+  const { add, has } = useQuote();
   const [sp] = useSearchParams();
   const [type, setType] = useState(sp.get('loai') ?? '');
   const [line, setLine] = useState(sp.get('dong') ?? '');
@@ -54,7 +57,9 @@ export default function Catalog() {
             <div className="p-3">
               <p className="font-semibold">{x.c}</p>
               <p className="text-xs text-stone-500">{x.l} · {typeLabel[x.t] ?? 'Thảm'}</p>
-              <Link to="/bao-gia" className="mt-2 inline-block text-xs font-semibold text-brand">Hỏi báo giá mã này</Link>
+              <button onClick={() => add(catId(x.s))} disabled={has(catId(x.s))} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-brand px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500">
+                {has(catId(x.s)) ? <><Check className="h-3.5 w-3.5" /> Đã trong danh sách</> : <><Plus className="h-3.5 w-3.5" /> Thêm vào báo giá</>}
+              </button>
             </div>
           </div>
         ))}
