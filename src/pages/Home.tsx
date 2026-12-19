@@ -50,7 +50,7 @@ export default function Home() {
 
       {allPhotos().length > 0 && (
         <section className="mx-auto max-w-6xl px-4 pt-16">
-          <div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-2xl font-bold">Dòng thảm hoa văn và sang trọng</h2><Link to="/mau-tham" className="text-sm font-semibold text-brand">Xem tất cả 328 mã</Link></div>
+          <div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-2xl font-bold">Dòng thảm hoa văn và sang trọng</h2><Link to="/mau-tham" className="text-sm font-semibold text-brand">Xem tất cả mã</Link></div>
           <p className="mt-1 text-sm text-stone-600">Một phần các dòng thảm có hoa văn, dùng cho phòng khách, khách sạn, văn phòng. Ảnh minh họa, màu thực tế có thể khác.</p>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {collections.map((c) => (
