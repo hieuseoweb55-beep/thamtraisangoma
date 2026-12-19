@@ -10,6 +10,8 @@ import { faq } from '../data/faq';
 import { useSeo } from '../lib/seo';
 import { ArticleCover, HeroArt, RollVsTile, SwatchStrip, ToolArt } from '../components/Illus';
 import { allPhotos, photoOf } from '../lib/photos';
+import { collections } from '../data/collections';
+import Slideshow from '../components/Slideshow';
 
 export default function Home() {
   useSeo(
@@ -19,26 +21,14 @@ export default function Home() {
   );
   return (
     <>
-      <section className="border-b border-stone-200 bg-gradient-to-b from-white to-stone-100">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:py-20 lg:grid-cols-2">
-          <div>
-          <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Hiểu rõ thảm trải sàn trước khi bạn chọn và mua</h1>
-          <p className="mt-4 text-xl font-semibold text-brand">{site.slogan}</p>
-          <p className="mt-3 max-w-2xl text-lg text-stone-600">{site.tagline}. Phân loại thảm, cách đọc thông số, giá cả, cách lót và các công cụ tính toán, miễn phí.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/cong-cu" className="inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark"><Calculator className="h-4 w-4" /> Dùng công cụ</Link>
-            <Link to="/tin-tuc" className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-6 py-3 font-semibold hover:border-brand"><BookOpen className="h-4 w-4" /> Đọc tin tức</Link>
-          </div>
-          </div>
-          {photoOf('c101') ? (
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              {['c101', 'c104', 'c102', '866-09', 'pt05', 'c05'].map((id, i) => (
-                <img key={id} src={photoOf(id)} alt={`Thảm ${id.toUpperCase()}`} loading={i < 3 ? 'eager' : 'lazy'} referrerPolicy="no-referrer" className={`aspect-square w-full rounded-xl object-cover shadow-sm ${i % 2 ? 'translate-y-3' : ''}`} />
-              ))}
-            </div>
-          ) : <HeroArt className="w-full" />}
+      <Slideshow title="Hiểu rõ thảm trải sàn trước khi bạn chọn và mua" />
+
+      <div className="border-b border-stone-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-5 text-center">
+          <p className="text-lg font-semibold text-brand">{site.slogan}</p>
+          <p className="mt-1 text-stone-600">{site.tagline}. Phân loại thảm, cách đọc thông số, giá cả, cách lót và công cụ tính toán miễn phí.</p>
         </div>
-      </section>
+      </div>
 
       {allPhotos().length > 0 && (
         <section className="pt-12">
@@ -53,6 +43,24 @@ export default function Home() {
                 <p className="mt-1.5 text-sm font-semibold">{ph.code}</p>
                 <p className="text-xs text-stone-500">{ph.color}</p>
               </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {allPhotos().length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pt-16">
+          <h2 className="text-2xl font-bold">Dòng thảm hoa văn và sang trọng</h2>
+          <p className="mt-1 text-sm text-stone-600">Một phần các dòng thảm có hoa văn, dùng cho phòng khách, khách sạn, văn phòng. Ảnh minh họa, màu thực tế có thể khác.</p>
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {collections.map((c) => (
+              <div key={c.name} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+                <img src={c.src} alt={`Thảm ${c.name}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[3/4] w-full object-cover" />
+                <div className="p-3">
+                  <p className="font-semibold">{c.name}</p>
+                  <p className="text-xs text-stone-500">{c.kind} · {c.style}</p>
+                </div>
+              </div>
             ))}
           </div>
         </section>

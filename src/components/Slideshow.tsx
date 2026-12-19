@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { photoOf } from '../lib/photos';
+import { HeroArt, RollVsTile } from './Illus';
+
+interface Slide {
+  tag: string;
+  title: string;
+  text: string;
+  cta: string;
+  to: string;
+  ids: string[];
+  bg: string;
+}
+
+const slides: Slide[] = [
+  { tag: 'Thảm trải sàn', title: 'Thảm trải sàn cho nhà, văn phòng, khách sạn', text: 'Thảm cuộn trải liền cả phòng, thảm tấm 50 x 50 cm thay từng ô. Xem màu, hiểu thông số rồi hãy chọn.', cta: 'Xem các loại thảm', to: '/san-pham', ids: ['c101', 'c104', 'c102', 'c204', '866-09', 'pt05'], bg: 'from-rose-950 to-stone-900' },
+  { tag: 'Thảm cuộn', title: 'Thảm cuộn: trải liền một khối, cắt theo mét dài', text: 'Khổ 3,66 m, cắt theo chiều dài cần dùng. Công cụ tự chia dải và đếm mối nối cho phòng của bạn.', cta: 'Tính thảm cuộn', to: '/cong-cu/tinh-m2', ids: ['866-01', '866-04', 'c201', 'c203', 'c206', '866-09'], bg: 'from-stone-900 to-slate-800' },
+  { tag: 'Thảm tấm', title: 'Thảm tấm 50 x 50 cm: hỏng ô nào thay ô đó', text: 'Dễ vận chuyển, dễ lắp, phối màu theo ý. Đếm số tấm kèm tấm dự phòng chỉ trong vài giây.', cta: 'Tính thảm tấm', to: '/cong-cu/tinh-m2', ids: ['pt03', 'pt04', 'pt05', 'pt06', 'pt07', 'pt08'], bg: 'from-slate-900 to-sky-950' },
+  { tag: 'Thợ thảm & thi công', title: 'Kiến thức thi công: lót, nối mối, dán keo', text: 'Vật tư cần chuẩn bị, cách lót thảm, ước tính xe chở. Tài liệu cho người tự làm và cho thợ.', cta: 'Công cụ cho thợ thảm', to: '/cong-cu/tho-tham', ids: ['c01', 'c05', 'c09', 'c10', 'c11', 'c02'], bg: 'from-amber-950 to-stone-900' },
+];
+
+export default function Slideshow({ title }: { title: string }) {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused) return;
+    const t = window.setInterval(() => setI((n) => (n + 1) % slides.length), 5500);
+    return () => window.clearInterval(t);
+  }, [paused]);
+  const go = (n: number) => setI((n + slides.length) % slides.length);
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label="Giới thiệu"
+      className="relative overflow-hidden border-b border-stone-200 text-white"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div className="grid">
+        {slides.map((s, k) => {
+          const imgs = s.ids.map((id) => ({ id, src: photoOf(id) })).filter((x) => x.src);
+          const Heading = k === 0 ? 'h1' : 'h2';
+          return (
+            <div key={s.tag} aria-hidden={k !== i} className={`col-start-1 row-start-1 bg-gradient-to-br ${s.bg} transition-opacity duration-700 ${k === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+              <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr]">
+                <div className="order-2 lg:order-1">
+                  <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide">{s.tag}</span>
+                  <Heading className="mt-4 text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">{k === 0 ? title : s.title}</Heading>
+                  <p className="mt-4 max-w-xl text-lg text-white/85">{s.text}</p>
+                  <div className="mt-7 flex flex-wrap gap-3">
+                    <Link to={s.to} tabIndex={k === i ? 0 : -1} className="rounded-lg bg-white px-6 py-3 font-semibold text-stone-900 hover:bg-stone-100">{s.cta}</Link>
+                    <Link to="/tin-tuc" tabIndex={k === i ? 0 : -1} className="rounded-lg border border-white/50 px-6 py-3 font-semibold hover:bg-white/10">Đọc kiến thức</Link>
+                  </div>
+                </div>
+                <div className="order-1 lg:order-2">
+                  {imgs.length >= 4 ? (
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                      {imgs.slice(0, 6).map((x, n) => (
+                        <img key={x.id} src={x.src} alt={`Mẫu thảm ${x.id.toUpperCase()}`} loading={k === 0 ? 'eager' : 'lazy'} referrerPolicy="no-referrer" className={`aspect-square w-full rounded-lg object-cover shadow-lg ring-1 ring-white/20 ${n === 0 ? 'col-span-2 row-span-2' : ''}`} />
+                      ))}
+                    </div>
+                  ) : k === 2 ? <RollVsTile className="w-full rounded-xl bg-white p-3" /> : <HeroArt className="w-full rounded-xl bg-white p-3" />}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <button aria-label="Slide trước" onClick={() => go(i - 1)} className="absolute left-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-black/40 p-2 hover:bg-black/60 sm:block"><ChevronLeft className="h-5 w-5" /></button>
+      <button aria-label="Slide sau" onClick={() => go(i + 1)} className="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-black/40 p-2 hover:bg-black/60 sm:block"><ChevronRight className="h-5 w-5" /></button>
+      <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-2">
+        {slides.map((s, k) => (
+          <button key={s.tag} aria-label={`Slide ${k + 1}: ${s.tag}`} onClick={() => setI(k)} className={`h-2 rounded-full transition-all ${k === i ? 'w-6 bg-white' : 'w-2 bg-white/50'}`} />
+        ))}
+      </div>
+    </section>
+  );
+}
