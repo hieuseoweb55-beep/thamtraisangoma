@@ -110,9 +110,17 @@ const palettes: Record<string, [string, string, string]> = {
 };
 
 // Ảnh bìa bài viết theo danh mục: lớp cắt ngang của thảm, thanh giá, mối nối.
-export function ArticleCover({ category, seed = 0, className = '' }: { category: string; seed?: number; className?: string }) {
+export function ArticleCover({ category, seed = 0, className = '', photo }: { category: string; seed?: number; className?: string; photo?: string }) {
   const [a, b, bg] = palettes[category] ?? ['#0f766e', '#115e59', '#f0fdfa'];
   const id = `ac${seed}${category.length}`;
+  if (photo) {
+    return (
+      <div className={`relative overflow-hidden bg-stone-200 ${className}`}>
+        <img src={photo} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold" style={{ color: a }}>{category}</span>
+      </div>
+    );
+  }
   let art: ReactElement;
   if (category === 'Giá cả') {
     art = (

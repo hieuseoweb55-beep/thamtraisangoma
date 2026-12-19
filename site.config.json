@@ -5,7 +5,7 @@
   "phone": "",
   "zalo": "",
   "email": "",
-  "showProductImages": false,
+  "showProductImages": true,
   "bigOrderM2": 100,
   "slogan": "Bạn chọn, bạn quyết, bạn làm chủ"
 }

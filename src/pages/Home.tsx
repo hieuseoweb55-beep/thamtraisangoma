@@ -9,6 +9,7 @@ import { tools } from '../data/tools';
 import { faq } from '../data/faq';
 import { useSeo } from '../lib/seo';
 import { ArticleCover, HeroArt, RollVsTile, SwatchStrip, ToolArt } from '../components/Illus';
+import { allPhotos, photoOf } from '../lib/photos';
 
 export default function Home() {
   useSeo(
@@ -29,7 +30,42 @@ export default function Home() {
             <Link to="/tin-tuc" className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-6 py-3 font-semibold hover:border-brand"><BookOpen className="h-4 w-4" /> Đọc tin tức</Link>
           </div>
           </div>
+          {photoOf('c101') ? (
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {['c101', 'c104', 'c102', '866-09', 'pt05', 'c05'].map((id, i) => (
+                <img key={id} src={photoOf(id)} alt={`Thảm ${id.toUpperCase()}`} loading={i < 3 ? 'eager' : 'lazy'} referrerPolicy="no-referrer" className={`aspect-square w-full rounded-xl object-cover shadow-sm ${i % 2 ? 'translate-y-3' : ''}`} />
+              ))}
+            </div>
+          ) : <HeroArt className="w-full" />}
+        </div>
+      </section>
+
+      {allPhotos().length > 0 && (
+        <section className="pt-12">
+          <div className="mx-auto max-w-6xl px-4">
+            <h2 className="text-2xl font-bold">Bộ màu thảm trơn</h2>
+            <p className="mt-1 text-sm text-stone-600">Vuốt ngang để xem, bấm vào ảnh để xem mã. Màu trên màn hình chỉ mang tính tham khảo.</p>
+          </div>
+          <div className="mt-5 flex gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:px-[max(1rem,calc((100vw-72rem)/2+1rem))]">
+            {allPhotos().map((ph) => (
+              <Link key={ph.id} to={`/san-pham/${ph.id}`} className="group w-40 shrink-0 sm:w-48">
+                <img src={ph.src} alt={`Thảm ${ph.code}, ${ph.color}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full rounded-xl object-cover transition group-hover:scale-[1.02] group-hover:shadow-md" />
+                <p className="mt-1.5 text-sm font-semibold">{ph.code}</p>
+                <p className="text-xs text-stone-500">{ph.color}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="mx-auto max-w-6xl px-4 pt-16">
+        <div className="grid items-center gap-8 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 lg:grid-cols-2">
           <HeroArt className="w-full" />
+          <div>
+            <h2 className="text-2xl font-bold">Từ mặt bằng đến số mét dài cần mua</h2>
+            <p className="mt-3 text-stone-600">Nhập phòng chữ nhật hoặc chữ L, công cụ chia dải thảm theo khổ, đếm mối nối và tính hao hụt. Với thảm tấm, công cụ đếm số tấm 50 x 50 cm kèm tấm dự phòng.</p>
+            <Link to="/cong-cu/tinh-m2" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand">Tính ngay <ArrowRight className="h-4 w-4" /></Link>
+          </div>
         </div>
       </section>
 
@@ -52,9 +88,9 @@ export default function Home() {
           <Link to="/tin-tuc" className="text-sm font-semibold text-brand">Xem tất cả</Link>
         </div>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {sortedArticles().slice(0, 6).map((a) => (
+          {sortedArticles().slice(0, 6).map((a, i) => (
             <Link key={a.slug} to={`/tin-tuc/${a.slug}`} className="overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md">
-              <ArticleCover category={a.category} seed={a.slug.length} className="h-32 w-full" />
+              <ArticleCover category={a.category} seed={a.slug.length} photo={photoOf(['c102','c204','866-09','pt05','c104','c05'][i % 6])} className="h-36 w-full" />
               <div className="p-5">
               <p className="text-xs text-stone-500"><span className="font-semibold text-brand">{a.category}</span> · {viDate(a.date)}</p>
               <h3 className="mt-1 font-semibold leading-snug">{a.title}</h3>
@@ -85,7 +121,11 @@ export default function Home() {
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {groups.map((g) => (
               <Link key={g.slug} to={`/san-pham?nhom=${g.slug}`} className="rounded-lg border border-stone-200 p-4 hover:border-brand">
-                <SwatchStrip colors={products.filter((p) => p.group === g.slug).slice(0, 6).map((p) => p.swatch)} className="mb-3 h-10" />
+                {allPhotos().length > 0 ? (
+                  <div className="mb-3 grid grid-cols-3 gap-1.5">
+                    {products.filter((p) => p.group === g.slug && p.images[0]).slice(0, 3).map((p) => <img key={p.id} src={p.images[0]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full rounded-md object-cover" />)}
+                  </div>
+                ) : <SwatchStrip colors={products.filter((p) => p.group === g.slug).slice(0, 6).map((p) => p.swatch)} className="mb-3 h-10" />}
                 <p className="font-semibold">{g.name}</p>
                 <p className="text-xs text-stone-500">{g.type === 'cuon' ? 'Thảm cuộn' : 'Thảm tấm'} · {products.filter((p) => p.group === g.slug).length} mã</p>
               </Link>
