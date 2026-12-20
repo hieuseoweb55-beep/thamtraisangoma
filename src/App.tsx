@@ -9,6 +9,7 @@ import Home from './pages/Home';
 import Products from './pages/Products';
 import Advise from './pages/Advise';
 import Catalog from './pages/Catalog';
+import CatalogDetail from './pages/CatalogDetail';
 import ProductDetail from './pages/ProductDetail';
 import Quote from './pages/Quote';
 import HowTo from './pages/HowTo';
@@ -46,6 +47,7 @@ export default function App() {
               <Route path="/san-pham" element={<Products />} />
               <Route path="/tu-van" element={<Advise />} />
               <Route path="/mau-tham" element={<Catalog />} />
+              <Route path="/mau-tham/:slug" element={<CatalogDetail />} />
               <Route path="/san-pham/:id" element={<ProductDetail />} />
               <Route path="/bao-gia" element={<Quote />} />
               <Route path="/hoi-dap" element={<HowTo />} />

@@ -51,11 +51,11 @@ export default function Catalog() {
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {list.slice(0, limit).map((x) => (
           <div key={x.s} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-            <div className="aspect-square bg-stone-100">
+            <Link to={`/mau-tham/${x.s}`} className="block aspect-square bg-stone-100">
               <img src={x.i} alt={`Thảm ${x.c}`} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
-            </div>
+            </Link>
             <div className="p-3">
-              <p className="font-semibold">{x.c}</p>
+              <Link to={`/mau-tham/${x.s}`} className="font-semibold hover:text-brand hover:underline">{x.c}</Link>
               <p className="text-xs text-stone-500">{x.l} · {typeLabel[x.t] ?? 'Thảm'}</p>
               <button onClick={() => add(catId(x.s))} disabled={has(catId(x.s))} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-brand px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500">
                 {has(catId(x.s)) ? <><Check className="h-3.5 w-3.5" /> Đã trong danh sách</> : <><Plus className="h-3.5 w-3.5" /> Thêm vào báo giá</>}

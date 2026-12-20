@@ -9,6 +9,7 @@ const cfg = JSON.parse(readFileSync('site.config.json', 'utf8'));
 const base = cfg.siteUrl.replace(/\/$/, '');
 if (base.includes('example.com')) console.warn('CẢNH BÁO: siteUrl trong site.config.json vẫn là example.com. Hãy đổi thành tên miền thật trước khi đăng.');
 const products = JSON.parse(readFileSync('src/data/products.json', 'utf8'));
+const catalog = JSON.parse(readFileSync('src/data/catalog.json', 'utf8'));
 const sorted = [...articles].sort((a, b) => b.date.localeCompare(a.date));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -28,7 +29,7 @@ export const toMarkdown = (a) => {
 mkdirSync('public/tin-tuc', { recursive: true });
 for (const a of articles) writeFileSync(`public/tin-tuc/${a.slug}.md`, toMarkdown(a));
 
-const paths = ['/', '/cong-cu', ...tools.map((t) => t.to), '/tin-tuc', ...articles.map((a) => `/tin-tuc/${a.slug}`), '/mau-tham', '/tu-van', '/san-pham', ...products.map((p) => `/san-pham/${p.id}`), '/bao-gia', '/hoi-dap'];
+const paths = ['/', '/cong-cu', ...tools.map((t) => t.to), '/tin-tuc', ...articles.map((a) => `/tin-tuc/${a.slug}`), '/mau-tham', ...catalog.map((c) => `/mau-tham/${c.s}`), '/tu-van', '/san-pham', ...products.map((p) => `/san-pham/${p.id}`), '/bao-gia', '/hoi-dap'];
 const today = new Date().toISOString().slice(0, 10);
 const lastmod = (p) => (p.startsWith('/tin-tuc/') ? articles.find((a) => `/tin-tuc/${a.slug}` === p)?.updated ?? today : today);
 writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${base}${p === '/' ? '' : p}${p === '/' ? '/' : ''}</loc><lastmod>${lastmod(p)}</lastmod></url>`).join('\n')}\n</urlset>\n`);

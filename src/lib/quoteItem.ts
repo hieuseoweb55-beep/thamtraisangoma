@@ -25,7 +25,7 @@ export function resolveItem(id: string): ResolvedItem | null {
   if (id.startsWith('c:')) {
     const x = catalog.find((c) => c.s === id.slice(2));
     if (!x) return null;
-    return { code: x.c, group: x.l, type: x.t, width: '', img: site.showProductImages ? x.i : undefined, href: `/mau-tham?dong=${encodeURIComponent(x.l)}`, sub: `${x.l} · ${typeName[x.t] ?? 'Thảm'}` };
+    return { code: x.c, group: x.l, type: x.t, width: '', img: site.showProductImages ? x.i : undefined, href: `/mau-tham/${x.s}`, sub: `${x.l} · ${typeName[x.t] ?? 'Thảm'}` };
   }
   const p = products.find((q) => q.id === id);
   if (!p) return null;
