@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { photoOf } from '../lib/photos';
+import { picksFromLines } from '../lib/pattern';
 import { HeroArt, RollVsTile } from './Illus';
 
 interface Slide {
@@ -10,15 +11,18 @@ interface Slide {
   text: string;
   cta: string;
   to: string;
-  ids: string[];
+  spec?: [string, number][];
+  ids?: string[];
   bg: string;
 }
 
+// Thứ tự: hoa văn, sang trọng đứng đầu để tạo ấn tượng đầu; thảm trơn và thi công đứng sau.
 const slides: Slide[] = [
-  { tag: 'Thảm trải sàn', title: 'Thảm trải sàn cho nhà, văn phòng, khách sạn', text: 'Thảm cuộn trải liền cả phòng, thảm tấm 50 x 50 cm thay từng ô. Xem màu, hiểu thông số rồi hãy chọn.', cta: 'Xem tất cả mã thảm', to: '/mau-tham', ids: ['c101', 'c104', 'c102', 'c204', '866-09', 'pt05'], bg: 'from-rose-950 to-stone-900' },
-  { tag: 'Thảm cuộn', title: 'Thảm cuộn: trải liền một khối, cắt theo mét dài', text: 'Khổ 3,66 m, cắt theo chiều dài cần dùng. Công cụ tự chia dải và đếm mối nối cho phòng của bạn.', cta: 'Tính thảm cuộn', to: '/cong-cu/tinh-m2', ids: ['866-01', '866-04', 'c201', 'c203', 'c206', '866-09'], bg: 'from-stone-900 to-slate-800' },
-  { tag: 'Thảm tấm', title: 'Thảm tấm 50 x 50 cm: hỏng ô nào thay ô đó', text: 'Dễ vận chuyển, dễ lắp, phối màu theo ý. Đếm số tấm kèm tấm dự phòng chỉ trong vài giây.', cta: 'Tính thảm tấm', to: '/cong-cu/tinh-m2', ids: ['pt03', 'pt04', 'pt05', 'pt06', 'pt07', 'pt08'], bg: 'from-slate-900 to-sky-950' },
-  { tag: 'Thợ thảm & thi công', title: 'Kiến thức thi công: lót, nối mối, dán keo', text: 'Vật tư cần chuẩn bị, cách lót thảm, ước tính xe chở. Tài liệu cho người tự làm và cho thợ.', cta: 'Công cụ cho thợ thảm', to: '/cong-cu/tho-tham', ids: ['c01', 'c05', 'c09', 'c10', 'c11', 'c02'], bg: 'from-amber-950 to-stone-900' },
+  { tag: 'Thảm hoa văn', title: 'Không gian sang trọng bắt đầu từ tấm thảm hoa văn', text: 'Thảm hoa văn cho phòng khách, khách sạn, nhà hàng, văn phòng. Xem hàng trăm mã, chọn đúng phong cách cho không gian của bạn.', cta: 'Xem thảm hoa văn', to: '/mau-tham', spec: [['Shining', 2], ['Wilton', 1], ['Imperial', 1], ['Boulevard', 1], ['Art Rug', 1]], bg: 'from-stone-950 to-amber-950' },
+  { tag: 'Thảm cuộn hoa văn', title: 'Thảm cuộn hoa văn: trải liền, sang và gọn', text: 'Manila, Wilton, Diamond, SKY, ThaiSilk. Trải liền một khối cho sảnh, hành lang, phòng họp, phòng khách sạn.', cta: 'Xem thảm cuộn', to: '/mau-tham?loai=cuon', spec: [['Manila', 2], ['Diamond', 1], ['SKY', 1], ['ThaiSilk', 1], ['Wilton', 1]], bg: 'from-rose-950 to-stone-900' },
+  { tag: 'Thảm tấm hoa văn', title: 'Thảm tấm: phối họa tiết, hỏng ô nào thay ô đó', text: 'Shining, Melody, JD-CPT. Ghép như một bức tranh, dễ vận chuyển, dễ lắp, dễ thay từng phần.', cta: 'Xem thảm tấm', to: '/mau-tham?loai=tam', spec: [['Shining', 2], ['Melody', 2], ['JD-CPT', 2]], bg: 'from-slate-950 to-indigo-950' },
+  { tag: 'Thảm trơn', title: 'Thảm trơn cho công trình cần gọn và bền', text: 'Rainbow C, 866, PT, Sapphire. Màu cơ bản, dễ phối, công cụ tính m² và hao hụt đi kèm.', cta: 'Xem thảm trơn', to: '/san-pham', ids: ['c101', 'c104', 'c102', 'c204', '866-09', 'pt05'], bg: 'from-stone-900 to-slate-800' },
+  { tag: 'Thợ thảm và thi công', title: 'Kiến thức thi công: lót, nối mối, dán keo', text: 'Vật tư cần chuẩn bị, cách lót thảm, ước tính xe chở. Tài liệu cho người tự làm và cho thợ.', cta: 'Công cụ cho thợ thảm', to: '/cong-cu/tho-tham', spec: [['Wilton', 1], ['Shining', 1], ['Manila', 1], ['Melody', 1], ['Diamond', 1], ['Art Rug', 1]], bg: 'from-amber-950 to-stone-900' },
 ];
 
 export default function Slideshow({ title }: { title: string }) {
@@ -40,7 +44,7 @@ export default function Slideshow({ title }: { title: string }) {
     >
       <div className="grid">
         {slides.map((s, k) => {
-          const imgs = s.ids.map((id) => ({ id, src: photoOf(id) })).filter((x) => x.src);
+          const imgs = s.spec ? picksFromLines(s.spec).map((x) => ({ id: x.code, src: x.src })) : (s.ids ?? []).map((id) => ({ id, src: photoOf(id) })).filter((x) => x.src);
           const Heading = k === 0 ? 'h1' : 'h2';
           return (
             <div key={s.tag} aria-hidden={k !== i} className={`col-start-1 row-start-1 bg-gradient-to-br ${s.bg} transition-opacity duration-700 ${k === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>

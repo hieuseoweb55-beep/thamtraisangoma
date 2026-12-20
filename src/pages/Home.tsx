@@ -10,8 +10,11 @@ import { faq } from '../data/faq';
 import { useSeo } from '../lib/seo';
 import { ArticleCover, HeroArt, RollVsTile, SwatchStrip, ToolArt } from '../components/Illus';
 import { allPhotos, photoOf } from '../lib/photos';
+import { picksFromLines } from '../lib/pattern';
 import { collections } from '../data/collections';
 import Slideshow from '../components/Slideshow';
+
+const COVERS: (string | undefined)[] = picksFromLines([['Shining', 2], ['Wilton', 1], ['Art Rug', 1], ['Manila', 1], ['Diamond', 1], ['Melody', 1]]).map((x) => x.src);
 
 export default function Home() {
   useSeo(
@@ -21,7 +24,7 @@ export default function Home() {
   );
   return (
     <>
-      <Slideshow title="Hiểu rõ thảm trải sàn trước khi bạn chọn và mua" />
+      <Slideshow title="Thảm trải sàn hoa văn và thảm trơn cho không gian sang trọng" />
 
       <div className="border-b border-stone-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-5 text-center">
@@ -29,6 +32,33 @@ export default function Home() {
           <p className="mt-1 text-stone-600">{site.tagline}. Phân loại thảm, cách đọc thông số, giá cả, cách lót và công cụ tính toán miễn phí.</p>
         </div>
       </div>
+
+      {allPhotos().length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pt-12">
+          <div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-2xl font-bold">Thảm hoa văn, sang trọng và quý phái</h2><Link to="/mau-tham" className="text-sm font-semibold text-brand">Xem tất cả mã</Link></div>
+          <p className="mt-1 text-sm text-stone-600">Một phần các dòng thảm có hoa văn, dùng cho phòng khách, khách sạn, văn phòng. Ảnh minh họa, màu thực tế có thể khác.</p>
+          <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+            {picksFromLines([['Shining', 4], ['JD-CPT', 3], ['Wilton', 2], ['Art Rug', 3], ['Melody', 2], ['Manila', 2], ['Imperial', 1], ['Boulevard', 1]]).slice(0, 12).map((x) => (
+              <Link key={x.code} to={`/mau-tham?dong=${encodeURIComponent(x.line)}`} className="group relative overflow-hidden rounded-xl">
+                <img src={x.src} alt={`Thảm ${x.code}, dòng ${x.line}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full object-cover transition group-hover:scale-105" />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 text-xs font-semibold text-white">{x.line} · {x.code}</span>
+              </Link>
+            ))}
+          </div>
+          <h3 className="mt-8 text-lg font-bold">Các dòng nổi bật</h3>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {collections.map((c) => (
+              <div key={c.name} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+                <img src={c.src} alt={`Thảm ${c.name}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[3/4] w-full object-cover" />
+                <div className="p-3">
+                  <p className="font-semibold">{c.name}</p>
+                  <p className="text-xs text-stone-500">{c.kind} · {c.style}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {allPhotos().length > 0 && (
         <section className="pt-12">
@@ -43,24 +73,6 @@ export default function Home() {
                 <p className="mt-1.5 text-sm font-semibold">{ph.code}</p>
                 <p className="text-xs text-stone-500">{ph.color}</p>
               </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {allPhotos().length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 pt-16">
-          <div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-2xl font-bold">Dòng thảm hoa văn và sang trọng</h2><Link to="/mau-tham" className="text-sm font-semibold text-brand">Xem tất cả mã</Link></div>
-          <p className="mt-1 text-sm text-stone-600">Một phần các dòng thảm có hoa văn, dùng cho phòng khách, khách sạn, văn phòng. Ảnh minh họa, màu thực tế có thể khác.</p>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {collections.map((c) => (
-              <div key={c.name} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-                <img src={c.src} alt={`Thảm ${c.name}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[3/4] w-full object-cover" />
-                <div className="p-3">
-                  <p className="font-semibold">{c.name}</p>
-                  <p className="text-xs text-stone-500">{c.kind} · {c.style}</p>
-                </div>
-              </div>
             ))}
           </div>
         </section>
@@ -98,7 +110,7 @@ export default function Home() {
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {sortedArticles().slice(0, 6).map((a, i) => (
             <Link key={a.slug} to={`/tin-tuc/${a.slug}`} className="overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md">
-              <ArticleCover category={a.category} seed={a.slug.length} photo={photoOf(['c102','c204','866-09','pt05','c104','c05'][i % 6])} className="h-36 w-full" />
+              <ArticleCover category={a.category} seed={a.slug.length} photo={COVERS[i % COVERS.length]} className="h-36 w-full" />
               <div className="p-5">
               <p className="text-xs text-stone-500"><span className="font-semibold text-brand">{a.category}</span> · {viDate(a.date)}</p>
               <h3 className="mt-1 font-semibold leading-snug">{a.title}</h3>

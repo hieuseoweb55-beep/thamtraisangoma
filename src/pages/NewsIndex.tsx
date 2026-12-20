@@ -4,6 +4,9 @@ import { useSeo } from '../lib/seo';
 import { viDate } from '../lib/ld';
 import { ArticleCover } from '../components/Illus';
 import { photoOf } from '../lib/photos';
+import { picksFromLines } from '../lib/pattern';
+
+const COVERS: (string | undefined)[] = picksFromLines([['Shining', 2], ['Wilton', 1], ['Art Rug', 1], ['Manila', 1], ['Diamond', 1], ['Melody', 1]]).map((x) => x.src);
 
 export default function NewsIndex() {
   const [sp, setSp] = useSearchParams();
@@ -22,7 +25,7 @@ export default function NewsIndex() {
       <div className="mt-6 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
         {list.map((a, i) => (
           <Link key={a.slug} to={`/tin-tuc/${a.slug}`} className="flex gap-4 p-5 hover:bg-stone-50">
-            <ArticleCover category={a.category} seed={a.slug.length} photo={photoOf(['c102', 'c204', '866-09', 'pt05', 'c104', 'c05'][i % 6])} className="hidden h-24 w-40 shrink-0 rounded-lg sm:block" />
+            <ArticleCover category={a.category} seed={a.slug.length} photo={COVERS[i % COVERS.length]} className="hidden h-24 w-40 shrink-0 rounded-lg sm:block" />
             <div>
             <p className="text-xs text-stone-500"><span className="font-semibold text-brand">{a.category}</span> · <time dateTime={a.date}>{viDate(a.date)}</time> · {a.minutes} phút đọc</p>
             <h2 className="mt-1 font-semibold">{a.title}</h2>
