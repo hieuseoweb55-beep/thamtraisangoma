@@ -37,7 +37,10 @@ export function packRows(p: Pack): [string, string][] {
     ['Khổ cuộn', `${f(p.width)} m`],
     ['Cách tính', 'Mét dài = số m² chia khổ cuộn, cắt theo mét'],
   ];
-  return [['Cách bán', 'Theo cuộn nguyên, không tính theo m²']];
+  return [
+    ['Cách bán', 'Theo cuộn nguyên, không tính theo m²'],
+    ['Kích thước', 'Mỗi mã có 2 loại: 1,6 x 2,3 m và 2 x 3 m'],
+  ];
 }
 
 /** Ước tính từ số m² khách nhập. */
