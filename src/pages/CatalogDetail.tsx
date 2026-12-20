@@ -7,6 +7,7 @@ import { useSeo } from '../lib/seo';
 import { catId } from '../lib/quoteItem';
 import { catBySlug, imagesOf, sameLine, specsOf, typeLabel } from '../lib/catalogItem';
 import { fromPriceOf } from '../data/priceFrom';
+import { estimate, packOf, packRows } from '../lib/packaging';
 
 const money = (n: number) => n.toLocaleString('vi-VN');
 
@@ -20,6 +21,8 @@ export default function CatalogDetail() {
   const n = parseFloat(qty.replace(',', '.'));
   const rows = x ? specsOf(x.s) : [];
   const from = x ? fromPriceOf(x.l) : null;
+  const pack = x ? packOf(x.s, x.l) : null;
+  const est = pack ? estimate(pack, n) : null;
   const kind = x ? typeLabel[x.t] ?? 'Thảm' : '';
 
   useSeo(
@@ -97,11 +100,22 @@ export default function CatalogDetail() {
           ) : (
             <p className="mt-2 rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-600">Mã này chưa có thông số công khai. Gửi mã cho chúng tôi để được cung cấp thông số và quy cách.</p>
           )}
+          <h2 className="mt-6 text-sm font-semibold uppercase tracking-wide text-stone-500">Quy cách đóng gói</h2>
+          {pack ? (
+            <dl className="mt-2 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white text-sm">
+              {packRows(pack).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 px-4 py-2.5"><dt className="text-stone-500">{k}</dt><dd className="text-right font-medium">{v}</dd></div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-2 rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-600">Quy cách đóng gói của mã này sẽ được báo khi bạn gửi yêu cầu báo giá.</p>
+          )}
           <p className="mt-2 text-xs text-stone-500">Thông số theo nhà cung cấp, có thể sai lệch nhỏ theo lô hàng. Màu trên màn hình có thể khác màu thật.</p>
 
           <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5">
             <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>
             <input id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Ví dụ 120" className="mt-2 w-full rounded-lg border border-stone-300 px-4 py-2" />
+            {est && <p className="mt-2 text-sm text-stone-600">{est}</p>}
             <button onClick={submit} className="mt-4 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark">
               {inList ? <><Check className="h-4 w-4" /> Đã trong danh sách, xem báo giá</> : 'Thêm vào báo giá'}
             </button>

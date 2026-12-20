@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { packOf, estimate } from '../src/lib/packaging.ts';
+assert.deepEqual(packOf('forest-01', 'Melody'), { kind: 'tam', m2PerBox: 7, tilesPerBox: 28 });
+assert.deepEqual(packOf('c02', 'Sapphire'), { kind: 'tam', m2PerBox: 6, tilesPerBox: 24 });
+assert.deepEqual(packOf('c4', 'Melody'), { kind: 'tam', m2PerBox: 6, tilesPerBox: 24 });
+assert.equal(packOf('c1', 'Melody'), null);
+assert.equal(packOf('alk-01', 'Shining'), null);
+assert.deepEqual(packOf('c201', 'Rainbow'), { kind: 'cuon', width: 4 });
+assert.deepEqual(packOf('c101', 'Rainbow'), { kind: 'cuon', width: 3.66 });
+assert.deepEqual(packOf('pt03', 'Rainbow'), { kind: 'cuon', width: 3.66 });
+assert.deepEqual(packOf('shr-02', 'ThaiSilk'), { kind: 'cuon', width: 3.98 });
+assert.deepEqual(packOf('cl-p602a', 'SKY'), { kind: 'cuon', width: 4 });
+assert.deepEqual(packOf('e_7290-ms', 'Art Rug'), { kind: 'trangtri' });
+assert.match(estimate(packOf('forest-01', 'Melody'), 25), /3 thùng \+ 16 tấm lẻ/);
+assert.match(estimate(packOf('c02', 'Sapphire'), 18), /3 thùng \(/);
+assert.match(estimate(packOf('c201', 'Rainbow'), 13.5), /3,375 mét dài/);
+console.log('packaging: tất cả kiểm thử đạt');
