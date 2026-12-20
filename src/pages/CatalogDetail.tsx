@@ -7,7 +7,7 @@ import { useSeo } from '../lib/seo';
 import { catId } from '../lib/quoteItem';
 import { catBySlug, imagesOf, sameLine, specsOf, typeLabel } from '../lib/catalogItem';
 import { fromPriceOf } from '../data/priceFrom';
-import { estimate, packOf, packRows } from '../lib/packaging';
+import { PAUSED, estimate, packOf, packRows } from '../lib/packaging';
 
 const money = (n: number) => n.toLocaleString('vi-VN');
 
@@ -23,6 +23,7 @@ export default function CatalogDetail() {
   const from = x ? fromPriceOf(x.l) : null;
   const pack = x ? packOf(x.s, x.l) : null;
   const est = pack ? estimate(pack, n) : null;
+  const paused = x ? PAUSED.has(x.s) : false;
   const kind = x ? typeLabel[x.t] ?? 'Thảm' : '';
 
   useSeo(
@@ -112,6 +113,9 @@ export default function CatalogDetail() {
           )}
           <p className="mt-2 text-xs text-stone-500">Thông số theo nhà cung cấp, có thể sai lệch nhỏ theo lô hàng. Màu trên màn hình có thể khác màu thật.</p>
 
+          {paused ? (
+            <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Mã này tạm ngừng kinh doanh. Bạn xem các mã khác cùng dòng bên dưới, hoặc nhắn để được gợi ý mã thay thế.</p>
+          ) : (
           <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5">
             <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>
             <input id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Ví dụ 120" className="mt-2 w-full rounded-lg border border-stone-300 px-4 py-2" />
@@ -120,6 +124,7 @@ export default function CatalogDetail() {
               {inList ? <><Check className="h-4 w-4" /> Đã trong danh sách, xem báo giá</> : 'Thêm vào báo giá'}
             </button>
           </div>
+          )}
         </div>
       </div>
 

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Check, Plus, Search } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
 import { catId } from '../lib/quoteItem';
+import { PAUSED } from '../lib/packaging';
 import raw from '../data/catalog.json';
 import { useSeo } from '../lib/seo';
 
@@ -57,8 +58,8 @@ export default function Catalog() {
             <div className="p-3">
               <Link to={`/mau-tham/${x.s}`} className="font-semibold hover:text-brand hover:underline">{x.c}</Link>
               <p className="text-xs text-stone-500">{x.l} · {typeLabel[x.t] ?? 'Thảm'}</p>
-              <button onClick={() => add(catId(x.s))} disabled={has(catId(x.s))} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-brand px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500">
-                {has(catId(x.s)) ? <><Check className="h-3.5 w-3.5" /> Đã trong danh sách</> : <><Plus className="h-3.5 w-3.5" /> Thêm vào báo giá</>}
+              <button onClick={() => add(catId(x.s))} disabled={has(catId(x.s)) || PAUSED.has(x.s)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-brand px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500">
+                {PAUSED.has(x.s) ? <>Tạm ngừng kinh doanh</> : has(catId(x.s)) ? <><Check className="h-3.5 w-3.5" /> Đã trong danh sách</> : <><Plus className="h-3.5 w-3.5" /> Thêm vào báo giá</>}
               </button>
             </div>
           </div>

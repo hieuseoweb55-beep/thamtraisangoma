@@ -7,10 +7,13 @@ export type Pack =
   | { kind: 'cuon'; width: number }
   | { kind: 'trangtri' };
 
-const TAM6 = /^(c0[12579]|c1[01]|c[2-6]|x0[1259]|dk-0[1-4]|al-0[1-5]|kn-0[1-6])$/;
+const TAM6 = /^(c0[12579]|c1[01]|c[1-6]|x0[1259]|dk-0[1-4]|al-0[1-5]|kn-0[1-6])$/;
 const FOREST = /^forest-0[1-5]$/;
-const W366 = /^(c10[1-6]|pt0[3-8])$/;
-const W4 = /^(c20[1-7]|866-.*|d\d\d|rp.*|cl-p.*|vg-.*|sunset.*|sea.*|m19\d\d.*)$/;
+const W366 = /^(c10[1-6]|pt0[3-8]|bod-02)$/;
+
+/** Mã tạm ngừng kinh doanh (vẫn có trang, không nhận thêm vào báo giá). */
+export const PAUSED = new Set(['c1']);
+const W4 = /^(c20[1-7]|brw-0[1-4]|bod-01|866-.*|d\d\d|rp.*|cl-p.*|vg-.*|sunset.*|sea.*|m19\d\d.*)$/;
 
 export function packOf(slug: string, line: string): Pack | null {
   if (line === 'Art Rug') return { kind: 'trangtri' };
