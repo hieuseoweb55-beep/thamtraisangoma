@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoạt động kho — Goma</title>
+<style>
+:root{--bg:#0f1117;--card:#171a23;--bd:#262b38;--tx:#e5e7eb;--mut:#8b93a7;--org:#fb923c;--grn:#22c55e;--blu:#38bdf8;--amb:#f59e0b;--gry:#94a3b8;--red:#ef4444;
+--c0:#22c55e;--c1:#3b82f6;--c2:#fb923c;--c3:#facc15}  /* 0 Đã nhận=xanh lá · 1 Đang xử lý=xanh dương · 2 Đang vận chuyển=cam · 3 Hoàn thành=vàng */
+*{box-sizing:border-box}
+body{zoom:.75;margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:10;background:#0b0d12;border-bottom:1px solid var(--bd);padding:10px 14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h1{font-size:17px;margin:0;flex:1;white-space:nowrap}
+button,select,input{font:inherit;color:var(--tx);background:#1d2130;border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:#3b4258}
+button:disabled{opacity:.5;cursor:default}
+input[type=search]{flex:1;min-width:140px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border-radius:999px;padding:4px 12px;font-size:13px}
+.chip::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c,var(--gry));margin-right:6px}
+.chip.on{background:#26304a;border-color:var(--c,var(--blu))}
+.chip b{margin-left:4px;color:var(--mut);font-weight:600}
+.bar{font-size:12px;color:var(--mut);padding:6px 14px}
+.bar .bad{color:var(--red)}.bar .ok{color:var(--grn)}
+main{padding:0 14px 40px;max-width:1400px;margin:0 auto}
+.day{margin:18px 0 8px;font-weight:700;color:var(--mut);font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.s0{--c:var(--c0)}.s1{--c:var(--c1)}.s2{--c:var(--c2)}.s3{--c:var(--c3)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;border-left:6px solid var(--c);display:flex;flex-direction:column}
+.stt{font-size:12px;color:var(--c);font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#222838;color:var(--gry);white-space:nowrap}
+.stt .badge{color:#0b0d12;background:var(--c);font-weight:700}
+.dealer{font-size:17px;font-weight:700;color:#f8fafc;margin:4px 0 6px;word-break:break-word}
+.items{margin:4px 0;font-size:13px}
+.items div{padding:2px 0;border-bottom:1px dashed #20263a}
+.note{margin:6px 0;color:#cbd5e1;font-size:13px;background:#12151d;border-radius:8px;padding:6px 8px;word-break:break-word}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.st.c0{--c:var(--c0)}.st.c1{--c:var(--c1)}.st.c2{--c:var(--c2)}.st.c3{--c:var(--c3)}
+.st{font-size:12px;font-weight:600;text-align:center;color:var(--mut);background:#141824;border:1px solid #2a3045;border-radius:8px;padding:8px 2px;min-height:52px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.st.done{color:var(--c);background:color-mix(in srgb,var(--c) 16%,#141824);border-color:var(--c)}
+.st.cur{color:#0b0d12;background:var(--c);border-color:var(--c)}
+.st i{display:block;font-style:normal;font-weight:500;color:inherit;opacity:.85;font-size:11px;min-height:14px;margin-top:2px}
+.cp{margin-top:0;width:100%;padding:7px;border-radius:8px;border:1px solid #10b981;background:#0c3b2e;color:#6ee7b7;font-weight:700;font-size:12px;cursor:pointer}.cp:hover{background:#115e49}
+.drv{font-size:13px;background:#12151d;border-radius:8px;padding:6px 8px;margin-top:6px}
+.drv a{color:var(--blu)}
+.drv .badge{color:var(--gry)}
+.hsb{margin-top:6px;width:100%;padding:6px;border-radius:8px;border:1px solid #3b82f6;background:#0f2447;color:#93c5fd;font-weight:700;font-size:12px;cursor:pointer}.hsb:hover{background:#163464}
+.hsg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.hsg a{display:block;font-size:10px;color:var(--mut);text-align:center;text-decoration:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hsg img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--bd);display:block;background:#1e293b}
+.hsm{font-size:11px;color:var(--mut);margin-top:6px}
+.fld{display:block;margin-top:6px;padding:6px;border-radius:8px;border:1px solid #16a34a;background:#052e16;color:#86efac;font-weight:700;font-size:12px;text-align:center;text-decoration:none}.fld:hover{background:#0a4a24}
+.imgs{display:flex;gap:8px;margin-top:6px}
+.imgs a{display:block;font-size:11px;color:var(--mut)}
+.imgs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);display:block}
+.adm{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd)}
+.adm button{font-size:11px;padding:3px 7px}
+.adm button{border-color:var(--c);color:var(--c)}
+.adm button.cur{background:var(--c);color:#0b0d12;font-weight:700}
+.pend{font-size:11px;color:var(--amb)}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:18px;min-width:280px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog input{width:100%;margin:10px 0}
+.card.sp{border-left-color:#a855f7;outline:2px dashed #a855f7;outline-offset:-2px;background:#1b1530}
+.spban{margin:-4px -4px 8px;padding:6px 10px;background:#a855f7;color:#fff;font-weight:800;font-size:13px;border-radius:8px}
+.spinfo{white-space:pre-line;font-size:13px;background:#241a3d;border:1px solid #6b3fb3;border-radius:8px;padding:8px 10px;margin:6px 0;word-break:break-word}
+.chip.sp::before{background:#a855f7}.chip.sp.on{border-color:#a855f7}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-width:96vw;max-height:94vh;object-fit:contain;border-radius:8px}
+#lb span{position:fixed;top:12px;right:18px;font-size:28px;color:#fff;line-height:1}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#222838;border:1px solid var(--bd);padding:8px 14px;border-radius:10px;display:none;z-index:30}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>📦 Hoạt động kho</h1>
+    <button id="btnRef" title="Tải lại ngay">⟳ Làm mới</button>
+    <button id="btnAdm">🔒 Admin</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input type="search" id="q" placeholder="Tìm mã đơn / đại lý / mã hàng…">
+    <select id="range">
+      <option value="1" selected>Hôm nay</option>
+      <option value="2">Hôm qua + nay</option>
+      <option value="7">7 ngày</option>
+      <option value="30">30 ngày</option>
+      <option value="0">Tất cả</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<div class="bar" id="bar">Đang tải…</div>
+<main id="list"></main>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <b>Đăng nhập Admin</b>
+    <input type="password" id="key" placeholder="Pass key" autocomplete="off">
+    <div class="row" style="justify-content:flex-end">
+      <button value="cancel" type="button" id="dlgCancel">Hủy</button>
+      <button value="ok" id="dlgOk">Đăng nhập</button>
+    </div>
+  </form>
+</dialog>
+<div id="lb"><span>✕</span><img alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== CẤU HÌNH ===== */
+const CFG = {
+  ORDERS_URL: 'https://script.google.com/macros/s/AKfycbxBTgnYHwOlI495d_HaEt3bGc5oG4dYgNgwneMO1u9OtKtT6c15i90luSL5t5ucDZI2/exec', // GET: sheet đơn hàng (JSON) — POST: ghi trạng thái
+  AHA_URL:    'https://script.google.com/macros/s/AKfycbzFTCPqaCKwjdult3eI25eF8zyXGTMl1KYzta9-nZuRmXJPP9i6CdPw3tUfCWacw77N/exec', // GET: sheet vận chuyển ahamove (JSON)
+  WRITE_URL:  '', // ĐỂ TRỐNG = trang CHỈ ĐỌC (trạng thái do Nhạc Trưởng ghi vào sheet). Chỉ điền nếu dùng Apps Script doPost (file goma_view_writeback.gs).
+  HOSO_URL:   'https://script.google.com/macros/s/AKfycbxV6EuPD1NfeyOphWv55LAdx66rYwEbIUkVDbC91QUtr0TtPD0oeJ4lXJRMWAe_8kw/exec', // GAS hồ sơ đơn: GET ?action=files&orderId=… (chỉ đọc) — rỗng = ẩn nút hồ sơ
+  INDEX_ID:   '1UwlKoeJU2EWTJNRGiB7i65KVb_CgEgwPw9-WmhDjMVA', // ID sheet chỉ mục (goma_chimuc_xemdon.gs → setup → "INDEX_ID = ..."). ĐỂ TRỐNG = đọc trực tiếp 2 Apps Script như cũ (chậm 5–10s)
+  REFRESH_MS: 60000,
+  TZ: 'Asia/Ho_Chi_Minh'
+};
+const CAN_WRITE = !!CFG.WRITE_URL;
+const STATUSES = ['ĐÃ NHẬN ĐƠN','ĐANG XỬ LÝ','ĐANG VẬN CHUYỂN','HOÀN THÀNH'];
+
+/* ===== TIỆN ÍCH ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+const NSTAT = STATUSES.map(norm);
+const rank = s => NSTAT.indexOf(norm(s));            // -1 = không rõ/rỗng
+const safeUrl = u => /^https?:\/\//i.test(String(u||'').trim()) ? String(u).trim() : '';
+const maskPhones = t => String(t||'').replace(/(?:\+?84|0)(?:[\s.]?\d){8,10}/g, m => '••••' + m.replace(/\D/g,'').slice(-4));
+function parseDate(v){ if(!v) return null; const d = new Date(v); return isNaN(d) ? null : d; }
+function fmtT(v){ const d=parseDate(v); if(!d) return v?String(v):''; return d.toLocaleString('vi-VN',{timeZone:CFG.TZ,hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}); }
+function dayKey(v){ const d=parseDate(v); return d ? new Intl.DateTimeFormat('en-CA',{timeZone:CFG.TZ}).format(d) : '0000-00-00'; }
+function dayLabel(k){ if(k==='0000-00-00') return 'Không rõ ngày'; const [y,m,d]=k.split('-'); return `${d}/${m}/${y}`; }
+const todayKey = () => dayKey(new Date());
+
+/* ===== ĐỌC JSON (tự nhận cột theo TÊN header, không phụ thuộc thứ tự) ===== */
+function toRecords(raw){
+  if(raw && !Array.isArray(raw) && Array.isArray(raw.data)) raw = raw.data;
+  if(!Array.isArray(raw) || !raw.length) return [];
+  if(Array.isArray(raw[0])){
+    const h = raw[0].map(norm);
+    return raw.slice(1).map(r => { const o={}; h.forEach((k,i)=>{ if(k && !(k in o)) o[k]=r[i]; }); return o; });
+  }
+  return raw.map(r => { const o={}; Object.keys(r).forEach(k=>{ const n=norm(k); if(!(n in o)) o[n]=r[k]; }); return o; });
+}
+const pick = (o,...ks) => { for(const k of ks){ const v=o[k]; if(v!==undefined && v!==null && String(v).trim()!=='') return String(v).trim(); } return ''; };
+
+function parseOrders(raw){
+  return toRecords(raw).map(o => {
+    const items=[];
+    for(const k of ['',' 2',' 3',' 4']){
+      const ma=pick(o,'ma hang'+k); if(!ma) continue;
+      items.push({ma, dai:pick(o,'dai'+k), kho:pick(o,'kho'+k), m2:pick(o,'m2'+k)});
+    }
+    return { stt:pick(o,'stt'), status:pick(o,'trang thai'), date:pick(o,'ngay'), dealer:pick(o,'dai ly'),
+      note:pick(o,'loai mau in'), items, loaiXe:pick(o,'loai xe'), tProc:pick(o,'ngay xu ly'), tDone:pick(o,'ngay giao hang'),
+      imgGo:pick(o,'anh xe di'), imgDone:pick(o,'anh giao thanh cong'), info:pick(o,'thong tin xe'), folderId:pick(o,'folder id') };
+  }).filter(o => o.stt);
+}
+function parseAha(raw){            // dòng CUỐI của mỗi mã đơn thắng (đặt lại xe → dòng mới nhất)
+  const map={};
+  toRecords(raw).forEach(o => {
+    const id=pick(o,'ma don hang'); if(!id) return;
+    map[id]={ aha:pick(o,'aha order id'), st:pick(o,'trang thai').toUpperCase(), name:pick(o,'ten tai xe'), phone:pick(o,'sdt tai xe'),
+      plate:pick(o,'bien so'), link:pick(o,'link theo doi'), tDrv:pick(o,'thoi gian co tai xe'),
+      imgGo:pick(o,'col anh di'), imgDone:pick(o,'col anh xong'), imgDone2:pick(o,'col anh xong 2') };
+  });
+  return map;
+}
+
+/* ===== TRẠNG THÁI TỰ ĐỘNG (cùng luật với file GAS) =====
+   Có tài xế (và không bị hủy) → ĐANG VẬN CHUYỂN ; ahamove COMPLETED → HOÀN THÀNH ; chỉ tiến, không lùi. */
+function derive(order, a){
+  const cur = rank(order.status);
+  let t = cur;
+  if(a){
+    if(a.st==='COMPLETED') t = 3;
+    else if(a.name && a.st!=='CANCELLED' && a.st!=='FAILED') t = Math.max(t,2);
+  }
+  return Math.max(t,cur);
+}
+
+/* ===== ĐƠN ĐẶC BIỆT: dòng đầu cột "thông tin xe" = "⭐ ĐƠN ĐẶC BIỆT | <hình thức>" (khách lấy tại kho, tài xế quen, Lalamove…) ===== */
+function special(o){
+  const lines=String(o.info||'').split(/\r?\n/);
+  if(!lines.length || !norm(lines[0]).startsWith('don dac biet')) return null;
+  const m=lines[0].match(/[|:：]\s*(.+)$/);
+  return { type:(m?m[1].trim():'Đơn đặc biệt'), rest:lines.slice(1).map(x=>x.trim()).filter(Boolean).join('\n') };
+}
+
+/* ===== STATE ===== */
+const S = { orders:[], aha:{}, filter:-2, admin:false, key:'', lastOk:null, err:'', ahaErr:'', sync:'', busy:{}, lastSync:0, hs:{} };
+try{ S.key = sessionStorage.getItem('gk')||''; S.admin = !!S.key && CAN_WRITE; }catch(e){}
+
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display='none',3500); }
+
+async function getJson(url){
+  const r = await fetch(url + (url.includes('?')?'&':'?') + 't=' + Date.now(), {cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function post(body){
+  const r = await fetch(CFG.WRITE_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+/* --- đọc sheet chỉ mục qua gviz (thẻ script, không dính CORS) → trả mảng 2 chiều [tên cột, ...dòng] --- */
+function gvizRaw(id, tab){
+  return new Promise((res,rej)=>{
+    const cb='xdCb'+Date.now()+Math.floor(Math.random()*1e4); const sc=document.createElement('script');
+    const clean=()=>{ clearTimeout(to); delete window[cb]; sc.remove(); };
+    const to=setTimeout(()=>{ clean(); rej(new Error('hết thời gian đọc chỉ mục')); }, 15000);
+    window[cb]=d=>{ clean(); if(!(d&&d.status!=='error'&&d.table)) return rej(new Error('chỉ mục chưa mở quyền xem hoặc sai ID'));
+      const head=d.table.cols.map(c=>c.label||c.id);
+      res([head].concat(d.table.rows.map(r=>head.map((_,i)=>{ const c=r.c[i]; return (c&&c.v!=null)?String(c.v):''; })))); };
+    sc.onerror=()=>{ clean(); rej(new Error('không đọc được chỉ mục')); };
+    sc.src=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=${encodeURIComponent(tab)}&headers=1&t=${Date.now()}`;
+    document.head.appendChild(sc);
+  });
+}
+const CACHE_KEY='xd_cache_v1';
+function saveCache(o,a){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify({t:Date.now(),o,a})); }catch(e){} }
+function readCache(){ try{ const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null'); return c&&c.o?c:null; }catch(e){ return null; } }
+
+async function load(live){
+  const t0=performance.now(); S.src='';
+  // 1) Có chỉ mục (và không bấm "Làm mới" tay) → đọc chỉ mục ≈1s
+  if(CFG.INDEX_ID && !live){
+    if(!S.orders.length){ const c=readCache(); if(c){ S.orders=parseOrders(c.o); S.aha=parseAha(c.a||[]); S.lastOk=new Date(c.t); S.src='bản lưu'; render(); } }
+    try{
+      const [o,a] = await Promise.all([gvizRaw(CFG.INDEX_ID,'Đơn'), gvizRaw(CFG.INDEX_ID,'Aha')]);
+      S.orders=parseOrders(o); S.aha=parseAha(a); S.err=''; S.ahaErr=''; S.lastOk=new Date();
+      S.src='chỉ mục '+((performance.now()-t0)/1000).toFixed(1)+'s'; saveCache(o,a);
+      render(); autoSync(); return;
+    }catch(e){ S.src='chỉ mục lỗi ('+e.message+') → đọc trực tiếp'; }
+  }
+  // 2) Đọc trực tiếp 2 Apps Script (chậm nhưng mới nhất)
+  const [o,a] = await Promise.allSettled([getJson(CFG.ORDERS_URL), getJson(CFG.AHA_URL)]);
+  if(o.status==='fulfilled'){ S.orders=parseOrders(o.value); S.err=''; S.lastOk=new Date(); }
+  else S.err='Không tải được sheet đơn hàng: '+o.reason.message;
+  if(a.status==='fulfilled'){ S.aha=parseAha(a.value); S.ahaErr=''; }
+  else S.ahaErr='Không tải được sheet ahamove: '+a.reason.message;
+  if(o.status==='fulfilled'&&a.status==='fulfilled') S.src='trực tiếp '+((performance.now()-t0)/1000).toFixed(1)+'s';
+  render();
+  autoSync();
+}
+
+/* Gọi GAS tự đối chiếu & ghi trạng thái (GAS tự đọc sheet ahamove, không tin dữ liệu từ trình duyệt) */
+async function autoSync(){
+  if(!CAN_WRITE || S.ahaErr || S.err) return;
+  const need = S.orders.some(o => rank(o.status)>=0 && derive(o,S.aha[o.stt]) > rank(o.status));
+  if(!need || Date.now()-S.lastSync < 45000) return;
+  S.lastSync = Date.now();
+  try{
+    const r = await post({action:'auto_sync'});
+    if(!r.ok) throw new Error(r.error||'lỗi');
+    S.sync = r.changed && r.changed.length ? `đã ghi ${r.changed.length} đơn` : 'không có gì thay đổi';
+    if(r.changed && r.changed.length) setTimeout(load,1500);
+  }catch(e){ S.sync='chưa ghi được ('+e.message+') — chỉ hiển thị'; }
+  renderBar();
+}
+
+/* ===== VẼ ===== */
+function visible(){
+  const q = norm($('#q').value), days = parseInt($('#range').value,10);
+  let minKey=null;
+  if(days>0){ const d=new Date(); d.setDate(d.getDate()-(days-1)); minKey=dayKey(d); }
+  return S.orders.map(o => ({o, a:S.aha[o.stt], s:Math.max(0,derive(o,S.aha[o.stt])), sp:special(o)}))
+    .filter(x => (minKey===null || dayKey(x.o.date)>=minKey)
+      && (S.filter<0 || (S.filter===4 ? !!x.sp : x.s===S.filter))
+      && (!q || norm([x.o.stt,x.o.dealer,x.o.note,x.o.items.map(i=>i.ma).join(' '),x.sp?x.sp.type:''].join(' ')).includes(q)));
+}
+function render(){
+  const all = S.orders.map(o=>Math.max(0,derive(o,S.aha[o.stt])));
+  const rng = visible();            // đếm chip theo bộ lọc ngày/tìm kiếm hiện tại
+  const base = S.filter; S.filter=-2; const vis0 = visible(); S.filter=base;
+  const cnt = [0,0,0,0]; let cntSp = 0; vis0.forEach(x=>{ cnt[x.s]++; if(x.sp) cntSp++; });
+  $('#chips').innerHTML = `<button class="chip ${S.filter<0?'on':''}" data-f="-2">Tất cả<b>${vis0.length}</b></button>` +
+    STATUSES.map((s,i)=>`<button class="chip s${i} ${S.filter===i?'on':''}" data-f="${i}">${esc(s)}<b>${cnt[i]}</b></button>`).join('') +
+    `<button class="chip sp ${S.filter===4?'on':''}" data-f="4">⭐ Đặc biệt<b>${cntSp}</b></button>`;
+  const groups={}; rng.forEach(x=>{ (groups[dayKey(x.o.date)] ||= []).push(x); });
+  const keys=Object.keys(groups).sort().reverse();
+  $('#list').innerHTML = keys.length ? keys.map(k => {
+    const arr=groups[k].sort((a,b)=>{ const ra=a.s>=3?9:a.s, rb=b.s>=3?9:b.s; return (ra-rb)||((parseDate(b.o.date)||0)-(parseDate(a.o.date)||0)); }); // chưa hoàn thành lên đầu: nhận đơn → xử lý → vận chuyển; hoàn thành xuống cuối
+    return `<div class="day">${dayLabel(k)}${k===todayKey()?' · hôm nay':''} (${arr.length})</div><div class="grid">${arr.map(card).join('')}</div>`;
+  }).join('') : `<div class="empty">${S.err?esc(S.err):'Không có đơn nào khớp bộ lọc.'}</div>`;
+  renderBar();
+}
+function renderBar(){
+  const t = S.lastOk ? S.lastOk.toLocaleTimeString('vi-VN',{timeZone:CFG.TZ}) : '—';
+  $('#bar').innerHTML = `Cập nhật ${t} · tự làm mới ${CFG.REFRESH_MS/1000}s` + (S.src?` · nguồn: ${esc(S.src)}`:'') +
+    (S.sync?` · đồng bộ trạng thái: <span class="${S.sync.startsWith('chưa')?'bad':'ok'}">${esc(S.sync)}</span>`:'') +
+    (S.err?` · <span class="bad">${esc(S.err)}</span>`:'') + (S.ahaErr?` · <span class="bad">${esc(S.ahaErr)}</span>`:'');
+  $('#btnAdm').style.display = CAN_WRITE ? '' : 'none';
+  $('#btnAdm').textContent = S.admin ? '🔓 Admin (thoát)' : '🔒 Admin';
+}
+function card(x){
+  const {o,a,s,sp}=x, sheetS=rank(o.status);
+  const times=[o.date, o.tProc, a&&a.tDrv, (s===3?o.tDone:'')];
+  const steps = STATUSES.map((n,i)=>`<div class="st c${i} ${i<s?'done':i===s?'cur':''}">${['Nhận đơn','Xử lý','Vận chuyển','Hoàn thành'][i]}<i>${i<=s?esc(fmtT(times[i])):''}</i></div>`).join('');
+  const items = o.items.map(i=>`<div><b>${esc(i.ma)}</b>${i.dai?' · '+esc(i.dai):''}${i.kho?' · '+esc(i.kho):''}${i.m2?' · '+esc(i.m2)+' m²':''}</div>`).join('');
+  const imgGo = safeUrl((a&&a.imgGo)||o.imgGo), imgDone = safeUrl((a&&a.imgDone)||o.imgDone), imgDone2 = safeUrl(a&&a.imgDone2);
+  const drv = a && (a.name||a.plate||a.link) ? `<div class="drv">🚚 <b>${esc(a.name||'—')}</b>${a.plate?' · '+esc(a.plate):''}${a.phone?' · '+esc(a.phone):''}${safeUrl(a.link)?` · <a href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener">Theo dõi xe</a>`:''}${a.st?` <span class="badge">${esc(a.st)}</span>`:''}</div>` : '';
+  const driveId_ = u => { const m = String(u||'').match(/drive\.google\.com\/(?:uc\?[^"\s]*?id=|file\/d\/|open\?id=)([\w-]{15,})/); return m ? m[1] : ''; };
+  const thumb_ = (u, w) => { const id = driveId_(u); return id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + (w||600) : u; };
+  const imgs = (imgGo||imgDone||imgDone2) ? `<div class="imgs">${imgGo?`<a href="${esc(imgGo)}" data-img="${esc(thumb_(imgGo,1600))}"><img loading="lazy" src="${esc(thumb_(imgGo,400))}" alt="">Ảnh xe đi</a>`:''}${imgDone?`<a href="${esc(imgDone)}" data-img="${esc(thumb_(imgDone,1600))}"><img loading="lazy" src="${esc(thumb_(imgDone,400))}" alt="">Ảnh giao</a>`:''}${imgDone2?`<a href="${esc(imgDone2)}" data-img="${esc(thumb_(imgDone2,1600))}"><img loading="lazy" src="${esc(thumb_(imgDone2,400))}" alt="">Ảnh giao 2</a>`:''}</div>` : '';
+  const adm = S.admin ? `<div class="adm">${STATUSES.map((n,i)=>`<button data-set="${esc(o.stt)}|${i}" class="s${i} ${i===sheetS?'cur':''}" ${S.busy[o.stt]?'disabled':''}>${esc(n)}</button>`).join('')}</div>` : '';
+  const pend = s>sheetS && sheetS>=0 ? `<span class="pend" title="Trạng thái trong sheet đang là ${esc(o.status)}">⏳ chờ ghi sheet</span>` : '';
+  const spBox = sp ? `<div class="spban">⭐ ĐƠN ĐẶC BIỆT · ${esc(sp.type)}</div>${sp.rest?`<div class="spinfo">${esc(sp.rest)}</div>`:''}` : '';
+  return `<div class="card s${s}${sp?' sp':''}">${spBox}<div class="stt"><span>${esc(o.stt)}</span><span class="badge">${esc(STATUSES[s])}</span></div>
+    <div class="dealer">${esc(o.dealer||'(chưa có đại lý)')}</div>
+    <div class="items">${items}</div>
+    ${o.note?`<div class="note">${esc(maskPhones(o.note))}</div>`:''}
+    ${o.loaiXe?`<div style="font-size:12px;color:var(--mut)">Xe: ${esc(o.loaiXe)}</div>`:''}
+    <div class="steps">${steps}</div>${drv}${imgs}${pend}<div style="flex:1 0 8px"></div>${hsBlock_(o.stt)}${/^[\w-]{10,}$/.test(o.folderId||'')?`<a class="fld" href="https://drive.google.com/drive/folders/${esc(o.folderId)}" target="_blank" rel="noopener">📂 Mở thư mục Drive</a>`:''}<button class="cp" data-cp="${esc(o.stt)}" style="margin-top:6px">📋 Copy tin gửi khách</button>${adm}</div>`;
+}
+
+
+/* ===== HỒ SƠ KHO TRONG DRIVE (ảnh/video kho, phiếu, ảnh Ahamove đã chép) — lấy khi bấm nút ===== */
+function hsStep_(n){ const m=String(n||'').match(/^\d{8}-\d{6}_([^_]+)_/); return m?m[1]:''; }
+function hsBlock_(stt){
+  if(!CFG.HOSO_URL) return '';
+  const h=S.hs[stt];
+  if(!h) return `<button class="hsb" data-hs="${esc(stt)}">📁 Xem hồ sơ kho</button>`;
+  if(h.loading) return `<div class="hsm">⏳ Đang lấy hồ sơ từ Drive…</div>`;
+  if(h.err) return `<div class="hsm" style="color:#fca5a5">❌ ${esc(h.err)}</div><button class="hsb" data-hs="${esc(stt)}">↻ Thử lại</button>`;
+  if(!h.files.length) return `<div class="hsm">📁 Chưa có file nào trong hồ sơ</div><button class="hsb" data-hs="${esc(stt)}">↻ Tải lại</button>`;
+  const th=(f,w)=>'https://drive.google.com/thumbnail?id='+f.id+'&sz=w'+w;
+  const cells=h.files.map(f=>{
+    const vid=/^video\//i.test(f.mime), cap=esc(hsStep_(f.name)||(vid?'video':'file'));
+    const view='https://drive.google.com/file/d/'+f.id+'/view';
+    return vid || !/^image\//i.test(f.mime)
+      ? `<a href="${view}" target="_blank" title="${esc(f.name)}"><img loading="lazy" src="${th(f,300)}" alt="">${vid?'🎥 ':''}${cap}</a>`
+      : `<a href="${view}" data-img="${th(f,1600)}" title="${esc(f.name)}"><img loading="lazy" src="${th(f,300)}" alt="">${cap}</a>`;
+  }).join('');
+  return `<div class="hsm">📁 Hồ sơ kho: ${h.files.length} file</div><div class="hsg">${cells}</div><button class="hsb" data-hs="${esc(stt)}">↻ Tải lại hồ sơ</button>`;
+}
+async function loadHs_(stt){
+  S.hs[stt]={loading:true}; render();
+  try{
+    const r=await getJson(CFG.HOSO_URL+'?action=files&orderId='+encodeURIComponent(stt));
+    if(!r.ok) throw new Error(r.error||'lỗi');
+    S.hs[stt]={files:r.files||[]};
+  }catch(e){ S.hs[stt]={err:'Không lấy được hồ sơ ('+e.message+')'}; }
+  render();
+}
+
+/* ===== COPY TIN GỬI KHÁCH (thông tin đơn + vận chuyển + link ảnh; KHÔNG kèm ghi chú nội bộ, SĐT/địa chỉ khách) ===== */
+function viewLink_(u){ const m=String(u||'').match(/drive\.google\.com\/(?:uc\?[^"\s]*?id=|file\/d\/|open\?id=)([\w-]{15,})/); return m ? 'https://drive.google.com/file/d/'+m[1]+'/view' : String(u||''); }
+function buildMsg_(o){
+  const a=S.aha[o.stt], st=Math.max(0,derive(o,a)), sp=special(o), L=[], LINE='━━━━━━━━━━━━━━';
+  L.push('📦 ĐƠN HÀNG '+o.stt, LINE);
+  if(o.dealer) L.push('👤 Khách hàng: '+o.dealer);
+  if(o.date) L.push('🕒 Ngày đặt: '+fmtT(o.date));
+  if(o.items.length){ L.push('', '🛒 Sản phẩm:'); o.items.forEach(i=>L.push('▪️ '+[i.ma,i.dai,i.kho,i.m2?i.m2+' m²':''].filter(Boolean).join(' · '))); }
+  const veh=[];
+  if(sp){ veh.push('⭐ Hình thức giao: '+sp.type); if(sp.rest) veh.push('📝 '+sp.rest); }
+  else{
+    if(o.loaiXe) veh.push('🚚 Loại xe: '+o.loaiXe);
+    if(a&&a.name) veh.push('🧑‍✈️ Tài xế: '+a.name);
+    if(a&&a.plate) veh.push('🔖 Biển số: '+a.plate);
+    if(a&&a.phone) veh.push('📞 SĐT tài xế: '+a.phone);
+    const lk=safeUrl(a&&a.link); if(lk) veh.push('📍 Theo dõi xe: '+lk);
+  }
+  if(veh.length) L.push('', ...veh);
+  const imgGo=safeUrl((a&&a.imgGo)||o.imgGo), imgDone=safeUrl((a&&a.imgDone)||o.imgDone), imgDone2=safeUrl(a&&a.imgDone2), ph=[];
+  if(imgGo) ph.push('📷 Ảnh xe lấy hàng: '+viewLink_(imgGo));
+  if(imgDone) ph.push('📸 Ảnh giao hàng: '+viewLink_(imgDone));
+  if(imgDone2) ph.push('📸 Ảnh giao hàng 2: '+viewLink_(imgDone2));
+  if(ph.length) L.push('', ...ph);
+  L.push(LINE, ['📥','⚙️','🚚','✅'][st]+' Trạng thái: '+STATUSES[st]+(st===3&&o.tDone?' ('+fmtT(o.tDone)+')':''));
+  L.push('🕒 Cập nhật lúc '+new Date().toLocaleString('vi-VN',{timeZone:CFG.TZ}));
+  return L.join('\n');
+}
+async function copyMsg_(stt, btn){
+  const o=S.orders.find(x=>x.stt===stt); if(!o) return;
+  const msg=buildMsg_(o), old=btn.textContent;
+  let ok=false;
+  try{ await navigator.clipboard.writeText(msg); ok=true; }catch(e){
+    try{ const ta=document.createElement('textarea'); ta.value=msg; ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove(); }catch(e2){}
+  }
+  if(!ok){ prompt('Không tự copy được — bấm Ctrl+C để copy:', msg); return; }
+  btn.textContent='✅ Đã copy — Ctrl+V để dán'; setTimeout(()=>{ btn.textContent=old; },2200);
+}
+
+/* ===== ADMIN ===== */
+$('#btnAdm').onclick = () => {
+  if(S.admin){ S.admin=false; S.key=''; try{sessionStorage.removeItem('gk')}catch(e){} render(); return; }
+  $('#key').value=''; $('#dlg').showModal(); $('#key').focus();
+};
+$('#dlgCancel').onclick = () => $('#dlg').close();
+$('#dlgForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const k=$('#key').value; if(!k) return;
+  $('#dlgOk').disabled=true;
+  try{
+    const r = await post({action:'check_key', key:k});
+    if(!r.ok) throw new Error(r.error||'Sai pass key');
+    S.key=k; S.admin=true; try{sessionStorage.setItem('gk',k)}catch(e){}
+    $('#dlg').close(); render(); toast('Đã đăng nhập Admin');
+  }catch(e){ toast('❌ '+e.message); }
+  $('#dlgOk').disabled=false;
+};
+async function setStatus(stt, idx){
+  const o=S.orders.find(x=>x.stt===stt); if(!o) return;
+  if(!confirm(`Đổi ${stt} → ${STATUSES[idx]} ?`)) return;
+  S.busy[stt]=true; render();
+  try{
+    const r = await post({action:'set_status', key:S.key, stt, trang_thai:STATUSES[idx]});
+    if(!r.ok) throw new Error(r.error||'lỗi');
+    o.status=STATUSES[idx]; toast('✅ Đã đổi: '+STATUSES[idx]);
+  }catch(e){
+    toast('❌ '+e.message);
+    if(/key/i.test(e.message)){ S.admin=false; S.key=''; try{sessionStorage.removeItem('gk')}catch(_){} }
+  }
+  delete S.busy[stt]; render();
+}
+
+/* ===== XEM ẢNH TRONG TRANG (không tải về) ===== */
+function openImg(u){ $('#lb img').src=u; $('#lb').classList.add('on'); }
+function closeImg(){ $('#lb').classList.remove('on'); $('#lb img').removeAttribute('src'); }
+$('#lb').onclick = closeImg;
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeImg(); });
+
+/* ===== SỰ KIỆN ===== */
+$('#chips').onclick = e => { const b=e.target.closest('[data-f]'); if(b){ S.filter=parseInt(b.dataset.f,10); render(); } };
+$('#list').onclick = e => { const cp=e.target.closest('[data-cp]'); if(cp){ e.preventDefault(); copyMsg_(cp.dataset.cp, cp); return; } const hb=e.target.closest('[data-hs]'); if(hb){ loadHs_(hb.dataset.hs); return; } const im=e.target.closest('[data-img]'); if(im){ e.preventDefault(); openImg(im.dataset.img); return; } const b=e.target.closest('[data-set]'); if(b){ const [stt,i]=b.dataset.set.split('|'); setStatus(stt,parseInt(i,10)); } };
+$('#q').oninput = render; $('#range').onchange = render;
+$('#btnRef').onclick = () => { $('#bar').textContent='Đang tải trực tiếp (mới nhất)…'; load(true); };
+load(); setInterval(()=>load(), CFG.REFRESH_MS);
+</script>
+</body>
+</html>
