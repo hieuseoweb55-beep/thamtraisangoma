@@ -17,12 +17,12 @@ export default function MascotFace({ mood }: { mood: Mood }) {
   const open = mouth('M33 55q7 14 14 0z', '#9f1239');
   return (
     <g>
-      {mood === 'normal' && <><g className="mascot-blink">{eye(28)}{eye(52)}</g>{mouth('M35 56q2.5 4 5 0q2.5 4 5 0')}</>}
+      {mood === 'normal' && <><g className="mascot-eyes"><g className="mascot-blink">{eye(28)}{eye(52)}</g></g>{mouth('M35 56q2.5 4 5 0q2.5 4 5 0')}</>}
       {mood === 'happy' && <><path d="M22 48q6-9 12 0M46 48q6-9 12 0" {...line} />{open}</>}
       {mood === 'wink' && <>{eye(28)}<path d="M46 47q6-7 12 0" {...line} />{open}<path d="M40 61q1 6 6 3z" fill="#fb7185" /></>}
       {mood === 'love' && <>{heartEye(28)}{heartEye(52)}{open}</>}
-      {mood === 'wow' && <>{eye(28, true)}{eye(52, true)}<ellipse cx="40" cy="61" rx="4.5" ry="5.5" fill="#9f1239" stroke={INK} strokeWidth="2" /></>}
-      {mood === 'sad' && <>{eye(28)}{eye(52)}<path d="M20 38l11-4M60 38l-11-4" {...line} strokeWidth={2.5} />{mouth('M34 61q6-7 12 0')}</>}
+      {mood === 'wow' && <><g className="mascot-eyes">{eye(28, true)}{eye(52, true)}</g><ellipse cx="40" cy="61" rx="4.5" ry="5.5" fill="#9f1239" stroke={INK} strokeWidth="2" /></>}
+      {mood === 'sad' && <><g className="mascot-eyes">{eye(28)}{eye(52)}</g><path d="M20 38l11-4M60 38l-11-4" {...line} strokeWidth={2.5} />{mouth('M34 61q6-7 12 0')}</>}
       {mood === 'cry' && (
         <>
           <path d="M23 43l10 5-10 4M57 43l-10 5 10 4" {...line} />
@@ -32,7 +32,7 @@ export default function MascotFace({ mood }: { mood: Mood }) {
       )}
       {mood === 'angry' && (
         <>
-          {eye(28)}{eye(52)}
+          <g className="mascot-eyes">{eye(28)}{eye(52)}</g>
           <path d="M19 34l16 7M61 34l-16 7" {...line} />
           {mouth('M34 61q6-5 12 0')}
           <path d="M9 12q5 2 7-4M9 18q6-2 8 5M22 8q-5 3-1 8M22 22q-4-3 1-7" fill="none" stroke="#e11d48" strokeWidth="2.5" strokeLinecap="round" />
