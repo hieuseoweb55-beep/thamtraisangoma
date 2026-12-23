@@ -9,14 +9,23 @@ import catalog from '../src/data/catalog.json' with { type: 'json' };
 // Nguồn tồn kho (được phép công bố). Có thể đổi bằng biến STOCK_URL trên Cloudflare.
 const STOCK_URL = 'https://script.google.com/macros/s/AKfycbyWaf2nCoKQ9Y5V3n3MYlAUcX10S__R2jorfvUcQcMHEy4EmGOd9gpfXhTZfD2WrzEa/exec';
 
-async function stockResponse(env: Env): Promise<Response> {
-  const res = await fetch(env.STOCK_URL || STOCK_URL, { cf: { cacheTtl: 600, cacheEverything: true } } as RequestInit).catch(() => null);
+// Google được hỏi tối đa 5 phút một lần; lỗi thì trả bản tốt gần nhất (lưu 7 ngày).
+async function stockResponse(env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
+  const res = await fetch(env.STOCK_URL || STOCK_URL, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '300-599': 0 } } } as RequestInit).catch(() => null);
   const rows = res && res.ok ? await res.json().catch(() => null) : null;
   const items = buildStock(rows, catalog);
-  if (!Object.keys(items).length) return json({ ok: false, error: 'stock_unavailable' }, 502);
-  return new Response(JSON.stringify({ ok: true, tileM2: 0.25, items }), {
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' },
-  });
+  const store = typeof caches === 'undefined' ? undefined : (caches as unknown as { default: Cache }).default;
+  const key = 'https://stock.internal/last-good';
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' };
+  if (!Object.keys(items).length) {
+    const old = await store?.match(key);
+    return old ? new Response(old.body, { headers }) : json({ ok: false, error: 'stock_unavailable' }, 502);
+  }
+  // Giờ lấy số: theo header Date của Google (giữ nguyên khi trả từ cache).
+  const at = Date.parse(res!.headers.get('Date') || '') || Date.now();
+  const body = JSON.stringify({ ok: true, tileM2: 0.25, at, items });
+  if (store) ctx?.waitUntil(store.put(key, new Response(body, { headers: { 'Cache-Control': 'public, max-age=604800' } })));
+  return new Response(body, { headers });
 }
 
 export interface Env {
@@ -152,10 +161,10 @@ async function readJson(req: Request, max: number): Promise<unknown | null> {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
-    if (path === '/api/ton-kho') return req.method === 'GET' ? stockResponse(env) : json({ ok: false, error: 'Method not allowed' }, 405);
+    if (path === '/api/ton-kho') return req.method === 'GET' ? stockResponse(env, ctx) : json({ ok: false, error: 'Method not allowed' }, 405);
     if (path !== '/api/quote' && path !== '/api/chat' && path !== '/api/lead') return json({ ok: false, error: 'Not found' }, 404);
     if (req.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
 

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { startStock } from './lib/useStock';
 import './index.css';
 
 // Website cũ từng đăng ký service worker; gỡ nó khỏi trình duyệt của khách cũ.
@@ -13,3 +14,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Tải ngầm số tồn ngay khi khách vào web.
+startStock();

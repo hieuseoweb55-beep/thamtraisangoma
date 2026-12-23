@@ -38,7 +38,7 @@ export default function ProductTile({ p }: { p: Product }) {
           {p.type === 'cuon' ? 'Thảm cuộn, khổ ' : 'Thảm tấm '}
           {p.width}
         </p>
-        <p className="text-sm font-semibold text-brand">{retailPriceOf(p.id) ? `${retailPriceOf(p.id)!.toLocaleString('vi-VN')} đ/m²` : 'Giá: liên hệ'}</p>
+        <p className="text-sm font-semibold text-brand">{retailPriceOf(p.id) ? <>{retailPriceOf(p.id)!.toLocaleString('vi-VN')} đ/m² <span className="text-xs font-normal text-stone-600">chưa VAT</span></> : 'Giá: liên hệ'}</p>
         <StockLine slug={p.id} />
         <button
           onClick={() => add(p.id)}

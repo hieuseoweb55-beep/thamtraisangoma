@@ -12,12 +12,13 @@ export default function PriceBlock({ slug, m2, bare = false }: { slug: string; m
       <p className="text-2xl font-bold text-brand">
         {off > 0 && <s className="mr-2 text-base font-normal text-stone-400">{money(retail)} đ</s>}
         {money(price)} đ/m²
+        <span className="ml-2 inline-block rounded bg-amber-100 px-2 py-0.5 align-middle text-xs font-semibold text-amber-900">Chưa gồm VAT</span>
       </p>
       {off > 0 && <p className="text-sm font-semibold text-red-700">Giảm {money(off)} đ/m² (khoảng {Math.round((off / retail) * 100)}%) cho {qty.toLocaleString('vi-VN')} m²</p>}
       {qty > 0 && (
         <p className="text-sm text-stone-700">
           Tạm tính: {off > 0 && <s className="mr-1 text-stone-400">{money(retail * qty)} đ</s>}
-          <b>{money(price * qty)} đ</b>
+          <b>{money(price * qty)} đ</b> (chưa VAT)
           {off > 0 && <> · tiết kiệm {money(off * qty)} đ</>}
         </p>
       )}

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useStock } from '../lib/useStock';
+import { useStock, useStockAt } from '../lib/useStock';
 import { fmtM2 } from '../lib/format';
 
 const vi = (n: number) => n.toLocaleString('vi-VN');
 
 export default function StockBox({ slug, type }: { slug: string; type: string }) {
   const data = useStock();
+  const at = useStockAt();
   const [all, setAll] = useState(false);
   if (type !== 'cuon' && type !== 'tam') return null;
   const s = data?.[slug];
@@ -32,7 +33,7 @@ export default function StockBox({ slug, type }: { slug: string; type: string })
           {s.rolls.length > 10 && <button type="button" onClick={() => setAll(!all)} className="mt-2 font-semibold text-brand underline">{all ? 'Thu gọn' : `Xem tất cả ${s.rolls.length} cuộn`}</button>}
         </>
       )}
-      {s && <p className="mt-2 text-xs text-stone-500">Số tồn tham khảo, có thể thay đổi. Liên hệ để giữ hàng.</p>}
+      {s && <p className="mt-2 text-xs text-stone-500">Số tồn tham khảo{at ? `, lấy lúc ${new Date(at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}` : ''}. Liên hệ để giữ hàng.</p>}
     </section>
   );
 }

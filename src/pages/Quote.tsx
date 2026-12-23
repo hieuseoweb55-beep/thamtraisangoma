@@ -107,7 +107,7 @@ export default function Quote() {
                       <>
                         <p className="text-sm">
                           {off > 0 && <s className="mr-1 text-stone-400">{money(v.retail)}</s>}
-                          <b className="text-brand">{money(v.price)} đ/m²</b>
+                          <b className="text-brand">{money(v.price)} đ/m²</b> <span className="text-xs text-stone-600">chưa VAT</span>
                         </p>
                         {off > 0 && <p className="text-xs font-semibold text-red-700">Giảm {money(off)} đ/m²</p>}
                         {r.qty > 0 && <p className="text-xs text-stone-700">Thành tiền: {money(v.price * r.qty)} đ</p>}
@@ -140,6 +140,7 @@ export default function Quote() {
                 <p className="text-lg">
                   Tạm tính: {sum.old > sum.now && <s className="mr-2 text-base text-stone-400">{money(sum.old)} đ</s>}
                   <b className="text-brand">{money(sum.now)} đ</b>
+                  <span className="ml-2 inline-block rounded bg-amber-100 px-2 py-0.5 align-middle text-xs font-semibold text-amber-900">Chưa gồm VAT</span>
                 </p>
                 {sum.old > sum.now && <p className="text-sm font-semibold text-red-700">Bạn được giảm {money(sum.old - sum.now)} đ</p>}
                 <p className="mt-1 text-sm text-stone-600">Giá tham khảo, chưa VAT, chưa gồm vận chuyển và thi công.{unpriced > 0 && ` Chưa gồm ${unpriced} mã cần liên hệ.`}</p>
