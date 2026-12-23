@@ -6,10 +6,8 @@ import { useQuote } from '../context/QuoteContext';
 import { useSeo } from '../lib/seo';
 import { catId } from '../lib/quoteItem';
 import { catBySlug, imagesOf, sameLine, specsOf, typeLabel } from '../lib/catalogItem';
-import { fromPriceOf } from '../data/priceFrom';
+import PriceBlock from '../components/PriceBlock';
 import { PAUSED, estimate, packOf, packRows } from '../lib/packaging';
-
-const money = (n: number) => n.toLocaleString('vi-VN');
 
 export default function CatalogDetail() {
   const { slug = '' } = useParams();
@@ -20,7 +18,6 @@ export default function CatalogDetail() {
   const [pic, setPic] = useState(0);
   const n = parseFloat(qty.replace(',', '.'));
   const rows = x ? specsOf(x.s) : [];
-  const from = x ? fromPriceOf(x.l) : null;
   const pack = x ? packOf(x.s, x.l) : null;
   const est = pack ? estimate(pack, n) : null;
   const paused = x ? PAUSED.has(x.s) : false;
@@ -75,16 +72,7 @@ export default function CatalogDetail() {
           </p>
           <h1 className="text-4xl font-bold">{x.c}</h1>
 
-          <div className="mt-3">
-            {from ? (
-              <>
-                <p className="text-2xl font-bold text-brand">Từ {money(from)} đ/m²</p>
-                <p className="text-sm text-stone-600">Chưa VAT. Giá giảm theo số lượng, đơn lớn báo riêng. Chưa gồm vận chuyển và thi công.</p>
-              </>
-            ) : (
-              <p className="text-stone-600">Báo giá theo m² và địa điểm giao. Gửi số m² để nhận giá chính xác.</p>
-            )}
-          </div>
+          <PriceBlock slug={x.s} m2={0} />
 
           <h2 className="mt-6 text-sm font-semibold uppercase tracking-wide text-stone-500">Thông số</h2>
           {rows.length > 0 ? (
@@ -119,6 +107,7 @@ export default function CatalogDetail() {
           <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5">
             <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>
             <input id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Ví dụ 120" className="mt-2 w-full rounded-lg border border-stone-300 px-4 py-2" />
+            {n > 0 && <PriceBlock slug={x.s} m2={n} bare />}
             {est && <p className="mt-2 text-sm text-stone-600">{est}</p>}
             <button onClick={submit} className="mt-4 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark">
               {inList ? <><Check className="h-4 w-4" /> Đã trong danh sách, xem báo giá</> : 'Thêm vào báo giá'}

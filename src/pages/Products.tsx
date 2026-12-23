@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { BULK_NOTE } from '../data/priceFrom';
 import { groups } from '../data/groups';
 import { products, families } from '../data/products';
 import ProductTile from '../components/ProductTile';
@@ -36,7 +37,7 @@ export default function Products() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-3xl font-bold">Mã thảm trơn đang bán</h1>
-      <p className="mt-2 text-stone-600">Phần hàng của người bán. Chọn mã rồi thêm vào danh sách báo giá. Chưa hiển thị giá vì giá tính theo số lượng và địa điểm giao.</p>
+      <p className="mt-2 text-stone-600">Phần hàng của người bán. Chọn mã rồi thêm vào danh sách báo giá. Giá trên thẻ là giá tham khảo cho đơn dưới 20 m², chưa VAT. Đơn nhiều hơn được giảm theo số lượng. {BULK_NOTE}</p>
 
       <div className="mt-6 space-y-3">
         <div className="flex flex-wrap gap-2" aria-label="Lọc theo nhóm">

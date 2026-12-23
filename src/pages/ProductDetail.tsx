@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { productById } from '../data/products';
 import { groupBySlug } from '../data/groups';
+import PriceBlock from '../components/PriceBlock';
 import { Swatch } from '../components/ProductTile';
 import { useQuote } from '../context/QuoteContext';
 import { useSeo } from '../lib/seo';
@@ -58,7 +59,7 @@ export default function ProductDetail() {
         <div>
           <p className="text-sm font-medium text-brand">{g?.name}</p>
           <h1 className="text-4xl font-bold">{p.code}</h1>
-          <p className="mt-1 text-stone-600">Báo giá theo số lượng</p>
+          <PriceBlock slug={p.id} m2={0} />
 
           <dl className="mt-6 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white text-sm">
             {rows.map(([k, v]) => (
@@ -76,6 +77,7 @@ export default function ProductDetail() {
               placeholder="Ví dụ 120"
               className="mt-2 w-full rounded-lg border border-stone-300 px-4 py-2"
             />
+            {n > 0 && <PriceBlock slug={p.id} m2={n} bare />}
             {p.type === 'tam' && n > 0 && (
               <p className="mt-2 text-sm text-stone-600">{fmtM2(n)} m² ≈ {tamFromM2(n)} tấm (chưa tính hao hụt)</p>
             )}

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Check, Plus, Search } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
 import { catId } from '../lib/quoteItem';
+import { BULK_NOTE, retailPriceOf } from '../data/priceFrom';
 import { PAUSED } from '../lib/packaging';
 import raw from '../data/catalog.json';
 import { useSeo } from '../lib/seo';
@@ -32,6 +33,7 @@ export default function Catalog() {
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-3xl font-bold">Tất cả mã thảm</h1>
       <p className="mt-2 max-w-3xl text-stone-600">{items.length} mã gồm thảm trơn, hoa văn và dòng sang trọng. Ảnh chỉ để tham khảo, màu thực tế có thể khác trên màn hình.</p>
+      <p className="mt-2 text-sm text-stone-600">Giá trên thẻ là giá tham khảo cho đơn dưới 20 m², chưa VAT. Đơn nhiều hơn được giảm theo số lượng. {BULK_NOTE}</p>
 
       <div className="mt-6 space-y-3">
         <label className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2">
@@ -58,6 +60,7 @@ export default function Catalog() {
             <div className="p-3">
               <Link to={`/mau-tham/${x.s}`} className="font-semibold hover:text-brand hover:underline">{x.c}</Link>
               <p className="text-xs text-stone-500">{x.l} · {typeLabel[x.t] ?? 'Thảm'}</p>
+              <p className="text-sm font-semibold text-brand">{retailPriceOf(x.s) ? `${retailPriceOf(x.s)!.toLocaleString('vi-VN')} đ/m²` : 'Giá: liên hệ'}</p>
               <button onClick={() => add(catId(x.s))} disabled={has(catId(x.s)) || PAUSED.has(x.s)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-brand px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500">
                 {PAUSED.has(x.s) ? <>Tạm ngừng kinh doanh</> : has(catId(x.s)) ? <><Check className="h-3.5 w-3.5" /> Đã trong danh sách</> : <><Plus className="h-3.5 w-3.5" /> Thêm vào báo giá</>}
               </button>

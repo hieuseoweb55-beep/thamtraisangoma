@@ -6,6 +6,7 @@ import { resolveItem } from '../lib/quoteItem';
 import { site, zaloHref, phoneHref } from '../config/site';
 import { submitQuote } from '../lib/quote';
 import { fmtM2, tamFromM2 } from '../lib/format';
+import { BULK_NOTE, money, priceKey, retailPriceOf, unitPrice } from '../data/priceFrom';
 import { useSeo } from '../lib/seo';
 
 const projectTypes = ['Văn phòng', 'Showroom / cửa hàng', 'Quán cà phê / nhà hàng', 'Khách sạn / homestay', 'Hội trường / sự kiện', 'Nhà ở', 'Khác'];
@@ -27,6 +28,24 @@ export default function Quote() {
     [items],
   );
   const total = rows.reduce((s, r) => s + r.qty, 0);
+  // Mốc giá tính theo tổng m² của các mã cùng dòng trong đơn. Khóa giá lấy từ slug của mã.
+  const slugOf = (id: string) => id.replace(/^c:/, '');
+  const lineQty = new Map<string, number>();
+  for (const r of rows) {
+    const k = priceKey(slugOf(r.id));
+    if (k) lineQty.set(k, (lineQty.get(k) ?? 0) + r.qty);
+  }
+  const priceRow = (id: string) => {
+    const s = slugOf(id);
+    const retail = retailPriceOf(s);
+    if (retail === null) return null;
+    return { retail, price: unitPrice(s, lineQty.get(priceKey(s)!) ?? 0)! };
+  };
+  const sum = rows.reduce((a, r) => {
+    const v = priceRow(r.id);
+    return v ? { old: a.old + v.retail * r.qty, now: a.now + v.price * r.qty } : a;
+  }, { old: 0, now: 0 });
+  const unpriced = rows.filter((r) => !priceRow(r.id)).length;
   const missingQty = rows.some((r) => !(r.qty > 0));
 
   const on = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -71,7 +90,7 @@ export default function Quote() {
         </div>
       ) : (
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             {rows.map((r) => (
               <div key={r.id} className="flex items-center gap-4 rounded-xl border border-stone-200 bg-white p-4">
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-stone-200" style={r.p.swatch ? { backgroundColor: r.p.swatch } : undefined}>
@@ -80,6 +99,21 @@ export default function Quote() {
                 <div className="min-w-0 flex-1">
                   <Link to={r.p.href} className="font-semibold hover:text-brand">{r.p.code}</Link>
                   <p className="truncate text-sm text-stone-500">{r.p.sub}</p>
+                  {(() => {
+                    const v = priceRow(r.id);
+                    if (!v) return <p className="text-xs text-stone-500">Giá: liên hệ</p>;
+                    const off = v.retail - v.price;
+                    return (
+                      <>
+                        <p className="text-sm">
+                          {off > 0 && <s className="mr-1 text-stone-400">{money(v.retail)}</s>}
+                          <b className="text-brand">{money(v.price)} đ/m²</b>
+                        </p>
+                        {off > 0 && <p className="text-xs font-semibold text-red-700">Giảm {money(off)} đ/m²</p>}
+                        {r.qty > 0 && <p className="text-xs text-stone-700">Thành tiền: {money(v.price * r.qty)} đ</p>}
+                      </>
+                    );
+                  })()}
                   {r.p.type === 'tam' && r.qty > 0 && <p className="text-xs text-stone-500">≈ {tamFromM2(r.qty)} tấm</p>}
                 </div>
                 <label className="text-sm">
@@ -101,14 +135,20 @@ export default function Quote() {
               </div>
             ))}
             <p className="px-1 text-sm text-stone-600">Tổng: <b>{fmtM2(total)} m²</b></p>
-            {total >= site.bigOrderM2 && (
-              <p className="rounded-lg bg-teal-50 px-4 py-3 text-sm text-teal-900">
-                Đơn từ {site.bigOrderM2} m² trở lên được báo giá riêng. Chúng tôi sẽ gọi trao đổi trực tiếp để chốt đơn giá phù hợp.
-              </p>
+            {sum.now > 0 && (
+              <div className="rounded-xl border border-stone-200 bg-white p-4">
+                <p className="text-lg">
+                  Tạm tính: {sum.old > sum.now && <s className="mr-2 text-base text-stone-400">{money(sum.old)} đ</s>}
+                  <b className="text-brand">{money(sum.now)} đ</b>
+                </p>
+                {sum.old > sum.now && <p className="text-sm font-semibold text-red-700">Bạn được giảm {money(sum.old - sum.now)} đ</p>}
+                <p className="mt-1 text-sm text-stone-600">Giá tham khảo, chưa VAT, chưa gồm vận chuyển và thi công.{unpriced > 0 && ` Chưa gồm ${unpriced} mã cần liên hệ.`}</p>
+              </div>
             )}
+            <p className="rounded-lg bg-teal-50 px-4 py-3 text-sm text-teal-900">{BULK_NOTE}</p>
           </div>
 
-          <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-stone-200 bg-white p-5" noValidate>
+          <form onSubmit={onSubmit} className="min-w-0 space-y-4 rounded-xl border border-stone-200 bg-white p-5" noValidate>
             <h2 className="text-lg font-semibold">Thông tin nhận báo giá</h2>
             <Field label="Tên của bạn *"><input value={form.name} onChange={on('name')} maxLength={80} autoComplete="name" className="input" /></Field>
             <Field label="Số điện thoại *"><input value={form.phone} onChange={on('phone')} inputMode="tel" autoComplete="tel" className="input" /></Field>
