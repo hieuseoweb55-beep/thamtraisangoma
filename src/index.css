@@ -32,3 +32,30 @@ a.rounded-xl.border:hover, a.rounded-2xl.border:hover, a.group.rounded-xl:hover 
 a.rounded-xl.border, a.rounded-2xl.border { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
 header.sticky { box-shadow: 0 1px 0 #c9c3ba, 0 4px 12px -6px rgb(28 25 23 / 0.15); }
 input, select, textarea { border-color: #b8b1a7; }
+
+/* Bé cuộn thảm: chỉ dùng CSS cho nhẹ. */
+.mascot-run .mascot-body { animation: mascot-bounce .38s ease-in-out infinite; transform-origin: 40px 78px; }
+.mascot-run .mascot-foot { animation: mascot-step .38s ease-in-out infinite; }
+.mascot-run .mascot-foot2 { animation-delay: -.19s; }
+.mascot-idle .mascot-body { animation: mascot-breathe 1.6s ease-in-out infinite; transform-origin: 40px 78px; }
+.mascot-wave { animation: mascot-wave .45s ease-in-out infinite alternate; transform-origin: 68px 52px; }
+.mascot-blink { animation: mascot-blink 3.2s infinite; transform-origin: 40px 47px; }
+.mascot-heart { animation: mascot-heart 1.4s ease-out infinite; }
+.mascot-heart2 { animation-delay: -.7s; }
+.mascot-say { animation: mascot-say .25s ease-out; }
+@keyframes mascot-bounce { 0%, 100% { transform: translateY(0) rotate(-7deg) scale(1.06, .94); } 50% { transform: translateY(-11px) rotate(-3deg) scale(.95, 1.06); } }
+@keyframes mascot-step { 0%, 100% { transform: translate(-6px, 0); } 50% { transform: translate(6px, -5px); } }
+@keyframes mascot-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.05, .95); } }
+@keyframes mascot-wave { from { transform: rotate(-25deg); } to { transform: rotate(20deg); } }
+@keyframes mascot-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes mascot-heart { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-16px); } }
+@keyframes mascot-say { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .mascot-run *, .mascot-idle *, .mascot-wave, .mascot-blink, .mascot-heart, .mascot-say { animation: none !important; } }
+.mascot-shake .mascot-body { animation: mascot-shake .25s linear infinite; transform-origin: 40px 78px; }
+.mascot-tear { animation: mascot-tear .7s ease-in infinite; }
+.mascot-tear2 { animation-delay: -.35s; }
+.mascot-zzz { animation: mascot-heart 1.8s ease-out infinite; }
+.mascot-zzz2 { animation-delay: -.9s; }
+@keyframes mascot-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2.5px); } 75% { transform: translateX(2.5px); } }
+@keyframes mascot-tear { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .mascot-shake *, .mascot-tear, .mascot-zzz { animation: none !important; } }
