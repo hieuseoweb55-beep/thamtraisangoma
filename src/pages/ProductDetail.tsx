@@ -55,25 +55,10 @@ export default function ProductDetail() {
       <button onClick={() => nav(-1)} className="mb-6 inline-flex items-center gap-1 text-sm text-stone-600 hover:text-brand">
         <ArrowLeft className="h-4 w-4" /> Quay lại
       </button>
-      <div className="grid gap-8 md:grid-cols-2">
-        <Swatch p={p} className="aspect-square w-full rounded-xl" />
-        <div>
-          <p className="text-sm font-medium text-brand">{g?.name}</p>
-          <h1 className="text-4xl font-bold">{p.code}</h1>
-          <PriceBlock slug={p.id} m2={0} />
-
-          <dl className="mt-6 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white text-sm">
-            {rows.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
-                <dt className="text-stone-500">{k}</dt>
-                <dd className="text-right font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <StockBox key={p.id} slug={p.id} type={p.type} />
-
-          <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5">
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start md:gap-8">
+        <div className="contents md:block md:space-y-6">
+          <div className="order-1"><Swatch p={p} className="aspect-square w-full md:aspect-[16/9] rounded-xl" /></div>
+          <div className="order-3 rounded-xl border border-stone-200 bg-white p-5">
             <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>
             <input
               id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)}
@@ -87,6 +72,25 @@ export default function ProductDetail() {
             <button onClick={submit} className="mt-4 w-full rounded-lg bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark">
               Thêm vào báo giá
             </button>
+          </div>
+        </div>
+        <div className="contents md:block">
+          <div className="order-2">
+          <p className="text-sm font-medium text-brand">{g?.name}</p>
+          <h1 className="text-4xl font-bold">{p.code}</h1>
+          <PriceBlock slug={p.id} m2={0} />
+          </div>
+          <div className="order-4">
+          <StockBox key={p.id} slug={p.id} type={p.type} />
+
+          <dl className="mt-6 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white text-sm">
+            {rows.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
+                <dt className="text-stone-500">{k}</dt>
+                <dd className="text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
           </div>
         </div>
       </div>

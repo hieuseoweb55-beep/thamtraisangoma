@@ -49,9 +49,10 @@ export default function CatalogDetail() {
       <button onClick={() => nav(-1)} className="mb-6 inline-flex items-center gap-1 text-sm text-stone-600 hover:text-brand">
         <ArrowLeft className="h-4 w-4" /> Quay lại
       </button>
-      <div className="grid gap-8 md:grid-cols-2">
-        <div>
-          <div className="aspect-square overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start md:gap-8">
+        <div className="contents md:block md:space-y-6">
+          <div className="order-1">
+          <div className="aspect-square md:aspect-[16/9] overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
             {imgs[pic] && (
               <img src={imgs[pic]} alt={`Thảm ${x.c} dòng ${x.l}`} referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
             )}
@@ -65,15 +66,33 @@ export default function CatalogDetail() {
               ))}
             </div>
           )}
+          </div>
+          {paused ? (
+            <p className="order-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Mã này tạm ngừng kinh doanh. Bạn xem các mã khác cùng dòng bên dưới, hoặc nhắn để được gợi ý mã thay thế.</p>
+          ) : (
+          <div className="order-3 rounded-xl border border-stone-200 bg-white p-5">
+            <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>
+            <input id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Ví dụ 120" className="mt-2 w-full rounded-lg border border-stone-300 px-4 py-2" />
+            {n > 0 && <PriceBlock slug={x.s} m2={n} bare />}
+            {est && <p className="mt-2 text-sm text-stone-600">{est}</p>}
+            <button onClick={submit} className="mt-4 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark">
+              {inList ? <><Check className="h-4 w-4" /> Đã trong danh sách, xem báo giá</> : 'Thêm vào báo giá'}
+            </button>
+          </div>
+          )}
         </div>
 
-        <div>
+        <div className="contents md:block">
+          <div className="order-2">
           <p className="text-sm font-medium text-brand">
             <Link to={`/mau-tham?dong=${encodeURIComponent(x.l)}`} className="hover:underline">{x.l}</Link> · {kind}
           </p>
           <h1 className="text-4xl font-bold">{x.c}</h1>
 
           <PriceBlock slug={x.s} m2={0} />
+          </div>
+          <div className="order-4">
+          <StockBox key={x.s} slug={x.s} type={x.t} />
 
           <h2 className="mt-6 text-sm font-semibold uppercase tracking-wide text-stone-500">Thông số</h2>
           {rows.length > 0 ? (
@@ -102,21 +121,7 @@ export default function CatalogDetail() {
           )}
           <p className="mt-2 text-xs text-stone-500">Thông số theo nhà cung cấp, có thể sai lệch nhỏ theo lô hàng. Màu trên màn hình có thể khác màu thật.</p>
 
-          <StockBox key={x.s} slug={x.s} type={x.t} />
-
-          {paused ? (
-            <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Mã này tạm ngừng kinh doanh. Bạn xem các mã khác cùng dòng bên dưới, hoặc nhắn để được gợi ý mã thay thế.</p>
-          ) : (
-          <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5">
-            <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>
-            <input id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Ví dụ 120" className="mt-2 w-full rounded-lg border border-stone-300 px-4 py-2" />
-            {n > 0 && <PriceBlock slug={x.s} m2={n} bare />}
-            {est && <p className="mt-2 text-sm text-stone-600">{est}</p>}
-            <button onClick={submit} className="mt-4 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark">
-              {inList ? <><Check className="h-4 w-4" /> Đã trong danh sách, xem báo giá</> : 'Thêm vào báo giá'}
-            </button>
           </div>
-          )}
         </div>
       </div>
 
