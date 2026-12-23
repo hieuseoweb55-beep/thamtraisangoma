@@ -16,7 +16,8 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-        <Link to="/" className="text-lg font-bold tracking-tight text-stone-900">
+        <Link to="/" className="inline-flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-stone-900">
+          <img src="/logo.png" alt="" width={36} height={36} className="h-9 w-9" />
           {site.brandName}
         </Link>
         <nav className="hidden items-center gap-6 text-sm font-medium text-stone-600 sm:flex">

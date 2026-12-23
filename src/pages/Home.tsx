@@ -48,13 +48,13 @@ export default function Home() {
           <h3 className="mt-8 text-lg font-bold">Các dòng nổi bật</h3>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {collections.map((c) => (
-              <div key={c.name} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+              <Link key={c.name} to={c.to} className="group overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:border-brand hover:shadow-md">
                 <img src={c.src} alt={`Thảm ${c.name}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[3/4] w-full object-cover" />
                 <div className="p-3">
                   <p className="font-semibold">{c.name}</p>
                   <p className="text-xs text-stone-500">{c.kind} · {c.style}</p>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </section>
