@@ -3,6 +3,7 @@
 > Bạn chọn, bạn quyết, bạn làm chủ. Kiến thức, công cụ tính toán và báo giá cho người đang cần thảm trải sàn. Trang tin tức, kiến thức và công cụ tính toán về thảm trải sàn (tiếng Việt). Người vận hành cũng bán thảm trơn, phần danh mục mã thảm và báo giá là hàng của người bán, các bài kiến thức không nhằm quảng cáo.
 
 ## Tin tức và kiến thức (bản Markdown)
+- [Thảm cuộn hay thảm tấm: chọn loại nào cho văn phòng?](https://thamtraisangoma.io.vn/tin-tuc/tham-cuon-hay-tham-tam-cho-van-phong.md): So sánh thảm cuộn và thảm tấm cho văn phòng: giá, thi công, hao hụt, sửa chữa, kèm ví dụ tính cho phòng 7 x 5 m. (Kiến thức, cập nhật 2026-12-23)
 - [Phân loại thảm trải sàn: cuộn, tấm, chất liệu sợi và cấu trúc bề mặt](https://thamtraisangoma.io.vn/tin-tuc/phan-loai-tham-trai-san.md): Cách phân loại thảm trải sàn theo hình thức, chất liệu sợi, cấu trúc bề mặt và lớp đế, để chọn đúng loại cho công trình. (Kiến thức, cập nhật 2026-12-18)
 - [Cách đọc thông số thảm: độ dày, trọng lượng g/m², mật độ, khổ](https://thamtraisangoma.io.vn/tin-tuc/cach-doc-thong-so-tham.md): Hiểu các thông số trên bảng thông số thảm trải sàn: tổng độ dày, trọng lượng g/m², cấu trúc sợi, khổ cuộn, và cách so sánh giữa các mã. (Kiến thức, cập nhật 2026-12-18)
 - [Giá thảm trải sàn phụ thuộc vào những yếu tố nào?](https://thamtraisangoma.io.vn/tin-tuc/gia-tham-trai-san-phu-thuoc-gi.md): Các yếu tố quyết định giá thảm trải sàn, đơn vị tính giá, và danh sách cần hỏi khi nhận báo giá để so sánh công bằng. (Giá cả, cập nhật 2026-12-18)

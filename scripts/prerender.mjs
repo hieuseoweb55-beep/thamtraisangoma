@@ -10,6 +10,7 @@ const tpl = readFileSync('dist/index.html', 'utf8');
 const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const bodyHtml = (a) => a.body.map((b) => {
+  if (b.t === 'img') return `<img src="${b.src}" alt="${e(b.alt)}" width="1600" height="900">`;
   if (b.t === 'h2') return `<h2>${e(b.x)}</h2>`;
   if (b.t === 'p') return `<p>${e(b.x)}</p>`;
   if (b.t === 'note') return `<p><em>${e(b.x)}</em></p>`;

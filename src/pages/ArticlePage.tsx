@@ -27,6 +27,7 @@ export default function ArticlePage() {
           if (b.t === 'h2') return <h2 key={i} className="pt-4 text-xl font-bold text-stone-900">{b.x}</h2>;
           if (b.t === 'p') return <p key={i} className="leading-relaxed">{b.x}</p>;
           if (b.t === 'ul') return <ul key={i} className="list-disc space-y-1.5 pl-5">{b.x.map((x) => <li key={x}>{x}</li>)}</ul>;
+          if (b.t === 'img') return <img key={i} src={b.src} alt={b.alt} width={1600} height={900} loading="lazy" className="h-auto w-full rounded-xl border border-stone-200" />;
           if (b.t === 'note') return <p key={i} className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{b.x}</p>;
           return (
             <div key={i} className="overflow-x-auto rounded-xl border border-stone-200 bg-white">

@@ -5,7 +5,8 @@ export type Block =
   | { t: 'p'; x: string }
   | { t: 'ul'; x: string[] }
   | { t: 'table'; head: string[]; rows: string[][] }
-  | { t: 'note'; x: string };
+  | { t: 'note'; x: string }
+  | { t: 'img'; src: string; alt: string };
 
 export type Category = 'Kiến thức' | 'Thi công' | 'Giá cả';
 export const categories: Category[] = ['Kiến thức', 'Thi công', 'Giá cả'];
@@ -24,6 +25,52 @@ export interface Article {
 }
 
 export const articles: Article[] = [
+  {
+    slug: 'tham-cuon-hay-tham-tam-cho-van-phong',
+    category: 'Kiến thức',
+    date: '2026-12-23',
+    updated: '2026-12-23',
+    basis: 'Tổng hợp từ Home Depot, DG Floors, Indesignlive (nguồn nước ngoài) và kinh nghiệm chung trong ngành. Hình minh họa là hình vẽ.',
+    title: 'Thảm cuộn hay thảm tấm: chọn loại nào cho văn phòng?',
+    description: 'So sánh thảm cuộn và thảm tấm cho văn phòng: giá, thi công, hao hụt, sửa chữa, kèm ví dụ tính cho phòng 7 x 5 m.',
+    minutes: 4,
+    tool: { to: '/cong-cu/tinh-m2', label: 'Tính m² thảm cho phòng của bạn' },
+    body: [
+      { t: 'p', x: 'Văn phòng hay sửa đổi, có dây đi dưới sàn hoặc mặt bằng nhiều góc cạnh thì nên chọn thảm tấm. Phòng rộng, vuông vắn, ít thay đổi và muốn bề mặt liền mạch thì thảm cuộn đáng cân nhắc.' },
+      { t: 'img', src: '/anh/tham-cuon-hay-tham-tam/1-mo-bai.png', alt: 'Thảm cuộn và thảm tấm' },
+      { t: 'h2', x: 'So sánh nhanh' },
+      { t: 'table', head: ['Tiêu chí', 'Thảm cuộn', 'Thảm tấm'], rows: [
+        ['Giá vật liệu', 'Thường thấp hơn', 'Thường cao hơn'],
+        ['Thi công', 'Cắt theo phòng, cần thợ tay nghề', 'Lát từng tấm, nhanh hơn'],
+        ['Hao hụt', 'Nhiều hơn', 'Ít hơn'],
+        ['Sửa chỗ hỏng', 'Khó, miếng vá dễ lộ', 'Thay đúng tấm hỏng'],
+        ['Bề mặt', 'Liền mạch', 'Thấy đường ghép'],
+        ['Nền bên dưới', 'Lớp lót che bớt lỗi nền', 'Dễ lộ chỗ nền không phẳng'],
+      ] },
+      { t: 'p', x: 'Bảng tổng hợp từ Home Depot và DG Floors, viết cho thị trường Mỹ, nơi thảm cuộn thường có lớp lót. Về hao hụt, một bài trên Indesignlive đưa con số tới 25% với thảm cuộn và 1–3% với thảm tấm. Mức thực tế tùy kích thước phòng.' },
+      { t: 'h2', x: 'Chọn theo không gian' },
+      { t: 'table', head: ['Không gian', 'Nên chọn', 'Lý do'], rows: [
+        ['Khu làm việc mở', 'Thảm tấm', 'Đi lại nhiều, hỏng đâu thay đó'],
+        ['Chỗ có ổ điện, dây âm sàn', 'Thảm tấm', 'Nhấc tấm lên khi cần sửa'],
+        ['Phòng họp, phòng giám đốc vuông vắn', 'Thảm cuộn', 'Liền mạch, nhìn sang hơn'],
+        ['Văn phòng thuê, sắp chuyển', 'Thảm tấm', 'Dễ tháo và dùng lại hơn'],
+      ] },
+      { t: 'img', src: '/anh/tham-cuon-hay-tham-tam/2-khu-vuc.png', alt: 'Gợi ý chọn thảm theo khu vực văn phòng' },
+      { t: 'h2', x: 'Ví dụ: phòng 7 × 5 m (35 m²)' },
+      { t: 'ul', x: [
+        'Thảm cuộn khổ 4 m: mua 2 tấm, mỗi tấm 5 × 4 m, tổng 40 m². Dải dư 1 × 5 m khách vẫn phải trả tiền.',
+        'Thảm tấm 50 × 50 cm, thùng 6 m²: mua 6 thùng, tổng 36 m².',
+      ] },
+      { t: 'img', src: '/anh/tham-cuon-hay-tham-tam/3-vi-du-7x5.png', alt: 'So sánh lượng thảm phải mua cho phòng 7 × 5 m' },
+      { t: 'p', x: 'Vì vậy đừng chỉ so giá mỗi mét vuông. Hãy so tổng số mét phải mua, cộng keo và công thi công.' },
+      { t: 'h2', x: 'Lưu ý trước khi đặt' },
+      { t: 'ul', x: [
+        'Thảm cuộn hoa văn phải khớp bước hoa khi ghép, nên hao hụt cao hơn thảm trơn. Hãy hỏi thợ trước khi mua.',
+        'Thợ thường hạn chế ghép nhiều miếng nhỏ vì mối nối xấu.',
+        'Với thảm tấm, nên giữ lại vài tấm dự phòng cùng lô để thay sau này.',
+      ] },
+    ],
+  },
   {
     slug: 'phan-loai-tham-trai-san',
     category: 'Kiến thức',

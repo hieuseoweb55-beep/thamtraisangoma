@@ -19,6 +19,7 @@ export const toMarkdown = (a) => {
     if (b.t === 'h2') out.push(`## ${b.x}`, '');
     else if (b.t === 'p') out.push(b.x, '');
     else if (b.t === 'ul') out.push(...b.x.map((x) => `- ${x}`), '');
+    else if (b.t === 'img') out.push(`![${b.alt}](${base}${b.src})`, '');
     else if (b.t === 'note') out.push(`> Lưu ý: ${b.x}`, '');
     else if (b.t === 'table') out.push(`| ${b.head.join(' | ')} |`, `| ${b.head.map(() => '---').join(' | ')} |`, ...b.rows.map((r) => `| ${r.join(' | ')} |`), '');
   }
