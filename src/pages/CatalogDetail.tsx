@@ -6,6 +6,7 @@ import { useQuote } from '../context/QuoteContext';
 import { useSeo } from '../lib/seo';
 import { catId } from '../lib/quoteItem';
 import { catBySlug, imagesOf, sameLine, specsOf, typeLabel } from '../lib/catalogItem';
+import StockBox from '../components/StockBox';
 import PriceBlock from '../components/PriceBlock';
 import { PAUSED, estimate, packOf, packRows } from '../lib/packaging';
 
@@ -100,6 +101,8 @@ export default function CatalogDetail() {
             <p className="mt-2 rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-600">Quy cách đóng gói của mã này sẽ được báo khi bạn gửi yêu cầu báo giá.</p>
           )}
           <p className="mt-2 text-xs text-stone-500">Thông số theo nhà cung cấp, có thể sai lệch nhỏ theo lô hàng. Màu trên màn hình có thể khác màu thật.</p>
+
+          <StockBox key={x.s} slug={x.s} type={x.t} />
 
           {paused ? (
             <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Mã này tạm ngừng kinh doanh. Bạn xem các mã khác cùng dòng bên dưới, hoặc nhắn để được gợi ý mã thay thế.</p>

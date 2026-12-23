@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { productById } from '../data/products';
 import { groupBySlug } from '../data/groups';
+import StockBox from '../components/StockBox';
 import PriceBlock from '../components/PriceBlock';
 import { Swatch } from '../components/ProductTile';
 import { useQuote } from '../context/QuoteContext';
@@ -69,6 +70,8 @@ export default function ProductDetail() {
               </div>
             ))}
           </dl>
+
+          <StockBox key={p.id} slug={p.id} type={p.type} />
 
           <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5">
             <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>

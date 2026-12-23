@@ -3,6 +3,7 @@ import { Check, Plus } from 'lucide-react';
 import type { Product } from '../data/products';
 import { groupBySlug } from '../data/groups';
 import { retailPriceOf } from '../data/priceFrom';
+import StockLine from './StockLine';
 import { site } from '../config/site';
 import { useQuote } from '../context/QuoteContext';
 
@@ -38,6 +39,7 @@ export default function ProductTile({ p }: { p: Product }) {
           {p.width}
         </p>
         <p className="text-sm font-semibold text-brand">{retailPriceOf(p.id) ? `${retailPriceOf(p.id)!.toLocaleString('vi-VN')} đ/m²` : 'Giá: liên hệ'}</p>
+        <StockLine slug={p.id} />
         <button
           onClick={() => add(p.id)}
           disabled={added}

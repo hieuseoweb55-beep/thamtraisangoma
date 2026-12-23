@@ -3,7 +3,24 @@
  * Token Telegram nằm trong secret của Worker, KHÔNG nằm trong code phía trình duyệt.
  * Chỉ xử lý POST /api/quote. Mọi đường dẫn khác do file tĩnh (assets) phục vụ.
  */
+import { buildStock } from '../src/lib/stock.ts';
+import catalog from '../src/data/catalog.json' with { type: 'json' };
+
+// Nguồn tồn kho (được phép công bố). Có thể đổi bằng biến STOCK_URL trên Cloudflare.
+const STOCK_URL = 'https://script.google.com/macros/s/AKfycbyWaf2nCoKQ9Y5V3n3MYlAUcX10S__R2jorfvUcQcMHEy4EmGOd9gpfXhTZfD2WrzEa/exec';
+
+async function stockResponse(env: Env): Promise<Response> {
+  const res = await fetch(env.STOCK_URL || STOCK_URL, { cf: { cacheTtl: 600, cacheEverything: true } } as RequestInit).catch(() => null);
+  const rows = res && res.ok ? await res.json().catch(() => null) : null;
+  const items = buildStock(rows, catalog);
+  if (!Object.keys(items).length) return json({ ok: false, error: 'stock_unavailable' }, 502);
+  return new Response(JSON.stringify({ ok: true, tileM2: 0.25, items }), {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' },
+  });
+}
+
 export interface Env {
+  STOCK_URL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   ALLOWED_ORIGIN?: string;
@@ -138,6 +155,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
+    if (path === '/api/ton-kho') return req.method === 'GET' ? stockResponse(env) : json({ ok: false, error: 'Method not allowed' }, 405);
     if (path !== '/api/quote' && path !== '/api/chat' && path !== '/api/lead') return json({ ok: false, error: 'Not found' }, 404);
     if (req.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
 
