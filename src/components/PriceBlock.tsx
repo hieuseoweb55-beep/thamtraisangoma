@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom';
-import { BULK_NOTE, PRICE_DATE, RETAIL_LIMIT_M2, money, retailPriceOf, unitPrice } from '../data/priceFrom';
+import { PRICE_DATE, RETAIL_LIMIT_M2, money, retailPriceOf, unitPrice } from '../data/priceFrom';
 
 export default function PriceBlock({ slug, m2, bare = false }: { slug: string; m2: number; bare?: boolean }) {
   const retail = retailPriceOf(slug);
@@ -22,14 +21,7 @@ export default function PriceBlock({ slug, m2, bare = false }: { slug: string; m
           {off > 0 && <> · tiết kiệm {money(off * qty)} đ</>}
         </p>
       )}
-      {!bare && (
-        <>
-          <p className="text-sm text-stone-600">Giá tham khảo, chưa VAT, chưa gồm vận chuyển và thi công. Cập nhật {PRICE_DATE}.</p>
-          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            {BULK_NOTE} <Link to="/bao-gia" className="font-semibold underline">Gửi yêu cầu báo giá</Link>
-          </p>
-        </>
-      )}
+      {!bare && <p className="text-sm text-stone-600">Giá tham khảo, chưa VAT, chưa gồm vận chuyển và thi công. Cập nhật {PRICE_DATE}.</p>}
     </div>
   );
 }

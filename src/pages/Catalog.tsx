@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Check, Plus, Search } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
 import { catId } from '../lib/quoteItem';
-import { BULK_NOTE, retailPriceOf } from '../data/priceFrom';
+import { retailPriceOf } from '../data/priceFrom';
 import StockLine from '../components/StockLine';
 import { PAUSED } from '../lib/packaging';
 import raw from '../data/catalog.json';
@@ -34,7 +34,7 @@ export default function Catalog() {
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-3xl font-bold">Tất cả mã thảm</h1>
       <p className="mt-2 max-w-3xl text-stone-600">{items.length} mã gồm thảm trơn, hoa văn và dòng sang trọng. Ảnh chỉ để tham khảo, màu thực tế có thể khác trên màn hình.</p>
-      <p className="mt-2 text-sm text-stone-600">Giá trên thẻ là giá tham khảo cho đơn dưới 20 m², chưa VAT. Đơn nhiều hơn được giảm theo số lượng. {BULK_NOTE}</p>
+      <p className="mt-2 text-sm text-stone-600">Giá trên thẻ là giá tham khảo cho đơn dưới 20 m², chưa VAT. Đơn nhiều hơn được giảm theo số lượng.</p>
 
       <div className="mt-6 space-y-3">
         <label className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2">

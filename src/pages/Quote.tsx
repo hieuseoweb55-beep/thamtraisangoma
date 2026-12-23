@@ -3,10 +3,10 @@ import { Link, useLocation } from 'react-router-dom';
 import { Trash2, CheckCircle2 } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
 import { resolveItem } from '../lib/quoteItem';
-import { site, zaloHref, phoneHref } from '../config/site';
+import { site, zaloHref, phoneHref, telegramHref } from '../config/site';
 import { submitQuote } from '../lib/quote';
 import { fmtM2, tamFromM2 } from '../lib/format';
-import { BULK_NOTE, money, priceKey, retailPriceOf, unitPrice } from '../data/priceFrom';
+import { money, priceKey, retailPriceOf, unitPrice } from '../data/priceFrom';
 import { useSeo } from '../lib/seo';
 
 const projectTypes = ['Văn phòng', 'Showroom / cửa hàng', 'Quán cà phê / nhà hàng', 'Khách sạn / homestay', 'Hội trường / sự kiện', 'Nhà ở', 'Khác'];
@@ -146,7 +146,6 @@ export default function Quote() {
                 <p className="mt-1 text-sm text-stone-600">Giá tham khảo, chưa VAT, chưa gồm vận chuyển và thi công.{unpriced > 0 && ` Chưa gồm ${unpriced} mã cần liên hệ.`}</p>
               </div>
             )}
-            <p className="rounded-lg bg-teal-50 px-4 py-3 text-sm text-teal-900">{BULK_NOTE}</p>
           </div>
 
           <form onSubmit={onSubmit} className="min-w-0 space-y-4 rounded-xl border border-stone-200 bg-white p-5" noValidate>
@@ -174,7 +173,9 @@ export default function Quote() {
               <p className="text-center text-sm text-stone-500">
                 Hoặc liên hệ trực tiếp:{' '}
                 {zaloHref && <a className="text-brand underline" href={zaloHref} target="_blank" rel="noopener noreferrer">Zalo</a>}
-                {zaloHref && phoneHref && ' · '}
+                {zaloHref && telegramHref && ' · '}
+                {telegramHref && <a className="text-brand underline" href={telegramHref} target="_blank" rel="noopener noreferrer">Telegram</a>}
+                {(zaloHref || telegramHref) && phoneHref && ' · '}
                 {phoneHref && <a className="text-brand underline" href={phoneHref}>Gọi điện</a>}
               </p>
             )}

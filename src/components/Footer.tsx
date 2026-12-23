@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { site, phoneHref } from '../config/site';
+import { site, phoneHref, telegramHref, zaloHref } from '../config/site';
 
 export default function Footer() {
   return (
@@ -10,8 +10,11 @@ export default function Footer() {
           <p className="mt-1 max-w-xs font-medium text-stone-700">{site.slogan}</p>
           <p className="mt-1 max-w-xs">{site.tagline}</p>
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1 pr-16 sm:pr-0">
           {site.phone && <p>Điện thoại: <a className="text-brand" href={phoneHref}>{site.phone}</a></p>}
+          {zaloHref && <p>Zalo: <a className="text-brand" href={zaloHref} target="_blank" rel="noopener noreferrer">{site.phone}</a></p>}
+          {telegramHref && <p>Telegram: <a className="text-brand" href={telegramHref} target="_blank" rel="noopener noreferrer">{site.phone}</a></p>}
+          {site.address && <p>Địa chỉ liên hệ: {site.address} (xem mẫu vui lòng hẹn trước)</p>}
           {site.email && <p>Email: <a className="text-brand" href={`mailto:${site.email}`}>{site.email}</a></p>}
           <p>
             <Link className="text-brand" to="/bao-gia">Gửi yêu cầu báo giá</Link>

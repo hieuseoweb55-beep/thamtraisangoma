@@ -6,7 +6,6 @@
  * Mã không khớp dòng nào ở đây thì trang ghi "liên hệ", KHÔNG suy giá từ dòng khác.
  */
 export const RETAIL_LIMIT_M2 = 20;
-export const BULK_NOTE = `Đơn từ ${RETAIL_LIMIT_M2} m² vui lòng liên hệ để có giá tốt nhất.`;
 export const PRICE_DATE = '23/12/2026';
 
 const KEYS: [RegExp, string][] = [
