@@ -7,7 +7,6 @@ import Mascot from './Mascot';
 // Khung chat tư vấn: câu hỏi bấm nút theo kịch bản, AI chỉ được gọi khi khách gõ chữ tự do (tối đa AI_MAX lần mỗi cuộc).
 const KEYS = ['space', 'area', 'shape', 'look', 'want'] as const;
 const AI_MAX = 2;
-const GREETED = 'ec_greeted';
 
 type Answers = Record<string, string>;
 type Msg =
@@ -19,10 +18,6 @@ type Msg =
 const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
 const phoneOk = (s: string) => /^(0|\+?84)\d{9,10}$/.test(s.replace(/[\s.\-]/g, ''));
-const store = {
-  get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } },
-  set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* bỏ qua */ } },
-};
 
 const intro: Msg[] = [
   { k: 'bot', text: 'Xin chào, mình là trợ lý AI của Easy Carpet. Mình hỏi vài câu ngắn để biết bạn cần loại thảm nào, mất khoảng 30 giây.' },
@@ -32,7 +27,8 @@ const askMsg = (k: string): Msg => ({ k: 'bot', text: qOf(k).title, chips: qOf(k
 export default function ChatWidget() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const [quiet, setQuiet] = useState(() => !!store.get(GREETED));
+  // Chỉ tắt lời thoại khi khách bấm ×, và chỉ đến khi tải lại trang.
+  const [quiet, setQuiet] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([...intro, askMsg(KEYS[0])]);
   const [answers, setAnswers] = useState<Answers>({});
   const [notes, setNotes] = useState<string[]>([]);
@@ -49,8 +45,8 @@ export default function ChatWidget() {
 
   if (pathname === '/bao-gia') return null;
 
-  const hush = () => { setQuiet(true); store.set(GREETED, '1'); };
-  const openChat = () => { setOpen(true); hush(); };
+  const hush = () => setQuiet(true);
+  const openChat = () => setOpen(true);
 
   const next = (a: Answers, base: Msg[]) => {
     const k = KEYS.find((x) => !a[x]);
