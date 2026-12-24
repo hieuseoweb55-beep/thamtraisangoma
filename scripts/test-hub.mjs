@@ -48,3 +48,12 @@ r = await call('/api/admin/messages?id=bad', null, env, { Authorization: 'Bearer
 r = await call('/api/admin/task-done', { id: 3 }, env, { Authorization: 'Bearer tok-test' }); assert.equal(r.status, 200);
 r = await call('/api/admin/task-done', { id: 'x' }, env, { Authorization: 'Bearer tok-test' }); assert.equal(r.status, 400);
 console.log('hub: tất cả kiểm thử đạt');
+// Không có Telegram vẫn phải lưu SĐT thành việc chờ quyết
+{
+  n = 0; const t0 = tables.tasks.length;
+  const e2 = { DB, GOMA_AI_PROXY: env.GOMA_AI_PROXY, ADMIN_TOKEN: 'tok-test', PRICES_JSON: env.PRICES_JSON };
+  const rr = await call('/api/agent', { sid: 'zzzzzzzz9999', messages: [{ role: 'user', text: 'SĐT 0912345678' }] }, e2);
+  assert.equal(rr.status, 200); await Promise.all(waits);
+  assert.ok(tables.tasks.length > t0, 'không có Telegram vẫn tạo việc');
+  console.log('hub: lưu SĐT không cần Telegram đạt');
+}

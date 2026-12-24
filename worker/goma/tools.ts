@@ -6,6 +6,7 @@ import { searchKb, thongSoMa } from './kb.ts';
 export interface ToolEnv {
   PRICES_JSON?: string; GAS_SHIP_URL?: string; GAS_STOCK_URL?: string; GAS_IMG_URL?: string;
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string;
+  DB?: unknown;
 }
 export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
 
@@ -181,18 +182,25 @@ export async function toolGhiLienHe(args: Args, ctx: ToolCtx, ip: string) {
   const phone = String(args.sdt ?? '').trim().slice(0, 20);
   if (!/^(0|\+?84)\d{9,10}$/.test(phone.replace(/[\s.\-]/g, ''))) return { loi: 'Số điện thoại chưa đúng, hỏi lại khách.' };
   if (ctx.leadSent) return { loi: 'Đã ghi liên hệ trong cuộc chat này rồi.' };
-  if (!ctx.env.TELEGRAM_BOT_TOKEN || !ctx.env.TELEGRAM_CHAT_ID) return { loi: 'Chưa ghi được. Bảo khách gọi trực tiếp 0995 858 122.' };
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const ten = String(args.ten ?? '').trim().slice(0, 80), ghi = String(args.ghi_chu ?? '').trim().slice(0, 800);
-  const msg = ['💬 <b>Khách để lại liên hệ qua trợ lý AI</b>', ten ? `Khách: <b>${esc(ten)}</b>` : '', `SĐT: ${esc(phone)}`, '', esc(ghi), `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
-  const tg = await fetch(`https://api.telegram.org/bot${ctx.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: ctx.env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }),
-  }).catch(() => null);
-  if (!tg || !tg.ok) return { loi: 'Chưa ghi được. Bảo khách gọi trực tiếp 0995 858 122.' };
+  // Luôn lưu vào bảng việc (D1) nếu có; Telegram chỉ là kênh báo thêm.
+  const saved = !!ctx.env.DB;
+  if (saved) {
+    ctx.contact = { name: ten, phone };
+    ctx.events.push({ kind: 'quyet', title: `Khách để lại SĐT ${phone}${ten ? ' (' + ten + ')' : ''}`, detail: ghi });
+  }
+  let sent = false;
+  if (ctx.env.TELEGRAM_BOT_TOKEN && ctx.env.TELEGRAM_CHAT_ID) {
+    const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const msg = ['💬 <b>Khách để lại liên hệ qua trợ lý AI</b>', ten ? `Khách: <b>${esc(ten)}</b>` : '', `SĐT: ${esc(phone)}`, '', esc(ghi), `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
+    const tg = await fetch(`https://api.telegram.org/bot${ctx.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: ctx.env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }),
+    }).catch(() => null);
+    sent = !!tg && tg.ok;
+  }
+  if (!saved && !sent) return { loi: 'Chưa ghi được. Bảo khách gọi trực tiếp 0995 858 122.' };
   ctx.leadSent = true;
-  ctx.contact = { name: ten, phone };
-  ctx.events.push({ kind: 'quyet', title: `Khách để lại SĐT ${phone}${ten ? ' (' + ten + ')' : ''}`, detail: ghi });
   return { ok: true };
 }
 
