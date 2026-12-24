@@ -57,3 +57,32 @@ console.log('hub: tất cả kiểm thử đạt');
   assert.ok(tables.tasks.length > t0, 'không có Telegram vẫn tạo việc');
   console.log('hub: lưu SĐT không cần Telegram đạt');
 }
+
+// --- Telegram ---
+{
+  const sent = [];
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('api.telegram.org') && u.endsWith('/sendMessage')) { sent.push(JSON.parse(init.body)); return new Response('{"ok":true}'); }
+    return prev(url, init);
+  };
+  const e3 = { ...env, TELEGRAM_WEBHOOK_SECRET: 'hook-secret', TELEGRAM_CHAT_ID: '111' };
+  const upd = (chat, text, type = 'private') => ({ message: { text, chat: { id: chat, type }, from: { is_bot: false } } });
+  const tg = (body, hdr, e = e3) => call('/api/tg', body, e, hdr);
+  let r2 = await tg(upd(222, 'xin chào'), {}); assert.equal(r2.status, 403);
+  r2 = await tg(upd(222, 'xin chào'), { 'X-Telegram-Bot-Api-Secret-Token': 'sai' }); assert.equal(r2.status, 403);
+  r2 = await tg(upd(222, 'xin chào'), { 'X-Telegram-Bot-Api-Secret-Token': 'x' }, { ...env, TELEGRAM_WEBHOOK_SECRET: '' }); assert.equal(r2.status, 503);
+  const H = { 'X-Telegram-Bot-Api-Secret-Token': 'hook-secret' };
+  r2 = await tg(upd(111, 'tin của chủ shop'), H); await Promise.all(waits); assert.equal(sent.length, 0, 'bỏ qua chat của chủ shop');
+  r2 = await tg(upd(-5, 'nhóm', 'group'), H); await Promise.all(waits); assert.equal(sent.length, 0, 'bỏ qua nhóm');
+  r2 = await tg(upd(222, '/start'), H); await Promise.all(waits); assert.equal(sent.length, 1); assert.equal(sent[0].chat_id, 222);
+  n = 0; const m0 = tables.messages.length;
+  r2 = await tg(upd(222, 'cho mình xin mẫu, SĐT 0912345678'), H); assert.equal(r2.status, 200); await Promise.all(waits);
+  assert.ok(sent.some((x) => String(x.chat_id) === '111' && /0912345678/.test(x.text)), 'báo cho chủ shop khi khách để SĐT');
+  const rep = sent.filter((x) => x.chat_id === 222); assert.equal(rep.length, 2); assert.ok(rep[1].text.length > 5);
+  assert.ok(tables.messages.length >= m0 + 2, 'lưu lịch sử telegram');
+  assert.ok(log.some(([sql, a]) => /INSERT INTO conversations/.test(sql) && a[0] === 'tg_222' && a[1] === 'telegram'));
+  globalThis.fetch = prev;
+  console.log('hub: telegram đạt');
+}

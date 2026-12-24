@@ -38,3 +38,14 @@ export async function logTurn(env: HubEnv, sid: string, channel: string, userTex
     ]);
   } catch { /* lưu lịch sử là phụ, không làm hỏng câu trả lời */ }
 }
+
+/** Lấy tối đa n tin gần nhất của một hội thoại, theo thứ tự cũ → mới. */
+export async function loadHistory(env: HubEnv, sid: string, n = 10): Promise<{ role: 'user' | 'assistant'; text: string }[]> {
+  const db = env.DB;
+  if (!db || !validSid(sid)) return [];
+  try {
+    await ensureSchema(db);
+    const r = await db.prepare('SELECT role, text FROM messages WHERE conv_id = ? ORDER BY id DESC LIMIT ?').bind(sid, n).all<{ role: string; text: string }>();
+    return r.results.reverse().filter((m) => m.role === 'user' || m.role === 'assistant') as { role: 'user' | 'assistant'; text: string }[];
+  } catch { return []; }
+}
