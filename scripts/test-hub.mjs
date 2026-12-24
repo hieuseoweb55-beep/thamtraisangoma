@@ -86,3 +86,34 @@ console.log('hub: tất cả kiểm thử đạt');
   globalThis.fetch = prev;
   console.log('hub: telegram đạt');
 }
+
+// --- Messenger ---
+{
+  const { createHmac } = await import('node:crypto');
+  const sent = [];
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('https://graph.facebook.com/')) { sent.push({ auth: init.headers.Authorization, body: JSON.parse(init.body) }); return new Response('{}'); }
+    return prev(url, init);
+  };
+  const e4 = { ...env, FB_VERIFY_TOKEN: 'ver', FB_APP_SECRET: 'appsec', FB_PAGE_TOKEN: 'ptok' };
+  const ev = (text, extra = {}) => ({ object: 'page', entry: [{ messaging: [{ sender: { id: '1234567890' }, message: { text, ...extra } }] }] });
+  const post = (obj, sigSecret = 'appsec', e = e4) => {
+    const raw = JSON.stringify(obj);
+    return worker.fetch(new Request('https://x.test/api/fb', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': 'sha256=' + createHmac('sha256', sigSecret).update(raw).digest('hex'), 'CF-Connecting-IP': '7.7.7.7' }, body: raw }), e, ctx);
+  };
+  const get = (qs, e = e4) => worker.fetch(new Request('https://x.test/api/fb?' + qs), e, ctx);
+  let g = await get('hub.mode=subscribe&hub.verify_token=ver&hub.challenge=abc123'); assert.equal(g.status, 200); assert.equal(await g.text(), 'abc123');
+  g = await get('hub.mode=subscribe&hub.verify_token=sai&hub.challenge=abc123'); assert.equal(g.status, 403);
+  g = await get('hub.mode=subscribe&hub.verify_token=&hub.challenge=x', { ...e4, FB_VERIFY_TOKEN: '' }); assert.equal(g.status, 403);
+  let p2 = await post(ev('hi'), 'sai-chu-ky'); assert.equal(p2.status, 403);
+  p2 = await post(ev('hi'), 'appsec', { ...e4, FB_APP_SECRET: '' }); assert.equal(p2.status, 503);
+  p2 = await post(ev('echo', { is_echo: true })); await Promise.all(waits); assert.equal(sent.length, 0, 'bỏ qua tin echo');
+  n = 0;
+  p2 = await post(ev('cho mình xin mẫu, SĐT 0912345678')); assert.equal(p2.status, 200); await Promise.all(waits);
+  const rep = sent.filter((x) => x.body.recipient?.id === '1234567890');
+  assert.ok(rep.length >= 1 && rep[0].auth === 'Bearer ptok' && rep[0].body.messaging_type === 'RESPONSE' && rep[0].body.message.text.length > 5);
+  assert.ok(log.some(([sql, a]) => /INSERT INTO conversations/.test(sql) && a[0] === 'messenger_1234567890' && a[1] === 'messenger'));
+  globalThis.fetch = prev;
+  console.log('hub: messenger đạt');
+}

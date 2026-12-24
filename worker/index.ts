@@ -9,6 +9,7 @@ import { runAgent, cleanTurns, providerOf, type AgentEnv } from './goma/agent.ts
 import { logTurn, validSid, type HubEnv } from './hub/db.ts';
 import { handleAdmin } from './hub/admin.ts';
 import { handleTelegram, type TgEnv } from './hub/telegram.ts';
+import { handleMessenger, type FbEnv } from './hub/messenger.ts';
 
 // Nguồn tồn kho (được phép công bố). Có thể đổi bằng biến STOCK_URL trên Cloudflare.
 const STOCK_URL = 'https://script.google.com/macros/s/AKfycbyWaf2nCoKQ9Y5V3n3MYlAUcX10S__R2jorfvUcQcMHEy4EmGOd9gpfXhTZfD2WrzEa/exec';
@@ -32,7 +33,7 @@ async function stockResponse(env: Env, ctx?: { waitUntil(p: Promise<unknown>): v
   return new Response(body, { headers });
 }
 
-export interface Env extends AgentEnv, HubEnv, TgEnv {
+export interface Env extends AgentEnv, HubEnv, TgEnv, FbEnv {
   STOCK_URL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
@@ -169,6 +170,7 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname;
     if (path === '/api/tg' && req.method === 'POST') return handleTelegram(req, env, ctx, (k, m) => limited(k, m));
+    if (path === '/api/fb' && (req.method === 'POST' || req.method === 'GET')) return handleMessenger(req, env, ctx, (k, m) => limited(k, m));
     if (path.startsWith('/api/admin/')) {
       const aip = req.headers.get('CF-Connecting-IP') || 'unknown';
       // đếm mỗi lần gọi, tối đa 120 lần mỗi giờ mỗi IP (kể cả gọi đúng) để chặn dò mã
