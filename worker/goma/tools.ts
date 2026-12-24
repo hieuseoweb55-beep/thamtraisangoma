@@ -1,3 +1,4 @@
+import type { D1Like } from "../hub/db.ts";
 // Công cụ cho trợ lý: port từ tab Trợ lý của "Ông Goma đại lý". Mọi con số đều do hàm thuần tính, model chỉ hiểu lời khách.
 import { PRODUCTS, type Prod } from './products.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy, dongHang, bacGia, LOAI_XE, type CartItem, type Prices } from './calc.ts';
@@ -6,7 +7,7 @@ import { searchKb, thongSoMa } from './kb.ts';
 export interface ToolEnv {
   PRICES_JSON?: string; GAS_SHIP_URL?: string; GAS_STOCK_URL?: string; GAS_IMG_URL?: string;
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string;
-  DB?: unknown;
+  DB?: D1Like;
 }
 export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
 
