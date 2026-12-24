@@ -3,6 +3,8 @@
   "name": "dai-ly-tham-tron",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  // D1 tự tạo khi deploy (wrangler tự cấp phát), lưu lịch sử chat và bảng việc cho trang /admin.
+  "d1_databases": [{ "binding": "DB", "database_name": "easy-carpet-hub" }],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",

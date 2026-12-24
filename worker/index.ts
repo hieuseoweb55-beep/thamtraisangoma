@@ -6,6 +6,8 @@
 import { buildStock } from '../src/lib/stock.ts';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { runAgent, cleanTurns, providerOf, type AgentEnv } from './goma/agent.ts';
+import { logTurn, validSid, type HubEnv } from './hub/db.ts';
+import { handleAdmin } from './hub/admin.ts';
 
 // Nguồn tồn kho (được phép công bố). Có thể đổi bằng biến STOCK_URL trên Cloudflare.
 const STOCK_URL = 'https://script.google.com/macros/s/AKfycbyWaf2nCoKQ9Y5V3n3MYlAUcX10S__R2jorfvUcQcMHEy4EmGOd9gpfXhTZfD2WrzEa/exec';
@@ -29,7 +31,7 @@ async function stockResponse(env: Env, ctx?: { waitUntil(p: Promise<unknown>): v
   return new Response(body, { headers });
 }
 
-export interface Env extends AgentEnv {
+export interface Env extends AgentEnv, HubEnv {
   STOCK_URL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
@@ -165,6 +167,11 @@ export default {
   async fetch(req: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
+    if (path.startsWith('/api/admin/')) {
+      const aip = req.headers.get('CF-Connecting-IP') || 'unknown';
+      // đếm mỗi lần gọi, tối đa 120 lần mỗi giờ mỗi IP (kể cả gọi đúng) để chặn dò mã
+      return handleAdmin(req, env, path, (i) => limited(i + ':admin', 120), aip);
+    }
     if (path === '/api/ton-kho') return req.method === 'GET' ? stockResponse(env, ctx) : json({ ok: false, error: 'Method not allowed' }, 405);
     if (path !== '/api/quote' && path !== '/api/chat' && path !== '/api/lead' && path !== '/api/agent') return json({ ok: false, error: 'Not found' }, 404);
     if (req.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
@@ -179,12 +186,16 @@ export default {
     if (path === '/api/agent') {
       if (!providerOf(env)) return json({ ok: false, error: 'ai_off' }, 503);
       if (limited(ip + ':agent', 30)) return json({ ok: false, error: 'Bạn đã hỏi nhiều lần, hãy để lại liên hệ để được tư vấn.' }, 429);
-      const b = (await readJson(req, 16000)) as { messages?: unknown } | null;
+      const b = (await readJson(req, 16000)) as { messages?: unknown; sid?: unknown } | null;
       const turns = cleanTurns(b?.messages);
       if (!turns.length || turns[turns.length - 1].role !== 'user') return json({ ok: false, error: 'Thiếu nội dung.' }, 400);
       const out = await runAgent(env, turns, ip);
       if (!out) return json({ ok: false, error: 'ai_error' }, 502);
-      return json({ ok: true, ...out });
+      if (validSid(b?.sid) && env.DB) {
+        const log = logTurn(env, b!.sid as string, 'website', turns[turns.length - 1].text, out.reply, out.events, out.contact);
+        if (ctx) ctx.waitUntil(log); else await log;
+      }
+      return json({ ok: true, reply: out.reply, images: out.images });
     }
 
     if (path === '/api/chat') {

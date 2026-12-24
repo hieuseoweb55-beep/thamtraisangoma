@@ -7,7 +7,7 @@ export interface ToolEnv {
   PRICES_JSON?: string; GAS_SHIP_URL?: string; GAS_STOCK_URL?: string; GAS_IMG_URL?: string;
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string;
 }
-export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; }
+export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
 
 export const chuanHoaMa = (s: unknown) => String(s ?? '').toUpperCase().replace(/[\s\-_]/g, '');
 const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN') + 'đ';
@@ -191,12 +191,21 @@ export async function toolGhiLienHe(args: Args, ctx: ToolCtx, ip: string) {
   }).catch(() => null);
   if (!tg || !tg.ok) return { loi: 'Chưa ghi được. Bảo khách gọi trực tiếp 0995 858 122.' };
   ctx.leadSent = true;
+  ctx.contact = { name: ten, phone };
+  ctx.events.push({ kind: 'quyet', title: `Khách để lại SĐT ${phone}${ten ? ' (' + ten + ')' : ''}`, detail: ghi });
   return { ok: true };
 }
 
 export async function runTool(name: string, args: Args, ctx: ToolCtx, ip: string): Promise<unknown> {
   switch (name) {
-    case 'tinh_gia_ship': return toolTinhGiaShip(args, ctx);
+    case 'tinh_gia_ship': {
+      const r = (await toolTinhGiaShip(args, ctx)) as Record<string, unknown>;
+      if (typeof r.tong_bill_chua_vat === 'number') {
+        const list = Array.isArray(args.danh_sach_hang) ? (args.danh_sach_hang as Args[]).slice(0, 6).map((d) => `${String(d.m2)} m² ${String(d.ma_hang).slice(0, 20)}`).join(', ') : '';
+        ctx.events.push({ kind: 'ai', title: `AI báo giá ${fmt(r.tong_bill_chua_vat)} chưa VAT`, detail: `${list}. Xe: ${String(r.xe)}.${typeof r.khach_bu_them === 'number' ? ' Khách bù ship ' + fmt(r.khach_bu_them) + ' (' + String(r.khoang_cach_km) + ' km).' : ''}` });
+      }
+      return r;
+    }
     case 'tra_thong_so': return toolThongSo(args, parsePrices(ctx.env.PRICES_JSON));
     case 'tra_ton_kho': return toolTraTon(args, ctx);
     case 'tra_anh': return toolTraAnh(args, ctx);

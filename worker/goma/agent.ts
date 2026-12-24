@@ -95,13 +95,13 @@ export function cleanTurns(raw: unknown): Turn[] {
   return merged;
 }
 
-export async function runAgent(env: AgentEnv, turns: Turn[], ip: string): Promise<{ reply: string; images: string[] } | null> {
+export async function runAgent(env: AgentEnv, turns: Turn[], ip: string): Promise<{ reply: string; images: string[]; events: ToolCtx['events']; contact?: ToolCtx['contact'] } | null> {
   const p = providerOf(env);
   if (!p || !turns.length || turns[turns.length - 1].role !== 'user') return null;
-  const ctx: ToolCtx = { env, images: [], leadSent: false };
+  const ctx: ToolCtx = { env, images: [], leadSent: false, events: [] };
   try {
     const reply = p === 'gemini' ? await runGemini(env, turns, ctx, ip) : await runClaude(env, turns, ctx, ip);
     if (!reply) return null;
-    return { reply: reply.replace(/\*\*/g, '').slice(0, 1500), images: ctx.images };
+    return { reply: reply.replace(/\*\*/g, '').slice(0, 1500), images: ctx.images, events: ctx.events, contact: ctx.contact };
   } catch { return null; }
 }

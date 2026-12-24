@@ -14,6 +14,7 @@ import ProductDetail from './pages/ProductDetail';
 import Quote from './pages/Quote';
 import HowTo from './pages/HowTo';
 import NotFound from './pages/NotFound';
+import Admin from './pages/Admin';
 import ToolsIndex from './pages/ToolsIndex';
 import NewsIndex from './pages/NewsIndex';
 import ArticlePage from './pages/ArticlePage';
@@ -62,6 +63,7 @@ export default function App() {
               <Route path="/cong-cu/uoc-tinh-xe" element={<ShipEstimate />} />
               <Route path="/tin-tuc" element={<NewsIndex />} />
               <Route path="/tin-tuc/:slug" element={<ArticlePage />} />
+              <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>

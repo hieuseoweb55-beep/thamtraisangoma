@@ -19,6 +19,14 @@ const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
 const phoneOk = (s: string) => /^(0|\+?84)\d{9,10}$/.test(s.replace(/[\s.\-]/g, ''));
 
+const sidOf = () => {
+  try {
+    let v = sessionStorage.getItem('ec_sid');
+    if (!v) { v = (crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, ''); sessionStorage.setItem('ec_sid', v); }
+    return v;
+  } catch { return ''; }
+};
+
 const intro: Msg[] = [
   { k: 'bot', text: 'Xin chào, mình là trợ lý AI của Easy Carpet. Mình hỏi vài câu ngắn để biết bạn cần loại thảm nào, mất khoảng 30 giây.' },
 ];
@@ -71,7 +79,7 @@ export default function ChatWidget() {
       setBusy(true);
       try {
         const turns = base.flatMap((m) => (m.k === 'me' ? [{ role: 'user', text: m.text }] : m.k === 'bot' && !m.chips ? [{ role: 'assistant', text: m.text }] : [])).slice(-12);
-        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns }) });
+        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns, sid: sidOf() }) });
         const d = await res.json().catch(() => null);
         if (res.ok && d?.ok) {
           setBusy(false);
@@ -101,7 +109,7 @@ export default function ChatWidget() {
     setBusy(false);
   };
 
-  const restart = () => { setMsgs([...intro, askMsg(KEYS[0])]); setAnswers({}); setNotes([]); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
+  const restart = () => { try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } setMsgs([...intro, askMsg(KEYS[0])]); setAnswers({}); setNotes([]); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
 
   const lastIdx = msgs.length - 1;
   return (
@@ -172,6 +180,7 @@ export default function ChatWidget() {
             <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Hỏi mã thảm, giá, ship, tồn kho..." className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
             <button aria-label="Gửi" disabled={busy || !text.trim()} className="rounded-lg bg-brand p-2.5 text-white disabled:opacity-50"><Send className="h-4 w-4" /></button>
           </form>
+          <p className="bg-white px-3 pb-2 text-[11px] text-stone-400">Cuộc trò chuyện được lưu để tư vấn viên hỗ trợ bạn tốt hơn.</p>
         </section>
       )}
 
