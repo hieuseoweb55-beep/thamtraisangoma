@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { MessageCircle, Minus, Send, X } from 'lucide-react';
+import { Minus, Send, X } from 'lucide-react';
 import { L, Q, recommend } from '../lib/advise';
+import Mascot from './Mascot';
 import { site } from '../config/site';
 
 // Khung chat tư vấn: câu hỏi bấm nút theo kịch bản. Khi khách gõ chữ, trợ lý AI (Worker /api/agent) trả lời, có tra giá, ship, tồn kho bằng công cụ phía máy chủ.
 const KEYS = ['space', 'area', 'shape', 'look', 'want'] as const;
-const GREETED = 'ec_greeted';
 
 type Answers = Record<string, string>;
 type Msg =
@@ -18,10 +18,6 @@ type Msg =
 const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
 const phoneOk = (s: string) => /^(0|\+?84)\d{9,10}$/.test(s.replace(/[\s.\-]/g, ''));
-const store = {
-  get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } },
-  set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* bỏ qua */ } },
-};
 
 const intro: Msg[] = [
   { k: 'bot', text: 'Xin chào, mình là trợ lý AI của Easy Carpet. Mình hỏi vài câu ngắn để biết bạn cần loại thảm nào, mất khoảng 30 giây.' },
@@ -31,7 +27,8 @@ const askMsg = (k: string): Msg => ({ k: 'bot', text: qOf(k).title, chips: qOf(k
 export default function ChatWidget() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const [greet, setGreet] = useState(false);
+  // Chỉ tắt lời thoại khi khách bấm ×, và chỉ đến khi tải lại trang.
+  const [quiet, setQuiet] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([...intro, askMsg(KEYS[0])]);
   const [answers, setAnswers] = useState<Answers>({});
   const [notes, setNotes] = useState<string[]>([]);
@@ -43,17 +40,12 @@ export default function ChatWidget() {
   const [leadDone, setLeadDone] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (store.get(GREETED)) return;
-    const t = window.setTimeout(() => { if (!store.get(GREETED)) setGreet(true); }, 4000);
-    return () => window.clearTimeout(t);
-  }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy, open]);
 
   if (pathname === '/bao-gia') return null;
 
-  const dismissGreet = () => { setGreet(false); store.set(GREETED, '1'); };
-  const openChat = () => { setOpen(true); dismissGreet(); };
+  const hush = () => setQuiet(true);
+  const openChat = () => setOpen(true);
 
   const next = (a: Answers, base: Msg[]) => {
     const k = KEYS.find((x) => !a[x]);
@@ -114,18 +106,6 @@ export default function ChatWidget() {
   const lastIdx = msgs.length - 1;
   return (
     <div className="fixed bottom-4 right-4 z-50 print:hidden">
-      {!open && greet && (
-        <div role="dialog" aria-label="Lời chào" className="mb-3 w-72 rounded-2xl border border-stone-300 bg-white p-4 shadow-2xl">
-          <button onClick={dismissGreet} aria-label="Tắt lời chào" className="absolute right-2 top-2 rounded-full p-1 text-stone-400 hover:bg-stone-100"><X className="h-4 w-4" /></button>
-          <p className="pr-5 font-semibold">Xin chào bạn</p>
-          <p className="mt-1 text-sm text-stone-600">Mình là trợ lý AI của Easy Carpet. Bạn đang tìm thảm cho nơi nào? Trả lời vài câu ngắn, mình gợi ý loại thảm phù hợp.</p>
-          <div className="mt-3 flex gap-2">
-            <button onClick={openChat} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Chat với mình</button>
-            <button onClick={dismissGreet} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold hover:bg-stone-50">Để sau</button>
-          </div>
-        </div>
-      )}
-
       {open && (
         <section aria-label="Trợ lý tư vấn" className="flex h-[min(34rem,calc(100vh-6rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl">
           <header className="flex items-center justify-between bg-brand px-4 py-3 text-white">
@@ -195,11 +175,7 @@ export default function ChatWidget() {
         </section>
       )}
 
-      {!open && (
-        <button onClick={openChat} aria-label="Mở khung chat tư vấn" className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-xl hover:bg-brand-dark">
-          <MessageCircle className="h-7 w-7" />
-        </button>
-      )}
+      {!open && <Mascot quiet={quiet} onOpen={openChat} onHush={hush} />}
     </div>
   );
 }
