@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Minus, Send, X } from 'lucide-react';
+import { MessageCircle, Minus, Send, X } from 'lucide-react';
 import { L, Q, recommend } from '../lib/advise';
-import Mascot from './Mascot';
+import { site } from '../config/site';
 
-// Khung chat tư vấn: câu hỏi bấm nút theo kịch bản, AI chỉ được gọi khi khách gõ chữ tự do (tối đa AI_MAX lần mỗi cuộc).
+// Khung chat tư vấn: câu hỏi bấm nút theo kịch bản. Khi khách gõ chữ, trợ lý AI (Worker /api/agent) trả lời, có tra giá, ship, tồn kho bằng công cụ phía máy chủ.
 const KEYS = ['space', 'area', 'shape', 'look', 'want'] as const;
-const AI_MAX = 2;
+const GREETED = 'ec_greeted';
 
 type Answers = Record<string, string>;
 type Msg =
-  | { k: 'bot'; text: string; chips?: { v: string; label: string }[]; qk?: string }
+  | { k: 'bot'; text: string; chips?: { v: string; label: string }[]; qk?: string; imgs?: string[] }
   | { k: 'me'; text: string }
   | { k: 'result'; a: Answers }
   | { k: 'lead' };
@@ -18,6 +18,10 @@ type Msg =
 const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
 const phoneOk = (s: string) => /^(0|\+?84)\d{9,10}$/.test(s.replace(/[\s.\-]/g, ''));
+const store = {
+  get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* bỏ qua */ } },
+};
 
 const intro: Msg[] = [
   { k: 'bot', text: 'Xin chào, mình là trợ lý AI của Easy Carpet. Mình hỏi vài câu ngắn để biết bạn cần loại thảm nào, mất khoảng 30 giây.' },
@@ -27,26 +31,29 @@ const askMsg = (k: string): Msg => ({ k: 'bot', text: qOf(k).title, chips: qOf(k
 export default function ChatWidget() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  // Chỉ tắt lời thoại khi khách bấm ×, và chỉ đến khi tải lại trang.
-  const [quiet, setQuiet] = useState(false);
+  const [greet, setGreet] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([...intro, askMsg(KEYS[0])]);
   const [answers, setAnswers] = useState<Answers>({});
   const [notes, setNotes] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [aiLeft, setAiLeft] = useState(AI_MAX);
   const [aiOn, setAiOn] = useState(true);
   const [lead, setLead] = useState({ name: '', phone: '', website: '' });
   const [leadErr, setLeadErr] = useState('');
   const [leadDone, setLeadDone] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (store.get(GREETED)) return;
+    const t = window.setTimeout(() => { if (!store.get(GREETED)) setGreet(true); }, 4000);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy, open]);
 
   if (pathname === '/bao-gia') return null;
 
-  const hush = () => setQuiet(true);
-  const openChat = () => setOpen(true);
+  const dismissGreet = () => { setGreet(false); store.set(GREETED, '1'); };
+  const openChat = () => { setOpen(true); dismissGreet(); };
 
   const next = (a: Answers, base: Msg[]) => {
     const k = KEYS.find((x) => !a[x]);
@@ -62,27 +69,26 @@ export default function ChatWidget() {
 
   const sendText = async (e: FormEvent) => {
     e.preventDefault();
-    const t = text.trim().slice(0, 300);
+    const t = text.trim().slice(0, 500);
     if (!t || busy) return;
     setText('');
     const base: Msg[] = [...msgs.map((m) => (m.k === 'bot' && m.chips ? { ...m, chips: undefined } : m)), { k: 'me', text: t }];
     setMsgs(base);
     setNotes((n) => [...n, t]);
-    if (aiOn && aiLeft > 0) {
+    if (aiOn) {
       setBusy(true);
       try {
-        const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t, answers }) });
+        const turns = base.flatMap((m) => (m.k === 'me' ? [{ role: 'user', text: m.text }] : m.k === 'bot' && !m.chips ? [{ role: 'assistant', text: m.text }] : [])).slice(-12);
+        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns }) });
         const d = await res.json().catch(() => null);
         if (res.ok && d?.ok) {
-          setAiLeft((n) => n - 1);
-          const a: Answers = { ...answers };
-          for (const k of Object.keys(d.extracted || {})) if (qOf(k) && qOf(k).opts.some((o) => o.v === d.extracted[k])) a[k] = d.extracted[k];
-          setAnswers(a);
           setBusy(false);
-          next(a, [...base, { k: 'bot', text: String(d.reply) }]);
+          const imgs: string[] = site.showProductImages && Array.isArray(d.images) ? d.images.filter((u: unknown) => typeof u === 'string' && u.startsWith('https://gomacarpet.com/')).slice(0, 3) : [];
+          setMsgs([...base, { k: 'bot', text: String(d.reply), imgs }]);
           return;
         }
         if (d?.error === 'ai_off') setAiOn(false);
+        else if (res.status === 429) { setBusy(false); setMsgs([...base, { k: 'bot', text: String(d?.error || 'Bạn đã hỏi nhiều lần, hãy để lại liên hệ để được tư vấn.') }, { k: 'lead' }]); return; }
       } catch { /* chuyển sang kịch bản */ }
       setBusy(false);
     }
@@ -103,11 +109,23 @@ export default function ChatWidget() {
     setBusy(false);
   };
 
-  const restart = () => { setMsgs([...intro, askMsg(KEYS[0])]); setAnswers({}); setNotes([]); setAiLeft(AI_MAX); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
+  const restart = () => { setMsgs([...intro, askMsg(KEYS[0])]); setAnswers({}); setNotes([]); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
 
   const lastIdx = msgs.length - 1;
   return (
     <div className="fixed bottom-4 right-4 z-50 print:hidden">
+      {!open && greet && (
+        <div role="dialog" aria-label="Lời chào" className="mb-3 w-72 rounded-2xl border border-stone-300 bg-white p-4 shadow-2xl">
+          <button onClick={dismissGreet} aria-label="Tắt lời chào" className="absolute right-2 top-2 rounded-full p-1 text-stone-400 hover:bg-stone-100"><X className="h-4 w-4" /></button>
+          <p className="pr-5 font-semibold">Xin chào bạn</p>
+          <p className="mt-1 text-sm text-stone-600">Mình là trợ lý AI của Easy Carpet. Bạn đang tìm thảm cho nơi nào? Trả lời vài câu ngắn, mình gợi ý loại thảm phù hợp.</p>
+          <div className="mt-3 flex gap-2">
+            <button onClick={openChat} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Chat với mình</button>
+            <button onClick={dismissGreet} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold hover:bg-stone-50">Để sau</button>
+          </div>
+        </div>
+      )}
+
       {open && (
         <section aria-label="Trợ lý tư vấn" className="flex h-[min(34rem,calc(100vh-6rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl">
           <header className="flex items-center justify-between bg-brand px-4 py-3 text-white">
@@ -123,7 +141,8 @@ export default function ChatWidget() {
               if (m.k === 'me') return <div key={i} className="flex justify-end"><p className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.text}</p></div>;
               if (m.k === 'bot') return (
                 <div key={i}>
-                  <p className="max-w-[85%] rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3 py-2">{m.text}</p>
+                  <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3 py-2">{m.text}</p>
+                  {m.imgs && m.imgs.length > 0 && <div className="mt-2 flex gap-2">{m.imgs.map((u) => <img key={u} src={u} alt="Mẫu thảm" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 rounded-lg border border-stone-200 object-cover" />)}</div>}
                   {m.chips && i === lastIdx && (
                     <div className="mt-2 flex flex-wrap gap-2">{m.chips.map((c) => <button key={c.v} onClick={() => choose(m.qk!, c.v)} className="rounded-full border border-brand bg-white px-3 py-1.5 font-medium text-brand hover:bg-teal-50">{c.label}</button>)}</div>
                   )}
@@ -170,13 +189,17 @@ export default function ChatWidget() {
           </div>
 
           <form onSubmit={sendText} className="flex items-center gap-2 border-t border-stone-200 bg-white p-2">
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Hoặc gõ nhu cầu của bạn..." className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Hỏi mã thảm, giá, ship, tồn kho..." className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
             <button aria-label="Gửi" disabled={busy || !text.trim()} className="rounded-lg bg-brand p-2.5 text-white disabled:opacity-50"><Send className="h-4 w-4" /></button>
           </form>
         </section>
       )}
 
-      {!open && <Mascot quiet={quiet} onOpen={openChat} onHush={hush} />}
+      {!open && (
+        <button onClick={openChat} aria-label="Mở khung chat tư vấn" className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-xl hover:bg-brand-dark">
+          <MessageCircle className="h-7 w-7" />
+        </button>
+      )}
     </div>
   );
 }

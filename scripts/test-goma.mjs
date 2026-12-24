@@ -1,0 +1,91 @@
+// Kiểm thử phần trợ lý đại lý (port Ông Goma). Chạy: node --experimental-strip-types scripts/test-goma.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
+import { tinhDonHang, hoTroAhamove, giaDaiLy } from '../worker/goma/calc.ts';
+import { searchKb } from '../worker/goma/kb.ts';
+import { runAgent, cleanTurns, providerOf } from '../worker/goma/agent.ts';
+
+// Bảng giá giả (số bịa) chỉ để thử logic; giá thật nằm trong secret PRICES_JSON, không nằm trong repo.
+const PRICES = JSON.stringify({ bac: { RAINBOW_C: [100000, 90000, 80000, 70000, 60000, 50000, 40000, 30000], RAINBOW_866: [80000, 70000, 60000, 50000, 40000, 30000, 20000, 10000] }, one: { SHINING_AL: 200000, MELODY_FOREST: 150000 } });
+const prices = parsePrices(PRICES);
+assert.ok(prices);
+const ctx = (extra = {}) => ({ env: { PRICES_JSON: PRICES, GAS_SHIP_URL: 'https://gas.test/ship', GAS_STOCK_URL: 'https://gas.test/stock', GAS_IMG_URL: 'https://gas.test/img', ...extra }, images: [], leadSent: false });
+
+// --- giá theo bậc (số trong Sổ tay) ---
+const c201 = timSanPham('c201'); assert.equal(c201.id, 'RAINBOW_C200');
+assert.equal(giaDaiLy(c201, 100, prices), 90000); assert.equal(giaDaiLy(c201, 101, prices), 80000); assert.equal(giaDaiLy(c201, 19, prices), 100000); assert.equal(giaDaiLy(c201, 900, prices), 30000);
+assert.equal(giaDaiLy(timSanPham('866-01'), 50, prices), 70000);
+assert.equal(timSanPham('al01').id, 'SHINING_AL'); assert.equal(timSanPham('CL-P602A').id, 'SKY_CLP'); assert.equal(timSanPham('forest 02').id, 'MELODY_FOREST');
+assert.equal(timSanPham('zzz999'), null);
+
+// --- chọn xe ---
+let r = tinhDonHang([{ product: timSanPham('c201'), quantity: 10, price: 100000 }], prices); assert.equal(r.actKey, 'MOTORBIKE'); assert.equal(r.freeEligible, false);
+r = tinhDonHang([{ product: timSanPham('c201'), quantity: 50, price: 89000, manual: true }], prices); assert.equal(r.actKey, 'VAN_500'); assert.equal(r.freeEligible, true);
+r = tinhDonHang([{ product: timSanPham('c201'), quantity: 400, price: 85000, manual: true }], prices); assert.equal(r.actKey, 'TRUCK_2T');
+// --- hỗ trợ ship: đơn 300 m² giá ~ lớn, cách 26,7 km, xe tải: khách bù = cước sau giảm - hỗ trợ (min 5%, trần, cước 20 km, cước gốc) ---
+const big = tinhDonHang([{ product: timSanPham('c201'), quantity: 300, price: 85000, manual: true }], prices);
+const h = hoTroAhamove(big, big.actKey, { khoangCach: 26.7, phiGoc: 900000, phiSauGiam: 874000 });
+assert.ok(h.khachTra > 0 && h.hoTro <= 600000);
+const free = hoTroAhamove(tinhDonHang([{ product: timSanPham('c201'), quantity: 5, price: 100000, manual: true }], prices), 'MOTORBIKE', { khoangCach: 5, phiGoc: 50000, phiSauGiam: 40000 });
+assert.equal(free.hoTro, 0); assert.equal(free.khachTra, 40000);
+
+// --- tool tinh_gia_ship ---
+const mock = (map) => { globalThis.fetch = async (url, init) => { const u = String(url); for (const k of Object.keys(map)) if (u.includes(k)) return new Response(typeof map[k] === 'string' ? map[k] : JSON.stringify(map[k]), { status: 200 }); return new Response('{}', { status: 200 }); }; };
+let out = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }] }, ctx());
+assert.equal(out.can_xac_nhan_gia, true); assert.equal(out.gia_chua_vat, 9000000);
+out = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: 101 }], xac_nhan_gia_niem_yet: true }, ctx());
+assert.equal(out.tong_bill_chua_vat, 8080000); assert.ok(!('khach_bu_them' in out));
+mock({ 'gas.test/ship': 'cb({"ok":true,"khoangCach":26.7,"phiGoc":300000,"phiSauGiam":280000})' });
+out = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }], xac_nhan_gia_niem_yet: true, dia_chi_giao: '1 Nguyễn Huệ, Q1' }, ctx());
+assert.equal(typeof out.khach_bu_them, 'number'); assert.equal(out.khoang_cach_km, 26.7);
+for (const k of ['cong_ty_ho_tro', 'phi_ahamove_goc']) assert.ok(!(k in out), 'không lộ ' + k);
+mock({ 'gas.test/ship': '{"ok":false,"error":"x"}' });
+out = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }], xac_nhan_gia_niem_yet: true, dia_chi_giao: 'abc' }, ctx());
+assert.match(out.huong_dan, /Google Maps/);
+out = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'ART_MS_16', m2: 10 }] }, ctx()); assert.match(out.loi, /liên hệ/);
+out = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: -1 }] }, ctx()); assert.ok(out.loi);
+out = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: 5 }] }, { ...ctx(), env: {} }); assert.match(out.loi, /chưa sẵn sàng/);
+
+// --- tồn kho: không lộ số ---
+mock({ 'gas.test/stock': [['Mã hàng tồn kho', 'Đơn vị tính', 'Tồn cuối kỳ', 'Loại hàng', 'Quy cách'], ['C201', 'm²', '1.234,5', 'Cuộn', '4m'], ['C202', 'm²', '0', 'Cuộn', '4m']] });
+out = await toolTraTon({ ma_hang: 'C201', m2: 100 }, ctx()); assert.equal(out.ket_qua[0].tinh_trang, 'du_hang'); assert.ok(!JSON.stringify(out).includes('1234'));
+out = await toolTraTon({ ma_hang: 'C201', m2: 5000 }, ctx()); assert.equal(out.ket_qua[0].tinh_trang, 'khong_du');
+out = await toolTraTon({ ma_hang: 'C202' }, ctx()); assert.equal(out.ket_qua[0].tinh_trang, 'het_hang');
+// --- ảnh: cột giá không bao giờ ra ---
+mock({ 'gas.test/img': [['Mã hàng', 'Thông tin hàng', 'Giá tiền', 'Đặc điểm nhận dạng', 'Link sản phẩm', 'Ảnh 1', 'Ảnh 2'], ['C201', 'x', '99.000', 'Màu đỏ, giá 99.000đ/m² nè', 'https://gomacarpet.com/p', 'https://gomacarpet.com/a.jpg', 'https://evil.test/b.jpg']] });
+const cx = ctx(); out = await toolTraAnh({ ma_hang: 'C201' }, cx);
+assert.ok(!JSON.stringify(out).includes('99.000') && !JSON.stringify(out).includes('99000')); assert.deepEqual(cx.images, ['https://gomacarpet.com/a.jpg']);
+// --- thông số + RAG ---
+out = toolThongSo({ ma_hang: 'al-01' }, prices); assert.equal(out.dong, 'Shining'); assert.equal(out.gia_ban_chua_vat.mot_gia, 200000); assert.equal(out.quy_cach_dong_goi['Đóng thùng'].includes('24 tấm'), true);
+out = toolThongSo({ ma_hang: 'c1' }, prices); assert.match(out.luu_y, /ngừng/);
+assert.ok(searchKb('đặt cọc bao nhiêu phần trăm')[0].noi_dung.includes('10%'));
+assert.ok(searchKb('thảm chống cháy')[0].tieu_de.length > 0);
+const blob = JSON.stringify(searchKb('giá')) + readFileSync('worker/goma/kb.ts', 'utf8') + readFileSync('worker/goma/agent.ts', 'utf8');
+assert.ok(!/tổng kho.{0,20}\d{3}\.\d{3}/i.test(blob));
+
+// --- agent loop (Gemini giả: gọi tool rồi trả lời) ---
+let step = 0; const seen = [];
+globalThis.fetch = async (url, init) => {
+  const u = String(url);
+  if (u.includes('gas.test/proxy')) {
+    const b = JSON.parse(init.body); seen.push(b); step++;
+    if (step === 1) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ functionCall: { name: 'tinh_gia_ship', args: { danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }] } } }] } }] }));
+    const last = b.body.contents[b.body.contents.length - 1];
+    assert.ok(JSON.stringify(last).includes('9000000'), 'kết quả công cụ phải được đưa lại cho model');
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '100 m² là **9.000.000đ**, anh đồng ý giá này không ạ?' }] } }] }));
+  }
+  return new Response('{}');
+};
+const aenv = { GOMA_AI_PROXY: 'https://gas.test/proxy', PRICES_JSON: PRICES };
+assert.equal(providerOf(aenv), 'gemini'); assert.equal(providerOf({}), null);
+let res = await runAgent(aenv, [{ role: 'user', text: 'cần 100m2 C201' }], '1.1.1.1');
+assert.match(res.reply, /9\.000\.000đ/); assert.ok(!res.reply.includes('**')); assert.equal(seen[0].kind, 'gemini'); assert.ok(seen[0].body.system_instruction.parts[0].text.includes('trợ lý AI'));
+assert.equal(seen[0].body.tools[0].function_declarations[0].parameters.type, 'OBJECT');
+// vòng lặp vô hạn bị chặn
+globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ functionCall: { name: 'tra_kien_thuc', args: { cau_hoi: 'cọc' } } }] } }] }));
+assert.equal(await runAgent(aenv, [{ role: 'user', text: 'x' }], '1.1.1.1'), null);
+// lịch sử
+assert.deepEqual(cleanTurns([{ role: 'assistant', text: 'a' }, { role: 'user', text: 'b' }, { role: 'user', text: 'c' }, { role: 'x', text: 'd' }]), [{ role: 'user', text: 'b\nc' }]);
+assert.equal(cleanTurns(Array(40).fill({ role: 'user', text: 'x'.repeat(5000) }))[0].text.length <= 1200 * 12 + 12, true);
+console.log('goma: tất cả kiểm thử đạt');

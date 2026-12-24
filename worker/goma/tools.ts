@@ -1,0 +1,218 @@
+// Công cụ cho trợ lý: port từ tab Trợ lý của "Ông Goma đại lý". Mọi con số đều do hàm thuần tính, model chỉ hiểu lời khách.
+import { PRODUCTS, type Prod } from './products.ts';
+import { tinhDonHang, hoTroAhamove, giaDaiLy, dongHang, bacGia, LOAI_XE, type CartItem, type Prices } from './calc.ts';
+import { searchKb, thongSoMa } from './kb.ts';
+
+export interface ToolEnv {
+  PRICES_JSON?: string; GAS_SHIP_URL?: string; GAS_STOCK_URL?: string; GAS_IMG_URL?: string;
+  TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string;
+}
+export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; }
+
+export const chuanHoaMa = (s: unknown) => String(s ?? '').toUpperCase().replace(/[\s\-_]/g, '');
+const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN') + 'đ';
+
+export function parsePrices(raw?: string): Prices | null {
+  try {
+    const p = JSON.parse(raw || '');
+    if (p && typeof p === 'object' && p.bac && p.one) return p as Prices;
+  } catch { /* thiếu hoặc hỏng secret */ }
+  return null;
+}
+
+/** Tìm sản phẩm theo mã khách gõ (khớp đúng, theo tiền tố, theo dải số trong tên). */
+export function timSanPham(maNhap: unknown): Prod | null {
+  const u = String(maNhap ?? '').toUpperCase().replace(/[\s_]/g, '');
+  const tienTo = ([[/^CL-?P/, 'SKY_CLP'], [/^866/, 'RAINBOW_866'], [/^SHR/, 'THAISILK_SHR'], [/^(SUNSET|SEA|M19)/, 'MANILA'], [/^RP\d/, 'WILTON'], [/^FOREST/, 'MELODY_FOREST']] as [RegExp, string][]).find((x) => x[0].test(u));
+  if (tienTo) return PRODUCTS.find((p) => p.id === tienTo[1]) ?? null;
+  const ma = chuanHoaMa(maNhap);
+  if (!ma) return null;
+  let p = PRODUCTS.find((x) => chuanHoaMa(x.id) === ma);
+  if (p) return p;
+  p = PRODUCTS.find((x) => chuanHoaMa(x.name).includes(ma));
+  if (p) return p;
+  const so = String(maNhap).trim().toUpperCase().match(/\d+/);
+  if (so) {
+    const can = parseInt(so[0], 10);
+    const tuGoc = String(maNhap).toUpperCase().replace(/[\d\s\-_]/g, '').trim();
+    for (const prod of PRODUCTS) {
+      for (const m of prod.name.matchAll(/([A-Za-zÀ-ỹ]*)(\d+)\s*[-–]\s*([A-Za-zÀ-ỹ]*)(\d+)/g)) {
+        const a = parseInt(m[2], 10), b = parseInt(m[4], 10);
+        const tt = (m[1] || m[3] || '').toUpperCase();
+        if (can >= a && can <= b && (!tuGoc || tt === tuGoc || prod.id.toUpperCase().includes(tuGoc))) return prod;
+      }
+    }
+  }
+  return null;
+}
+
+type Args = Record<string, unknown>;
+const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : typeof v === 'string' && isFinite(Number(v)) && v.trim() !== '' ? Number(v) : NaN);
+
+// ---- bước 1+2: giá, xe, khối lượng ----
+export function tinhDon(args: Args, prices: Prices) {
+  const ds = Array.isArray(args.danh_sach_hang) ? (args.danh_sach_hang as Args[]).slice(0, 12) : [];
+  const items: CartItem[] = [];
+  for (const d of ds) {
+    const p = timSanPham(d.ma_hang);
+    const m2 = num(d.m2);
+    if (!p) return { loi: `Không tìm thấy mã hàng "${String(d.ma_hang).slice(0, 30)}" trong danh mục.` };
+    if (!(m2 > 0) || m2 > 100000) return { loi: `Thiếu hoặc sai số lượng của mã "${p.name}". Hỏi lại khách.` };
+    const ex = items.find((i) => i.product.id === p.id);
+    if (ex) ex.quantity += m2; else items.push({ product: p, quantity: m2, price: 0 });
+  }
+  if (!items.length) return { loi: 'Chưa có mã hàng nào để tính.' };
+  // giá theo bậc tính trên tổng m² cùng dòng
+  const tong: Record<string, number> = {};
+  for (const i of items) tong[dongHang(i.product.id)] = (tong[dongHang(i.product.id)] || 0) + i.quantity;
+  for (const i of items) i.price = giaDaiLy(i.product, tong[dongHang(i.product.id)], prices);
+  const chuaGia = items.filter((i) => !i.price).map((i) => i.product.name);
+  if (chuaGia.length) return { loi: 'Chưa có giá bán cho: ' + chuaGia.join(', ') + '. Mã này báo liên hệ, tuyệt đối không tự đặt giá.' };
+  return { items };
+}
+
+export async function toolTinhGiaShip(args: Args, ctx: ToolCtx) {
+  const prices = parsePrices(ctx.env.PRICES_JSON);
+  if (!prices) return { loi: 'Hệ thống giá chưa sẵn sàng. Nói khách em kiểm tra rồi báo lại.' };
+  const r0 = tinhDon(args, prices);
+  if ('loi' in r0) return r0;
+  const { items } = r0;
+  const giaNiemYet = items.reduce((s, i) => s + i.quantity * i.price, 0);
+  const chiTiet = items.map((i) => `${i.quantity} m² ${i.product.name} = ${fmt(i.quantity * i.price)}`);
+  const ghiDe = num(args.tong_bill_ghi_de);
+  const coGhiDe = ghiDe > 0;
+  if (!coGhiDe && args.xac_nhan_gia_niem_yet !== true) {
+    return {
+      can_xac_nhan_gia: true, chi_tiet: chiTiet, gia_chua_vat: Math.round(giaNiemYet),
+      huong_dan: 'Đọc chi_tiet và gia_chua_vat cho khách, hỏi khách có đồng ý giá này không rồi mới tính xe và ship. Khách đồng ý thì gọi lại với xac_nhan_gia_niem_yet=true.',
+    };
+  }
+  const tongBill = coGhiDe ? ghiDe : giaNiemYet;
+  const tiLe = giaNiemYet > 0 ? tongBill / giaNiemYet : 1;
+  const r = tinhDonHang(items.map((i) => ({ ...i, price: i.price * tiLe, manual: true })), prices);
+  if (!r) return { loi: 'Không tính được đơn.' };
+  const out: Record<string, unknown> = {
+    xe: r.actLabel, tong_bill_chua_vat: Math.round(tongBill), tong_bill_co_vat: Math.round(tongBill * 1.08),
+  };
+  const diaChi = typeof args.dia_chi_giao === 'string' ? args.dia_chi_giao.trim().slice(0, 200) : '';
+  if (!diaChi) { out.huong_dan = 'Chưa có địa chỉ giao nên chưa tính được ship. Hỏi địa chỉ giao đầy đủ nếu khách cần phí ship.'; return out; }
+  if (!ctx.env.GAS_SHIP_URL) { out.huong_dan = 'Chưa gọi được Ahamove. Nói khách em kiểm tra rồi báo lại.'; return out; }
+  const loaiXe = LOAI_XE[r.actKey];
+  const badAddr = 'Địa chỉ chưa đúng chuẩn. Nhờ khách tìm địa chỉ trên Google Maps rồi chép nguyên văn dán lại. Chỉ gọi lại khi khách xác nhận.';
+  try {
+    const q = new URLSearchParams({ action: 'checkPhi', loaiXe, tier: loaiXe === 'Xe Máy' ? r.capXeMay || 'M' : '', diaChiGiao: diaChi, callback: 'cb' });
+    const res = await fetch(`${ctx.env.GAS_SHIP_URL}?${q}`, { signal: AbortSignal.timeout(20000) });
+    const txt = (await res.text()).trim();
+    const m = txt.match(/^[\w$.]*\(([\s\S]*)\);?$/);
+    const data = JSON.parse(m ? m[1] : txt) as { ok?: boolean; khoangCach?: number; phiGoc?: number; phiSauGiam?: number };
+    if (!data.ok || !(Number(data.phiSauGiam) >= 0)) { out.huong_dan = badAddr; return out; }
+    const { khachTra } = hoTroAhamove(r, r.actKey, { khoangCach: Number(data.khoangCach), phiGoc: Number(data.phiGoc), phiSauGiam: Number(data.phiSauGiam) });
+    out.khoang_cach_km = data.khoangCach;
+    out.khach_bu_them = Math.round(khachTra);
+    out.huong_dan = 'Chỉ nói số tiền khách bù, số km và loại xe. Không nói mức hỗ trợ, tổng cước hay chính sách tính. Nếu khách_bu_them = 0 thì báo đơn được hỗ trợ ship trọn.';
+  } catch { out.huong_dan = badAddr; }
+  return out;
+}
+
+// ---- tồn kho: chỉ trả tình trạng, không trả số ----
+const numVi = (s: unknown) => { const n = Number(String(s ?? '').replace(/\./g, '').replace(/,/g, '.').replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : 0; };
+export async function toolTraTon(args: Args, ctx: ToolCtx) {
+  if (!ctx.env.GAS_STOCK_URL) return { loi: 'Chưa tra được tồn kho. Nói khách em kiểm tra rồi báo lại.' };
+  const ma = chuanHoaMa(args.ma_hang);
+  if (ma.length < 2) return { loi: 'Thiếu mã hàng.' };
+  let rows: unknown;
+  try { rows = await (await fetch(ctx.env.GAS_STOCK_URL, { signal: AbortSignal.timeout(20000) })).json(); } catch { return { loi: 'Chưa tra được tồn kho. Nói khách em kiểm tra rồi báo lại.' }; }
+  if (!Array.isArray(rows) || rows.length < 2) return { loi: 'Chưa tra được tồn kho. Nói khách em kiểm tra rồi báo lại.' };
+  const head = (rows[0] as unknown[]).map(String);
+  const iMa = head.indexOf('Mã hàng tồn kho'), iTon = head.indexOf('Tồn cuối kỳ'), iQc = head.indexOf('Quy cách'), iLoai = head.indexOf('Loại hàng');
+  const can = num(args.m2);
+  const hit = (rows.slice(1) as unknown[][]).filter((r) => { const c = chuanHoaMa(r[iMa]); return c && (c.includes(ma) || ma.includes(c)); }).slice(0, 8);
+  if (!hit.length) return { loi: `Không thấy mã "${String(args.ma_hang).slice(0, 30)}" trong kho HCM. Có thể mã chưa đúng. Nói khách em kiểm tra rồi báo lại.` };
+  return {
+    luu_y: 'Chỉ kho HCM, chưa gồm Hà Nội. Không nói số tồn cụ thể. Thiếu hàng thì nói em kiểm tra đầu Hà Nội rồi báo lại.',
+    ket_qua: hit.map((r) => {
+      const ton = numVi(r[iTon]);
+      const tt = ton <= 0 ? 'het_hang' : can > 0 ? (ton >= can ? 'du_hang' : 'khong_du') : 'con_hang';
+      return { ma: String(r[iMa]), loai: iLoai >= 0 ? String(r[iLoai] ?? '') : '', quy_cach: iQc >= 0 ? String(r[iQc] ?? '') : '', tinh_trang: tt };
+    }),
+  };
+}
+
+// ---- ảnh: tuyệt đối không đọc cột "giá tiền", cắt mọi con số kiểu giá trong chữ ----
+const boGia = (t: unknown) => String(t ?? '').replace(/\d{1,3}([.,]\d{3})+\s*(đ|vnđ|vnd)?(\/m[²2])?|\d+\s*k\/m[²2]/gi, '[liên hệ]');
+export async function toolTraAnh(args: Args, ctx: ToolCtx) {
+  if (!ctx.env.GAS_IMG_URL) return { loi: 'Chưa tra được ảnh.' };
+  const ma = chuanHoaMa(args.ma_hang);
+  if (ma.length < 2) return { loi: 'Thiếu mã hàng.' };
+  let rows: unknown;
+  try { rows = await (await fetch(ctx.env.GAS_IMG_URL, { signal: AbortSignal.timeout(20000) })).json(); } catch { return { loi: 'Chưa tra được ảnh.' }; }
+  if (!Array.isArray(rows) || rows.length < 2) return { loi: 'Chưa tra được ảnh.' };
+  const h = (rows[0] as unknown[]).map((x) => String(x ?? '').toLowerCase().trim());
+  const iMa = h.indexOf('mã hàng'), iDac = h.indexOf('đặc điểm nhận dạng'), iLink = h.indexOf('link sản phẩm');
+  const iAnh = h.map((x, i) => (/^ảnh \d+$/.test(x) ? i : -1)).filter((i) => i >= 0);
+  const hit = (rows.slice(1) as unknown[][]).filter((r) => { const c = chuanHoaMa(r[iMa]); return c && (c.includes(ma) || ma.includes(c)); }).slice(0, 3);
+  if (!hit.length) return { loi: `Không thấy ảnh cho mã "${String(args.ma_hang).slice(0, 30)}".` };
+  return {
+    ket_qua: hit.map((r) => {
+      const anh = iAnh.map((i) => String(r[i] ?? '').trim()).filter((u) => /^https:\/\/gomacarpet\.com\//.test(u)).slice(0, 2);
+      anh.forEach((u) => { if (ctx.images.length < 4 && !ctx.images.includes(u)) ctx.images.push(u); });
+      return { ma: String(r[iMa]), dac_diem: boGia(iDac >= 0 ? r[iDac] : ''), so_anh_da_gui_kem: anh.length };
+    }),
+    huong_dan: 'Ảnh sẽ hiện kèm câu trả lời. Chỉ mô tả ngắn đặc điểm, không nhắc đường link.',
+  };
+}
+
+export function toolThongSo(args: Args, prices: Prices | null) {
+  const p = timSanPham(args.ma_hang);
+  const out = thongSoMa(String(args.ma_hang ?? ''), p?.id ?? null);
+  if (p && prices) {
+    const t = prices.bac[dongHang(p.id)];
+    out.gia_ban_chua_vat = t
+      ? { don_vi: 'đ/m²', duoi_20: t[0], '20_100': t[1], '101_200': t[2], '201_299': t[3], '300_499': t[4], '500_699': t[5], '700_899': t[6], tu_900: t[7], ghi_chu: 'mốc tính theo tổng m² cùng dòng trong đơn' }
+      : prices.one[p.id] ? { don_vi: 'đ/m²', mot_gia: prices.one[p.id] } : 'Liên hệ, chưa có giá';
+    if (t) out.dong_hang = p.id;
+    if (p.width) out.kho_m = p.width;
+  }
+  void bacGia;
+  return out;
+}
+
+export async function toolGhiLienHe(args: Args, ctx: ToolCtx, ip: string) {
+  const phone = String(args.sdt ?? '').trim().slice(0, 20);
+  if (!/^(0|\+?84)\d{9,10}$/.test(phone.replace(/[\s.\-]/g, ''))) return { loi: 'Số điện thoại chưa đúng, hỏi lại khách.' };
+  if (ctx.leadSent) return { loi: 'Đã ghi liên hệ trong cuộc chat này rồi.' };
+  if (!ctx.env.TELEGRAM_BOT_TOKEN || !ctx.env.TELEGRAM_CHAT_ID) return { loi: 'Chưa ghi được. Bảo khách gọi trực tiếp 0995 858 122.' };
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const ten = String(args.ten ?? '').trim().slice(0, 80), ghi = String(args.ghi_chu ?? '').trim().slice(0, 800);
+  const msg = ['💬 <b>Khách để lại liên hệ qua trợ lý AI</b>', ten ? `Khách: <b>${esc(ten)}</b>` : '', `SĐT: ${esc(phone)}`, '', esc(ghi), `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
+  const tg = await fetch(`https://api.telegram.org/bot${ctx.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: ctx.env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }),
+  }).catch(() => null);
+  if (!tg || !tg.ok) return { loi: 'Chưa ghi được. Bảo khách gọi trực tiếp 0995 858 122.' };
+  ctx.leadSent = true;
+  return { ok: true };
+}
+
+export async function runTool(name: string, args: Args, ctx: ToolCtx, ip: string): Promise<unknown> {
+  switch (name) {
+    case 'tinh_gia_ship': return toolTinhGiaShip(args, ctx);
+    case 'tra_thong_so': return toolThongSo(args, parsePrices(ctx.env.PRICES_JSON));
+    case 'tra_ton_kho': return toolTraTon(args, ctx);
+    case 'tra_anh': return toolTraAnh(args, ctx);
+    case 'tra_kien_thuc': return { ket_qua: searchKb(String(args.cau_hoi ?? '')) };
+    case 'ghi_lien_he': return toolGhiLienHe(args, ctx, ip);
+    default: return { loi: 'Công cụ không tồn tại.' };
+  }
+}
+
+const S = { type: 'string' }, N = { type: 'number' };
+export const TOOL_DECLS = [
+  { name: 'tinh_gia_ship', description: 'Tính tiền hàng theo bậc giá, chọn xe, và (khi có địa chỉ) gọi Ahamove lấy số tiền khách bù ship. Lần đầu chỉ trả giá để xác nhận với khách.',
+    parameters: { type: 'object', properties: { danh_sach_hang: { type: 'array', items: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang', 'm2'] } }, dia_chi_giao: S, xac_nhan_gia_niem_yet: { type: 'boolean' }, tong_bill_ghi_de: N }, required: ['danh_sach_hang'] } },
+  { name: 'tra_thong_so', description: 'Thông số, quy cách đóng gói và giá bán (đ/m², chưa VAT) của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
+  { name: 'tra_ton_kho', description: 'Tình trạng còn hàng kho HCM của một mã (không có số tồn). Truyền m2 nếu khách nói cần bao nhiêu.', parameters: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang'] } },
+  { name: 'tra_anh', description: 'Ảnh và đặc điểm nhận dạng của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
+  { name: 'tra_kien_thuc', description: 'Tra chính sách và kiến thức bán hàng: cọc, đổi trả, thi công, bộ mẫu, tính mét dài, mốc giá, chống cháy, chọn thảm.', parameters: { type: 'object', properties: { cau_hoi: S }, required: ['cau_hoi'] } },
+  { name: 'ghi_lien_he', description: 'Ghi tên và số điện thoại khách để bên bán liên hệ lại (gửi mẫu, giữ hàng, đơn lớn). Chỉ gọi khi khách đã cho số.', parameters: { type: 'object', properties: { ten: S, sdt: S, ghi_chu: S }, required: ['sdt', 'ghi_chu'] } },
+];

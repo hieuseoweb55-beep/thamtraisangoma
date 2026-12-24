@@ -3,33 +3,9 @@
  * Token Telegram nằm trong secret của Worker, KHÔNG nằm trong code phía trình duyệt.
  * Chỉ xử lý POST /api/quote. Mọi đường dẫn khác do file tĩnh (assets) phục vụ.
  */
-import { buildStock } from '../src/lib/stock.ts';
-import catalog from '../src/data/catalog.json' with { type: 'json' };
+import { runAgent, cleanTurns, providerOf, type AgentEnv } from './goma/agent.ts';
 
-// Nguồn tồn kho (được phép công bố). Có thể đổi bằng biến STOCK_URL trên Cloudflare.
-const STOCK_URL = 'https://script.google.com/macros/s/AKfycbyWaf2nCoKQ9Y5V3n3MYlAUcX10S__R2jorfvUcQcMHEy4EmGOd9gpfXhTZfD2WrzEa/exec';
-
-// Google được hỏi tối đa 5 phút một lần; lỗi thì trả bản tốt gần nhất (lưu 7 ngày).
-async function stockResponse(env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
-  const res = await fetch(env.STOCK_URL || STOCK_URL, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '300-599': 0 } } } as RequestInit).catch(() => null);
-  const rows = res && res.ok ? await res.json().catch(() => null) : null;
-  const items = buildStock(rows, catalog);
-  const store = typeof caches === 'undefined' ? undefined : (caches as unknown as { default: Cache }).default;
-  const key = 'https://stock.internal/last-good';
-  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' };
-  if (!Object.keys(items).length) {
-    const old = await store?.match(key);
-    return old ? new Response(old.body, { headers }) : json({ ok: false, error: 'stock_unavailable' }, 502);
-  }
-  // Giờ lấy số: theo header Date của Google (giữ nguyên khi trả từ cache).
-  const at = Date.parse(res!.headers.get('Date') || '') || Date.now();
-  const body = JSON.stringify({ ok: true, tileM2: 0.25, at, items });
-  if (store) ctx?.waitUntil(store.put(key, new Response(body, { headers: { 'Cache-Control': 'public, max-age=604800' } })));
-  return new Response(body, { headers });
-}
-
-export interface Env {
-  STOCK_URL?: string;
+export interface Env extends AgentEnv {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   ALLOWED_ORIGIN?: string;
@@ -161,11 +137,10 @@ async function readJson(req: Request, max: number): Promise<unknown | null> {
 }
 
 export default {
-  async fetch(req: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
+  async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
-    if (path === '/api/ton-kho') return req.method === 'GET' ? stockResponse(env, ctx) : json({ ok: false, error: 'Method not allowed' }, 405);
-    if (path !== '/api/quote' && path !== '/api/chat' && path !== '/api/lead') return json({ ok: false, error: 'Not found' }, 404);
+    if (path !== '/api/quote' && path !== '/api/chat' && path !== '/api/lead' && path !== '/api/agent') return json({ ok: false, error: 'Not found' }, 404);
     if (req.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
 
     const allowed = (env.ALLOWED_ORIGIN || '').trim();
@@ -174,6 +149,17 @@ export default {
     const len = Number(req.headers.get('Content-Length') || '0');
     if (len > 20000) return json({ ok: false, error: 'Dữ liệu quá lớn.' }, 413);
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+
+    if (path === '/api/agent') {
+      if (!providerOf(env)) return json({ ok: false, error: 'ai_off' }, 503);
+      if (limited(ip + ':agent', 30)) return json({ ok: false, error: 'Bạn đã hỏi nhiều lần, hãy để lại liên hệ để được tư vấn.' }, 429);
+      const b = (await readJson(req, 16000)) as { messages?: unknown } | null;
+      const turns = cleanTurns(b?.messages);
+      if (!turns.length || turns[turns.length - 1].role !== 'user') return json({ ok: false, error: 'Thiếu nội dung.' }, 400);
+      const out = await runAgent(env, turns, ip);
+      if (!out) return json({ ok: false, error: 'ai_error' }, 502);
+      return json({ ok: true, ...out });
+    }
 
     if (path === '/api/chat') {
       if (!env.ANTHROPIC_API_KEY) return json({ ok: false, error: 'ai_off' }, 503);

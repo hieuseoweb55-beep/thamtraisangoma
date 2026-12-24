@@ -40,4 +40,13 @@ r = await post('/api/lead', { phone: '123', summary: 'x' }); assert.equal(r.stat
 r = await post('/api/lead', { phone: '0912345678', summary: 'x', website: 'bot' }); assert.equal(r.status, 400);
 r = await post('/api/lead', { phone: '0912345678', summary: 'x' }, { ...env, TELEGRAM_BOT_TOKEN: '' }); assert.equal(r.status, 503);
 assert.equal(validateLead({ phone: '0912345678', summary: '' }).ok, false);
+// --- /api/agent ---
+r = await post('/api/agent', { messages: [{ role: 'user', text: 'chào' }] }); assert.equal(r.status, 503); assert.equal((await r.json()).error, 'ai_off');
+const envAg = { ...env, GOMA_AI_PROXY: 'https://gas.test/proxy' };
+r = await post('/api/agent', { messages: [] }, envAg); assert.equal(r.status, 400);
+r = await post('/api/agent', { messages: [{ role: 'assistant', text: 'x' }] }, envAg); assert.equal(r.status, 400);
+const fetch0 = globalThis.fetch; globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Chào bạn, em là trợ lý AI.' }] } }] }));
+r = await post('/api/agent', { messages: [{ role: 'user', text: 'chào' }] }, envAg); j = await r.json(); assert.equal(r.status, 200); assert.match(j.reply, /trợ lý AI/); assert.deepEqual(j.images, []);
+let lastA; for (let i = 0; i < 31; i++) lastA = await worker.fetch(new Request('https://shop.test/api/agent', { method: 'POST', headers: { Origin: 'https://shop.test', 'CF-Connecting-IP': '8.8.8.8' }, body: JSON.stringify({ messages: [{ role: 'user', text: 'a' }] }) }), envAg);
+assert.equal(lastA.status, 429); globalThis.fetch = fetch0;
 console.log('worker: tất cả kiểm thử đạt');
