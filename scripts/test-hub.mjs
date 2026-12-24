@@ -82,7 +82,7 @@ console.log('hub: tất cả kiểm thử đạt');
   assert.ok(sent.some((x) => String(x.chat_id) === '111' && /0912345678/.test(x.text)), 'báo cho chủ shop khi khách để SĐT');
   const rep = sent.filter((x) => x.chat_id === 222); assert.equal(rep.length, 2); assert.ok(rep[1].text.length > 5);
   assert.ok(tables.messages.length >= m0 + 2, 'lưu lịch sử telegram');
-  assert.ok(log.some(([sql, a]) => /INSERT INTO conversations/.test(sql) && a[0] === 'tg_222' && a[1] === 'telegram'));
+  assert.ok(log.some(([sql, a]) => /INSERT INTO conversations/.test(sql) && a[0] === 'telegram_222' && a[1] === 'telegram'));
   globalThis.fetch = prev;
   console.log('hub: telegram đạt');
 }

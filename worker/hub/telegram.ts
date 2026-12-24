@@ -29,7 +29,7 @@ export async function handleTelegram(req: Request, env: TgEnv, ctx: { waitUntil(
   const job = (async () => {
     if (text.startsWith('/start')) { await send(env, chatId, GREETING); return; }
     if (limited('tg:' + chatId, 40)) { await send(env, chatId, 'Bạn hỏi hơi nhiều rồi, vui lòng gọi 0995 858 122 để được hỗ trợ trực tiếp nhé.'); return; }
-    const sid = 'tg_' + chatId;
+    const sid = 'telegram_' + chatId;
     const hist = await loadHistory(env, sid, 10);
     const turns = [...hist, { role: 'user' as const, text: text.slice(0, 1200) }];
     while (turns.length && turns[0].role !== 'user') turns.shift();
