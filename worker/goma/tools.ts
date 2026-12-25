@@ -9,6 +9,7 @@ export interface ToolEnv {
   PRICES_JSON?: string; GAS_SHIP_URL?: string; GAS_STOCK_URL?: string; GAS_IMG_URL?: string;
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string;
   DB?: D1Like; ADMIN_TOKEN?: string;
+  BANK_ACCOUNTS?: string; // Secret, mỗi dòng: Ngân hàng|Số tài khoản|Tên chủ tài khoản. Không để trong repo.
 }
 export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; orderSent?: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
 
@@ -74,6 +75,15 @@ export function tinhDon(args: Args, prices: Prices) {
   return { items };
 }
 
+// Cọc theo chính sách trong kho kiến thức, tính trên tiền hàng GỒM VAT 8%, không gồm cước. Làm tròn lên nghìn.
+export function tinhCoc(tienHangCoVat: number) {
+  const v = Math.round(tienHangCoVat);
+  const lam = (p: number) => Math.ceil((v * p) / 100 / 1000) * 1000;
+  if (v > 10_000_000) return { ty_le: '10%', so_tien_coc: lam(10) };
+  if (v > 5_000_000) return { ty_le: '20%', so_tien_coc: lam(20) };
+  return { ty_le: '30% hoặc trả hết', so_tien_coc: lam(30), hoac_tra_het: v };
+}
+
 export async function toolTinhGiaShip(args: Args, ctx: ToolCtx) {
   const prices = parsePrices(ctx.env.PRICES_JSON);
   if (!prices) return { loi: 'Hệ thống giá chưa sẵn sàng. Nói khách em kiểm tra rồi báo lại.' };
@@ -96,6 +106,7 @@ export async function toolTinhGiaShip(args: Args, ctx: ToolCtx) {
   if (!r) return { loi: 'Không tính được đơn.' };
   const out: Record<string, unknown> = {
     xe: r.actLabel, tong_bill_chua_vat: Math.round(tongBill), tong_bill_co_vat: Math.round(tongBill * 1.08),
+    coc: { ...tinhCoc(tongBill * 1.08), cach_tinh: 'trên tiền hàng gồm VAT 8%, không gồm ship' },
   };
   const diaChi = typeof args.dia_chi_giao === 'string' ? args.dia_chi_giao.trim().slice(0, 200) : '';
   if (!diaChi) { out.huong_dan = 'Chưa có địa chỉ giao nên chưa tính được ship. Hỏi địa chỉ giao đầy đủ nếu khách cần phí ship.'; return out; }
@@ -139,6 +150,15 @@ export async function toolTraTon(args: Args, ctx: ToolCtx) {
       return { ma: String(r[iMa]), loai: iLoai >= 0 ? String(r[iLoai] ?? '') : '', quy_cach: iQc >= 0 ? String(r[iQc] ?? '') : '', tinh_trang: tt };
     }),
   };
+}
+
+// ---- thông tin chuyển khoản: đọc từ Secret BANK_ACCOUNTS, AI không tự nhớ hay bịa số tài khoản ----
+export function toolChuyenKhoan(ctx: ToolCtx) {
+  const dong = String(ctx.env.BANK_ACCOUNTS ?? '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 5);
+  const tk = dong.map((l) => { const [nh, stk, ten] = l.split('|').map((x) => x.trim()); return { ngan_hang: nh, so_tai_khoan: stk, chu_tai_khoan: ten }; }).filter((x) => x.ngan_hang && x.so_tai_khoan);
+  if (!tk.length) return { loi: 'Chưa có thông tin chuyển khoản. Nói khách tư vấn viên sẽ gửi mã QR chuyển khoản.' };
+  const sdt = String(ctx.contact?.phone ?? '').replace(/\D/g, '');
+  return { tai_khoan: tk, noi_dung_chuyen_khoan: sdt ? `COC ${sdt}` : 'COC và số điện thoại của khách', huong_dan: 'Chỉ đọc đúng các tài khoản này, khách chọn một ngân hàng. Dặn khách ghi đúng nội dung chuyển khoản và nhắn lại khi đã chuyển. Không đọc số tài khoản nào khác.' };
 }
 
 // ---- giờ giao: tính bằng công thức, không để AI tự nhẩm ----
@@ -232,6 +252,7 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx, ip: string
     case 'tra_thong_so': return toolThongSo(args, parsePrices(ctx.env.PRICES_JSON));
     case 'tra_ton_kho': return toolTraTon(args, ctx);
     case 'uoc_gio_giao': return toolUocGioGiao(args);
+    case 'thong_tin_chuyen_khoan': return toolChuyenKhoan(ctx);
     case 'tra_anh': return toolTraAnh(args, ctx);
     case 'tra_kien_thuc': return { ket_qua: searchKb(String(args.cau_hoi ?? '')) };
     case 'ghi_lien_he': return toolGhiLienHe(args, ctx, ip);
@@ -246,6 +267,7 @@ export const TOOL_DECLS = [
   { name: 'tra_thong_so', description: 'Thông số, quy cách đóng gói và giá bán (đ/m², chưa VAT) của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
   { name: 'tra_ton_kho', description: 'Tình trạng còn hàng kho HCM của một mã (không có số tồn). Truyền m2 nếu khách nói cần bao nhiêu.', parameters: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang'] } },
   { name: 'uoc_gio_giao', description: 'Ước tính giờ xe đến nơi và khách có kịp giờ nhận không. xe và km lấy từ tinh_gia_ship. gio_khach_can dạng HH:MM nếu khách nói muốn nhận lúc nào. Khách yêu cầu giao ngay: giao_ngay=true. Đơn hẹn giờ (mai giao, chiều giao): sau khi khách chuyển cọc cần dư 30 phút cho kế toán kiểm tra tiền và 30 phút cắt hàng; kết quả cho biết khách phải chuyển cọc chậm nhất lúc nào (khach_coc_xong_muon_nhat).', parameters: { type: 'object', properties: { xe: S, km: N, gio_xuat: S, gio_khach_can: S, gio_coc_xong: S, giao_ngay: { type: 'boolean' } }, required: ['xe', 'km'] } },
+  { name: 'thong_tin_chuyen_khoan', description: 'Số tài khoản để khách chuyển cọc. Chỉ gọi sau khi khách đã đồng ý giá, ship và muốn đặt, và đã gọi ghi_lien_he với chot_don=true.', parameters: { type: 'object', properties: {} } },
   { name: 'tra_anh', description: 'Ảnh và đặc điểm nhận dạng của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
   { name: 'tra_kien_thuc', description: 'Tra chính sách và kiến thức bán hàng: cọc, đổi trả, thi công, bộ mẫu, tính mét dài, mốc giá, chống cháy, chọn thảm.', parameters: { type: 'object', properties: { cau_hoi: S }, required: ['cau_hoi'] } },
   { name: 'ghi_lien_he', description: 'Ghi tên và số điện thoại khách để bên bán liên hệ lại (gửi mẫu, giữ hàng, đơn lớn). Chỉ gọi khi khách đã cho số. Khi khách đã đồng ý giá và ship và muốn đặt, gọi thêm một lần với chot_don=true, ghi_chu ghi đủ mã, m², tiền hàng, địa chỉ, ship khách bù.', parameters: { type: 'object', properties: { ten: S, sdt: S, ghi_chu: S, chot_don: { type: 'boolean' } }, required: ['sdt', 'ghi_chu'] } },

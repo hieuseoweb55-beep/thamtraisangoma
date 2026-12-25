@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { uocGioGiao } from '../worker/goma/delivery.ts';
-import { toolUocGioGiao, toolGhiLienHe, timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
+import { tinhCoc, toolChuyenKhoan, toolUocGioGiao, toolGhiLienHe, timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy } from '../worker/goma/calc.ts';
 import { searchKb } from '../worker/goma/kb.ts';
 import { runAgent, cleanTurns, providerOf } from '../worker/goma/agent.ts';
@@ -117,4 +117,13 @@ assert.equal(cleanTurns(Array(40).fill({ role: 'user', text: 'x'.repeat(5000) })
   assert.equal(uocGioGiao('MOTORBIKE', 10, null, null, '05:00').xuat_kho_luc, '07:00');
   assert.ok(toolUocGioGiao({ xe: 'Xe Máy', km: 5, giao_ngay: true }).xuat_kho_luc);
 }
+// cọc theo bậc, tính trên tiền gồm VAT
+assert.deepEqual(tinhCoc(11_275_200), { ty_le: '10%', so_tien_coc: 1_128_000 });
+assert.deepEqual(tinhCoc(8_000_000), { ty_le: '20%', so_tien_coc: 1_600_000 });
+assert.equal(tinhCoc(3_000_000).so_tien_coc, 900_000); assert.equal(tinhCoc(3_000_000).hoac_tra_het, 3_000_000);
+assert.equal(tinhCoc(10_000_000).ty_le, '20%'); // đúng "trên 10 triệu" mới 10%
+// thông tin chuyển khoản: chỉ đọc từ Secret, không có thì báo QR
+assert.ok(toolChuyenKhoan(ctx()).loi);
+{ const r = toolChuyenKhoan({ ...ctx({ BANK_ACCOUNTS: 'ABC|111222333|NGUYEN VAN A\nXYZ|444555666|NGUYEN VAN A' }), contact: { phone: '0912 345 678' } });
+  assert.equal(r.tai_khoan.length, 2); assert.equal(r.tai_khoan[0].so_tai_khoan, '111222333'); assert.equal(r.noi_dung_chuyen_khoan, 'COC 0912345678'); }
 console.log('goma: tất cả kiểm thử đạt');
