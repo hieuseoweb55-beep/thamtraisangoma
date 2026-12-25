@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Minus, Send, X } from 'lucide-react';
+import { Mic, Minus, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { L, Q, recommend } from '../lib/advise';
 import Mascot from './Mascot';
 import { site } from '../config/site';
@@ -14,6 +14,15 @@ type Msg =
   | { k: 'me'; text: string }
   | { k: 'result'; a: Answers }
   | { k: 'lead' };
+
+// Giọng nói dùng sẵn của trình duyệt (Web Speech API): không tốn phí, tiếng Việt, tùy trình duyệt có hỗ trợ hay không.
+type SpeechRec = { lang: string; interimResults: boolean; continuous: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void; abort: () => void };
+const speechCtor = (): (new () => SpeechRec) | null => {
+  const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+};
+const canTalk = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+const forSpeech = (t: string) => t.replace(/https?:\/\/\S+/g, '').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 600);
 
 const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
@@ -61,6 +70,25 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
   const [leadErr, setLeadErr] = useState('');
   const [leadDone, setLeadDone] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  const recRef = useRef<SpeechRec | null>(null);
+  const [listening, setListening] = useState(false);
+  const [speakOn, setSpeakOn] = useState(false);
+  const [micOk] = useState(() => typeof window !== 'undefined' && !!speechCtor());
+  const [talkOk] = useState(() => canTalk());
+
+  const speak = (t: string) => {
+    if (!canTalk()) return;
+    const clean = forSpeech(t);
+    if (!clean) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'vi-VN';
+    const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith('vi'));
+    if (v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  };
+  const toggleSpeak = () => { if (speakOn && canTalk()) window.speechSynthesis.cancel(); setSpeakOn((v) => !v); };
+  useEffect(() => () => { recRef.current?.abort(); if (canTalk()) window.speechSynthesis.cancel(); }, []);
 
   // Cuộn trong khung chat, không cuộn cả trang (ô chat nhúng nằm giữa trang).
   useEffect(() => { const b = boxRef.current; if (b) b.scrollTop = b.scrollHeight; }, [msgs, busy]);
@@ -77,9 +105,25 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
     next(a, [...msgs.map((m) => (m.k === 'bot' && m.chips ? { ...m, chips: undefined } : m)), { k: 'me', text: labelOf(qk, v) }]);
   };
 
-  const sendText = async (e: FormEvent) => {
-    e.preventDefault();
-    const t = text.trim().slice(0, 500);
+  const sendText = (e: FormEvent) => { e.preventDefault(); void send(text); };
+
+  const listen = () => {
+    if (listening) { recRef.current?.stop(); return; }
+    const C = speechCtor();
+    if (!C || busy) return;
+    if (canTalk()) window.speechSynthesis.cancel();
+    const r = new C();
+    r.lang = 'vi-VN'; r.interimResults = true; r.continuous = false;
+    let got = '';
+    r.onresult = (e) => { got = Array.from(e.results).map((x) => x[0].transcript).join(' ').trim(); setText(got); };
+    r.onerror = () => { got = ''; };
+    r.onend = () => { setListening(false); recRef.current = null; if (got) { setSpeakOn(true); void send(got, true); } };
+    recRef.current = r; setListening(true);
+    try { r.start(); } catch { setListening(false); }
+  };
+
+  const send = async (raw: string, spoken = false) => {
+    const t = raw.trim().slice(0, 500);
     if (!t || busy) return;
     setText('');
     const base: Msg[] = [...msgs.map((m) => (m.k === 'bot' && m.chips ? { ...m, chips: undefined } : m)), { k: 'me', text: t }];
@@ -95,6 +139,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
           setBusy(false);
           const imgs: string[] = site.showProductImages && Array.isArray(d.images) ? d.images.filter((u: unknown) => typeof u === 'string' && u.startsWith('https://gomacarpet.com/')).slice(0, 3) : [];
           setMsgs([...base, { k: 'bot', text: String(d.reply), imgs }]);
+          if (speakOn || spoken) speak(String(d.reply));
           return;
         }
         if (d?.error === 'ai_off') setAiOn(false);
@@ -215,7 +260,9 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
           </div>
 
           <form onSubmit={sendText} className="flex items-center gap-2 border-t border-stone-200 bg-white p-2">
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Hỏi mã thảm, giá, ship, tồn kho..." className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+            {micOk && <button type="button" onClick={listen} disabled={busy} aria-label={listening ? 'Dừng nghe' : 'Nói để hỏi'} title={listening ? 'Đang nghe, bấm để dừng' : 'Bấm rồi nói tiếng Việt'} className={`rounded-lg border p-2.5 disabled:opacity-50 ${listening ? 'animate-pulse border-red-500 bg-red-50 text-red-600' : 'border-stone-300 text-stone-700'}`}><Mic className="h-4 w-4" /></button>}
+            {talkOk && <button type="button" onClick={toggleSpeak} aria-label={speakOn ? 'Tắt đọc câu trả lời' : 'Bật đọc câu trả lời'} title={speakOn ? 'Đang đọc câu trả lời, bấm để tắt' : 'Bật đọc câu trả lời'} className={`rounded-lg border p-2.5 ${speakOn ? 'border-brand bg-teal-50 text-brand' : 'border-stone-300 text-stone-700'}`}>{speakOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>}
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder={listening ? 'Đang nghe, bạn cứ nói...' : 'Hỏi mã thảm, giá, ship, tồn kho...'} className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
             <button aria-label="Gửi" disabled={busy || !text.trim()} className="rounded-lg bg-brand p-2.5 text-white disabled:opacity-50"><Send className="h-4 w-4" /></button>
           </form>
           <p className="bg-white px-3 pb-2 text-[11px] text-stone-400">Cuộc trò chuyện được lưu để tư vấn viên hỗ trợ bạn tốt hơn.</p>
