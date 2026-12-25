@@ -15,7 +15,7 @@ export default function Admin() {
   const [input, setInput] = useState('');
   const [data, setData] = useState<Overview | null>(null);
   const [err, setErr] = useState('');
-  const [tab, setTab] = useState<'quyet' | 'ai' | 'chat' | 'bao-cao' | 'cai-dat'>('quyet');
+  const [tab, setTab] = useState<'quyet' | 'ai' | 'chat' | 'bao-cao' | 'bai-dang' | 'cai-dat'>('quyet');
   const [open, setOpen] = useState<{ id: string; msgs: Msg[] } | null>(null);
 
   const api = useCallback(async (path: string, init?: RequestInit) => {
@@ -45,6 +45,16 @@ export default function Admin() {
   const post = useCallback((path: string, body: unknown) => api(path, { method: 'POST', body: JSON.stringify(body) }), [api]);
   const loadAi = useCallback(async () => { try { const j = await api('/api/admin/ai'); setAiInfo(j); setPick((p) => p || j.model); setPersona((p) => p || j.persona); setNote((n) => n || j.note); } catch (e) { setAiMsg((e as Error).message); } }, [api]);
   useEffect(() => { if (token && tab === 'cai-dat') void loadAi(); }, [token, tab, loadAi]);
+  type PostRow = { id: number; text: string; media_url: string | null; media_type: string; status: string; publish_at: number | null; posted_at: number | null; fb_id: string | null; error: string | null };
+  const [posts, setPosts] = useState<PostRow[]>([]);
+  const [fbReady, setFbReady] = useState(true);
+  const [pText, setPText] = useState('');
+  const [pTopic, setPTopic] = useState('');
+  const [pMedia, setPMedia] = useState('');
+  const [pType, setPType] = useState('none');
+  const [pWhen, setPWhen] = useState('');
+  const loadPosts = useCallback(async () => { try { const j = await api('/api/admin/posts'); setPosts(j.posts); setFbReady(j.fb_ready); } catch (e) { setAiMsg((e as Error).message); } }, [api]);
+  useEffect(() => { if (token && tab === 'bai-dang') void loadPosts(); }, [token, tab, loadPosts]);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setAiMsg(''); try { await fn(); } catch (e) { setAiMsg((e as Error).message); } setBusy(false); };
 
   if (!token) return (
@@ -63,7 +73,7 @@ export default function Admin() {
   const tasks = data?.tasks ?? [];
   const quyet = tasks.filter((t) => t.kind === 'quyet' && t.status === 'open');
   const ai = tasks.filter((t) => t.kind === 'ai');
-  const tabs: [typeof tab, string][] = [['quyet', `Việc anh quyết (${quyet.length})`], ['ai', `AI đã xử lý (${ai.length})`], ['chat', 'Hội thoại'], ['bao-cao', 'Báo cáo hôm nay'], ['cai-dat', 'Cài đặt AI']];
+  const tabs: [typeof tab, string][] = [['quyet', `Việc anh quyết (${quyet.length})`], ['ai', `AI đã xử lý (${ai.length})`], ['chat', 'Hội thoại'], ['bao-cao', 'Báo cáo hôm nay'], ['bai-dang', 'Bài đăng Facebook'], ['cai-dat', 'Cài đặt AI']];
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -82,6 +92,33 @@ export default function Admin() {
         <ul className="space-y-2">{(data?.conversations ?? []).map((c) => <li key={c.id}><button onClick={() => void show(c.id)} className={`w-full rounded-xl border p-3 text-left ${open?.id === c.id ? 'border-brand bg-teal-50' : 'border-stone-200 bg-white'}`}><p className="font-semibold">{c.customer_name || c.phone || 'Khách ẩn danh'} <span className="text-xs font-normal text-stone-500">· {c.channel}</span></p><p className="text-xs text-stone-500">{fmt(c.last_at)} · {c.msg_count} tin{c.phone ? ' · ' + c.phone : ''}</p></button></li>)}</ul>
         <div className="space-y-2">{open ? open.msgs.map((m, i) => <p key={i} className={`whitespace-pre-line rounded-xl px-3 py-2 text-sm ${m.role === 'user' ? 'bg-stone-100' : 'border border-stone-200 bg-white'}`}><b>{m.role === 'user' ? 'Khách' : 'AI'}:</b> {m.text}</p>) : <p className="text-stone-500">Chọn một hội thoại.</p>}</div></div>}
 
+
+      {tab === 'bai-dang' && (
+        <div className="mt-4 space-y-4">
+          {!fbReady && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">Chưa đăng được: thiếu FB_PAGE_ID hoặc FB_PAGE_TOKEN (Secret trên Cloudflare, token cần quyền đăng bài của Page). Vẫn soạn và lưu nháp được.</p>}
+          <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
+            <div className="flex gap-2"><input value={pTopic} onChange={(e) => setPTopic(e.target.value)} placeholder="Chủ đề để AI soạn, ví dụ: chọn thảm cho phòng khách" className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+              <button disabled={busy || !pTopic} onClick={() => void run(async () => { const j = await post('/api/admin/post-draft', { topic: pTopic }); setPText(j.text); })} className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold">AI soạn nháp</button></div>
+            <textarea value={pText} onChange={(e) => setPText(e.target.value)} rows={6} maxLength={2000} placeholder="Nội dung bài" className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+            <div className="flex flex-wrap gap-2">
+              <select value={pType} onChange={(e) => setPType(e.target.value)} className="rounded-lg border border-stone-300 px-2 py-2 text-sm"><option value="none">Chỉ chữ</option><option value="image">Kèm ảnh</option><option value="video">Kèm video</option></select>
+              {pType !== 'none' && <input value={pMedia} onChange={(e) => setPMedia(e.target.value)} placeholder="Link https công khai của ảnh/video" className="min-w-[14rem] flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />}
+              <input type="datetime-local" value={pWhen} onChange={(e) => setPWhen(e.target.value)} className="rounded-lg border border-stone-300 px-2 py-2 text-sm" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button disabled={busy || !pText} onClick={() => void run(async () => { await post('/api/admin/post-save', { text: pText, media_type: pType, media_url: pMedia, publish_at: pWhen ? new Date(pWhen).getTime() : undefined }); setPText(''); setPWhen(''); await loadPosts(); setAiMsg(pWhen ? 'Đã hẹn giờ đăng.' : 'Đã lưu nháp.'); })} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white">{pWhen ? 'Duyệt và hẹn giờ' : 'Lưu nháp'}</button>
+              <button disabled={busy || !pText || !fbReady} onClick={() => void run(async () => { await post('/api/admin/post-save', { text: pText, media_type: pType, media_url: pMedia, now: true }); setPText(''); await loadPosts(); setAiMsg('Đã đăng.'); })} className="rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-brand">Duyệt và đăng ngay</button>
+            </div>
+            {aiMsg && <p className="text-sm text-stone-700">{aiMsg}</p>}
+          </div>
+          <ul className="space-y-2">{posts.map((p) => (
+            <li key={p.id} className="rounded-xl border border-stone-200 bg-white p-3 text-sm"><p className="whitespace-pre-line">{p.text}</p>
+              <p className="mt-1 text-xs text-stone-500">#{p.id} · {({ nhap: 'nháp', hen_gio: 'hẹn ' + (p.publish_at ? fmt(p.publish_at) : ''), da_dang: 'đã đăng ' + (p.posted_at ? fmt(p.posted_at) : ''), dang_dang: 'đang đăng', loi: 'lỗi' } as Record<string, string>)[p.status] || p.status}{p.media_type !== 'none' && ' · kèm ' + (p.media_type === 'image' ? 'ảnh' : 'video')}</p>
+              {p.error && <p className="text-xs text-red-700">{p.error}</p>}
+              {p.status !== 'da_dang' && <div className="mt-2 flex gap-3"><button disabled={busy || !fbReady} onClick={() => void run(async () => { await post('/api/admin/post-publish', { id: p.id }); await loadPosts(); })} className="font-semibold text-brand underline">Đăng ngay</button><button disabled={busy} onClick={() => void run(async () => { await post('/api/admin/post-delete', { id: p.id }); await loadPosts(); })} className="text-stone-500 underline">Xóa</button></div>}
+            </li>))}</ul>
+        </div>
+      )}
 
       {tab === 'cai-dat' && (
         <div className="mt-4 space-y-4 rounded-xl border border-stone-200 bg-white p-4">

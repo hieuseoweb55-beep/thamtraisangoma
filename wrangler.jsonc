@@ -8,6 +8,7 @@
   // nên ép phần /api chạy ở Mỹ. Trang tĩnh vẫn phục vụ từ điểm gần khách nhất.
   "placement": { "region": "gcp:us-east4" },
   "d1_databases": [{ "binding": "DB", "database_name": "easy-carpet-hub" }],
+  "triggers": { "crons": ["*/15 * * * *"] },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",

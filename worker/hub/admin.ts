@@ -2,7 +2,8 @@
 import { ensureSchema, validSid, type HubEnv } from './db.ts';
 import { DEFAULT_PERSONA, PERSONAS, PERSONA_IDS, cleanNote, listModels, readAi, testGemini, validKey, validModel, writeAi } from './aisettings.ts';
 
-type AdminEnv = HubEnv & { GEMINI_API_KEY?: string; GEMINI_MODEL?: string; GOMA_AI_PROXY?: string };
+import { POSTS_SCHEMA, MEDIA_TYPES, cleanMediaUrl, publishPost, draftPost, type PostEnv } from './posts.ts';
+type AdminEnv = HubEnv & Partial<PostEnv> & { GEMINI_API_KEY?: string; GEMINI_MODEL?: string; GOMA_AI_PROXY?: string };
 const DEFAULT_MODEL = 'gemini-3.6-flash';
 
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -54,6 +55,47 @@ export async function handleAdmin(req: Request, env: AdminEnv, path: string, fai
     return J(await testGemini(key, c.model || env.GEMINI_MODEL || DEFAULT_MODEL));
   }
 
+  if (path.startsWith('/api/admin/post')) {
+    await db.prepare(POSTS_SCHEMA).bind().run();
+    const penv = env as unknown as PostEnv;
+    if (path === '/api/admin/posts' && req.method === 'GET') {
+      const r = await db.prepare('SELECT id, text, media_url, media_type, status, publish_at, posted_at, fb_id, error, created_at FROM posts ORDER BY id DESC LIMIT 50').bind().all();
+      return J({ ok: true, posts: r.results, fb_ready: !!(penv.FB_PAGE_ID && penv.FB_PAGE_TOKEN) });
+    }
+    const b = (await req.json().catch(() => null)) as { id?: unknown; text?: unknown; media_url?: unknown; media_type?: unknown; publish_at?: unknown; topic?: unknown; now?: unknown } | null;
+    if (path === '/api/admin/post-draft' && req.method === 'POST') {
+      const topic = typeof b?.topic === 'string' ? b.topic.trim() : '';
+      if (!topic) return J({ ok: false, error: 'Nhập chủ đề.' }, 400);
+      const d = await draftPost(penv, topic);
+      return d.ok ? J({ ok: true, text: d.text }) : J({ ok: false, error: d.error }, 400);
+    }
+    if (path === '/api/admin/post-save' && req.method === 'POST') {
+      const text = typeof b?.text === 'string' ? b.text.trim().slice(0, 2000) : '';
+      if (!text) return J({ ok: false, error: 'Bài đang trống.' }, 400);
+      const mt = typeof b?.media_type === 'string' && MEDIA_TYPES.includes(b.media_type) ? b.media_type : 'none';
+      const mu = cleanMediaUrl(b?.media_url);
+      if (mt !== 'none' && !mu) return J({ ok: false, error: 'Link ảnh/video phải là https công khai.' }, 400);
+      const at = Number(b?.publish_at);
+      const sched = Number.isFinite(at) && at > Date.now() ? Math.round(at) : null;
+      if (b?.now !== true && !sched && b?.publish_at != null && b.publish_at !== '') return J({ ok: false, error: 'Giờ hẹn phải ở tương lai.' }, 400);
+      const res = await db.prepare('INSERT INTO posts (text, media_url, media_type, status, publish_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(text, mt === 'none' ? null : mu, mt, b?.now === true ? 'nhap' : sched ? 'hen_gio' : 'nhap', sched, Date.now()).run() as { meta?: { last_row_id?: number } };
+      const id = res?.meta?.last_row_id;
+      if (b?.now === true && id) { const r = await publishPost(penv, id); return J({ ok: r.ok, error: r.error, id, fb_id: r.fb_id }, r.ok ? 200 : 400); }
+      return J({ ok: true, id });
+    }
+    if (path === '/api/admin/post-publish' && req.method === 'POST') {
+      const id = Number(b?.id);
+      if (!Number.isInteger(id) || id <= 0) return J({ ok: false, error: 'Thiếu mã bài.' }, 400);
+      const r = await publishPost(penv, id);
+      return J({ ok: r.ok, error: r.error }, r.ok ? 200 : 400);
+    }
+    if (path === '/api/admin/post-delete' && req.method === 'POST') {
+      const id = Number(b?.id);
+      if (!Number.isInteger(id) || id <= 0) return J({ ok: false, error: 'Thiếu mã bài.' }, 400);
+      await db.prepare("DELETE FROM posts WHERE id = ? AND status != 'da_dang'").bind(id).run();
+      return J({ ok: true });
+    }
+  }
   if (path === '/api/admin/overview') {
     const sod = startOfDayVN(Date.now());
     const [tasks, convs, today, leads] = await Promise.all([

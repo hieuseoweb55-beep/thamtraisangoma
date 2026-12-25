@@ -117,3 +117,20 @@ console.log('hub: tất cả kiểm thử đạt');
   globalThis.fetch = prev;
   console.log('hub: messenger đạt');
 }
+
+// --- đăng Facebook ---
+{
+  const { publishFacebook, cleanMediaUrl, runDuePosts } = await import('../worker/hub/posts.ts');
+  const calls = [];
+  globalThis.fetch = async (url, init) => { calls.push([String(url), String(init?.body ?? '')]); return new Response(JSON.stringify({ id: '123_456' }), { status: 200 }); };
+  assert.equal((await publishFacebook({}, { text: 'a', media_url: null, media_type: 'none' })).ok, false, 'thiếu token thì không gọi');
+  const env = { FB_PAGE_ID: '99', FB_PAGE_TOKEN: 'tk' };
+  assert.deepEqual(await publishFacebook(env, { text: 'xin chào', media_url: null, media_type: 'none' }), { ok: true, id: '123_456' });
+  assert.ok(calls[0][0].endsWith('/99/feed') && calls[0][1].includes('message='));
+  await publishFacebook(env, { text: 'c', media_url: 'https://a.vn/x.jpg', media_type: 'image' }); assert.ok(calls[1][0].endsWith('/99/photos') && calls[1][1].includes('url='));
+  await publishFacebook(env, { text: 'c', media_url: 'https://a.vn/x.mp4', media_type: 'video' }); assert.ok(calls[2][0].endsWith('/99/videos') && calls[2][1].includes('file_url='));
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: 200, message: 'Permissions error' } }), { status: 403 });
+  const bad = await publishFacebook(env, { text: 'x', media_url: null, media_type: 'none' }); assert.equal(bad.ok, false); assert.match(bad.error, /Permissions error/);
+  assert.equal(cleanMediaUrl('http://a.vn/x.jpg'), null); assert.equal(cleanMediaUrl('https://localhost/x'), null); assert.ok(cleanMediaUrl('https://a.vn/x.jpg'));
+  assert.equal(await runDuePosts({}), 0);
+}

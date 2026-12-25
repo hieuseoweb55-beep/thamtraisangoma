@@ -39,6 +39,7 @@ export interface Env extends AgentEnv, HubEnv, TgEnv, FbEnv {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   ALLOWED_ORIGIN?: string;
+  FB_PAGE_ID?: string;
   BIG_ORDER_M2?: string;
   ANTHROPIC_API_KEY?: string; // không đặt = tắt phần AI, khung chat vẫn chạy bằng kịch bản
   CHAT_MODEL?: string;
@@ -270,5 +271,11 @@ export default {
 
     if (!tg || !tg.ok) return json({ ok: false, error: 'Chưa gửi được yêu cầu. Vui lòng thử lại hoặc liên hệ trực tiếp.' }, 502);
     return json({ ok: true, ref });
+  },
+  // Cron mỗi 15 phút: đăng các bài đã duyệt và hẹn giờ.
+  async scheduled(_e: unknown, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
+    const { runDuePosts } = await import('./hub/posts.ts');
+    const p = runDuePosts(env as never).catch(() => 0);
+    if (ctx) ctx.waitUntil(p); else await p;
   },
 };
