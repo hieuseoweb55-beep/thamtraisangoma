@@ -9,7 +9,7 @@ export interface ToolEnv {
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string;
   DB?: D1Like; ADMIN_TOKEN?: string;
 }
-export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
+export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; orderSent?: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
 
 export const chuanHoaMa = (s: unknown) => String(s ?? '').toUpperCase().replace(/[\s\-_]/g, '');
 const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN') + 'đ';
@@ -182,18 +182,19 @@ export function toolThongSo(args: Args, prices: Prices | null) {
 export async function toolGhiLienHe(args: Args, ctx: ToolCtx, ip: string) {
   const phone = String(args.sdt ?? '').trim().slice(0, 20);
   if (!/^(0|\+?84)\d{9,10}$/.test(phone.replace(/[\s.\-]/g, ''))) return { loi: 'Số điện thoại chưa đúng, hỏi lại khách.' };
-  if (ctx.leadSent) return { loi: 'Đã ghi liên hệ trong cuộc chat này rồi.' };
+  const chot = args.chot_don === true;
+  if (chot ? ctx.orderSent : ctx.leadSent) return { loi: chot ? 'Đã ghi đơn chốt trong cuộc chat này rồi.' : 'Đã ghi liên hệ trong cuộc chat này rồi.' };
   const ten = String(args.ten ?? '').trim().slice(0, 80), ghi = String(args.ghi_chu ?? '').trim().slice(0, 800);
   // Luôn lưu vào bảng việc (D1) nếu có; Telegram chỉ là kênh báo thêm.
   const saved = !!ctx.env.DB;
   if (saved) {
     ctx.contact = { name: ten, phone };
-    ctx.events.push({ kind: 'quyet', title: `Khách để lại SĐT ${phone}${ten ? ' (' + ten + ')' : ''}`, detail: ghi });
+    ctx.events.push({ kind: 'quyet', title: `${chot ? 'KHÁCH CHỐT ĐƠN, cần gọi báo cọc và xác nhận lịch giao' : 'Khách để lại SĐT'} ${phone}${ten ? ' (' + ten + ')' : ''}`, detail: ghi });
   }
   let sent = false;
   if (ctx.env.TELEGRAM_BOT_TOKEN && ctx.env.TELEGRAM_CHAT_ID) {
     const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const msg = ['💬 <b>Khách để lại liên hệ qua trợ lý AI</b>', ten ? `Khách: <b>${esc(ten)}</b>` : '', `SĐT: ${esc(phone)}`, '', esc(ghi), `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
+    const msg = [(chot ? '🛒 <b>KHÁCH CHỐT ĐƠN qua trợ lý AI, cần gọi xác nhận</b>' : '💬 <b>Khách để lại liên hệ qua trợ lý AI</b>'), ten ? `Khách: <b>${esc(ten)}</b>` : '', `SĐT: ${esc(phone)}`, '', esc(ghi), `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
     const tg = await fetch(`https://api.telegram.org/bot${ctx.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: ctx.env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }),
@@ -201,7 +202,7 @@ export async function toolGhiLienHe(args: Args, ctx: ToolCtx, ip: string) {
     sent = !!tg && tg.ok;
   }
   if (!saved && !sent) return { loi: 'Chưa ghi được. Bảo khách gọi trực tiếp 0995 858 122.' };
-  ctx.leadSent = true;
+  if (chot) ctx.orderSent = true; else ctx.leadSent = true;
   return { ok: true };
 }
 
@@ -232,5 +233,5 @@ export const TOOL_DECLS = [
   { name: 'tra_ton_kho', description: 'Tình trạng còn hàng kho HCM của một mã (không có số tồn). Truyền m2 nếu khách nói cần bao nhiêu.', parameters: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang'] } },
   { name: 'tra_anh', description: 'Ảnh và đặc điểm nhận dạng của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
   { name: 'tra_kien_thuc', description: 'Tra chính sách và kiến thức bán hàng: cọc, đổi trả, thi công, bộ mẫu, tính mét dài, mốc giá, chống cháy, chọn thảm.', parameters: { type: 'object', properties: { cau_hoi: S }, required: ['cau_hoi'] } },
-  { name: 'ghi_lien_he', description: 'Ghi tên và số điện thoại khách để bên bán liên hệ lại (gửi mẫu, giữ hàng, đơn lớn). Chỉ gọi khi khách đã cho số.', parameters: { type: 'object', properties: { ten: S, sdt: S, ghi_chu: S }, required: ['sdt', 'ghi_chu'] } },
+  { name: 'ghi_lien_he', description: 'Ghi tên và số điện thoại khách để bên bán liên hệ lại (gửi mẫu, giữ hàng, đơn lớn). Chỉ gọi khi khách đã cho số. Khi khách đã đồng ý giá và ship và muốn đặt, gọi thêm một lần với chot_don=true, ghi_chu ghi đủ mã, m², tiền hàng, địa chỉ, ship khách bù.', parameters: { type: 'object', properties: { ten: S, sdt: S, ghi_chu: S, chot_don: { type: 'boolean' } }, required: ['sdt', 'ghi_chu'] } },
 ];

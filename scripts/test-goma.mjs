@@ -1,7 +1,7 @@
 // Kiểm thử phần trợ lý đại lý (port Ông Goma). Chạy: node --experimental-strip-types scripts/test-goma.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
+import { toolGhiLienHe, timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy } from '../worker/goma/calc.ts';
 import { searchKb } from '../worker/goma/kb.ts';
 import { runAgent, cleanTurns, providerOf } from '../worker/goma/agent.ts';
@@ -88,4 +88,14 @@ assert.equal(await runAgent(aenv, [{ role: 'user', text: 'x' }], '1.1.1.1'), nul
 // lịch sử
 assert.deepEqual(cleanTurns([{ role: 'assistant', text: 'a' }, { role: 'user', text: 'b' }, { role: 'user', text: 'c' }, { role: 'x', text: 'd' }]), [{ role: 'user', text: 'b\nc' }]);
 assert.equal(cleanTurns(Array(40).fill({ role: 'user', text: 'x'.repeat(5000) }))[0].text.length <= 1200 * 12 + 12, true);
+// chốt đơn: ghi liên hệ rồi ghi đơn chốt là hai việc riêng, mỗi loại một lần
+{
+  const db = { prepare: () => ({ bind: () => ({ run: async () => ({}), first: async () => null, all: async () => ({ results: [] }) }) }) };
+  const c = { ...ctx({ DB: db }), events: [] };
+  assert.equal((await toolGhiLienHe({ sdt: '0912345678', ten: 'Lan', ghi_chu: 'xin mẫu' }, c, '1.1.1.1')).ok, true);
+  assert.ok((await toolGhiLienHe({ sdt: '0912345678', ghi_chu: 'x' }, c, '1.1.1.1')).loi, 'liên hệ thường chỉ một lần');
+  assert.equal((await toolGhiLienHe({ sdt: '0912345678', ten: 'Lan', ghi_chu: '120m2 C202', chot_don: true }, c, '1.1.1.1')).ok, true);
+  assert.ok((await toolGhiLienHe({ sdt: '0912345678', ghi_chu: 'x', chot_don: true }, c, '1.1.1.1')).loi, 'chốt đơn chỉ một lần');
+  assert.ok(c.events.some((e) => e.title.startsWith('KHÁCH CHỐT ĐƠN')), 'có việc chốt đơn cho anh quyết');
+}
 console.log('goma: tất cả kiểm thử đạt');
