@@ -31,7 +31,9 @@ export function denLuc(xe: XeKey, start: number, phutDi: number): number {
   return t + left;
 }
 
-export const PHUT_CAT_HANG = 30; // sau khi khách cọc xong, kho cắt hàng 30 phút rồi xe mới xuất
+export const PHUT_CAT_HANG = 30; // sau khi cọc được xác nhận, kho cắt hàng 30 phút rồi xe mới xuất
+export const PHUT_KE_TOAN = 30; // dư giả cho tiền chưa kịp về và kế toán kiểm tra (con số tạm, anh Hiếu chỉnh)
+const PHUT_TRUOC_XUAT = PHUT_CAT_HANG + PHUT_KE_TOAN;
 
 export function uocGioGiao(xe: XeKey, km: number, gioXuat?: unknown, gioKhachCan?: unknown, gioCocXong?: unknown) {
   if (!(km > 0) || km > 300) return { loi: 'Khoảng cách chưa đúng.' };
@@ -39,19 +41,19 @@ export function uocGioGiao(xe: XeKey, km: number, gioXuat?: unknown, gioKhachCan
   const som = SOM_NHAT[xe];
   let xuat = toMin(gioXuat);
   const coc = toMin(gioCocXong);
-  if (coc !== null && (xuat === null || xuat < coc + PHUT_CAT_HANG)) xuat = coc + PHUT_CAT_HANG;
+  if (coc !== null && (xuat === null || xuat < coc + PHUT_TRUOC_XUAT)) xuat = coc + PHUT_TRUOC_XUAT;
   if (xuat === null || xuat < som) xuat = som;
   const den = denLuc(xe, xuat, phutDi);
   const out: Record<string, unknown> = {
     phut_di_duong: phutDi, xuat_kho_luc: hhmm(xuat), den_noi_luc: hhmm(den),
-    ghi_chu: 'Ước tính, chỉ tính thời gian đi đường từ lúc xe xuất kho. Đã tính 30 phút cắt hàng sau khi khách cọc xong (nếu có giờ cọc). Chưa gồm kẹt xe. Không hứa chắc giờ giao, tư vấn viên xác nhận lịch giao sau khi nhận cọc.',
+    ghi_chu: 'Ước tính, chỉ tính thời gian đi đường từ lúc xe xuất kho. Đã tính dư giả 30 phút cho kế toán kiểm tra tiền và 30 phút cắt hàng sau khi khách chuyển cọc (nếu có giờ chuyển). Chưa gồm kẹt xe. Không hứa chắc giờ giao, tư vấn viên xác nhận lịch giao sau khi nhận cọc.',
   };
   if (xe === 'TRUCK_2T') out.luu_y_tai = 'Xe tải vào nội thành chỉ chạy 9:00-16:00 và 20:00-6:00, nên sáng chỉ xuất phát từ 9:00. Đang cấm giờ thì xe dừng chờ hết cấm.';
   const can = toMin(gioKhachCan);
   if (can !== null) {
     out.kip_gio_khach_can = den <= can;
     if (den > can) out.goi_y = `Xe đến sớm nhất ${hhmm(den)}, chưa kịp ${hhmm(can)}. Đề nghị khách nhận muộn hơn hoặc đổi loại xe nếu hàng cho phép.`;
-    else { let late = xuat; for (let t = xuat; t <= can; t++) { if (denLuc(xe, t, phutDi) <= can) late = t; } out.xuat_kho_muon_nhat_de_kip = hhmm(late); out.khach_coc_xong_muon_nhat = hhmm(late - PHUT_CAT_HANG); }
+    else { let late = xuat; for (let t = xuat; t <= can; t++) { if (denLuc(xe, t, phutDi) <= can) late = t; } out.xuat_kho_muon_nhat_de_kip = hhmm(late); out.khach_coc_xong_muon_nhat = hhmm(late - PHUT_TRUOC_XUAT); }
   }
   return out;
 }
