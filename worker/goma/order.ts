@@ -73,7 +73,7 @@ export async function toolTaoDon(args: Args, ctx: ToolCtx, ip: string): Promise<
   };
 }
 
-export async function baoGiaResponse(env: { DB?: D1Like; ADMIN_TOKEN?: string; BANK_ACCOUNTS?: string }, ma: string, k: string): Promise<Response> {
+export async function baoGiaResponse(env: { DB?: D1Like; ADMIN_TOKEN?: string; BANK_ACCOUNTS?: string }, ma: string, k: string, dl = false): Promise<Response> {
   const bad = (s: number) => new Response('Không tìm thấy báo giá.', { status: s, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (!env.DB || !env.ADMIN_TOKEN || !/^DH\d{6}-\d{4}$/.test(ma) || !/^[0-9a-f]{16}$/.test(k)) return bad(404);
   if (k !== (await kyBaoGia(env.ADMIN_TOKEN, ma))) return bad(404);
@@ -92,6 +92,6 @@ export async function baoGiaResponse(env: { DB?: D1Like; ADMIN_TOKEN?: string; B
 <table><tr><th>Mã hàng</th><th class="r">m²</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr>${lines.map((l) => `<tr><td>${esc(l.ten)}</td><td class="r">${l.m2}</td><td class="r">${fmt(l.don_gia)}</td><td class="r">${fmt(l.thanh_tien)}</td></tr>`).join('')}</table>
 <p>Tiền hàng chưa VAT: ${fmt(o.tien_hang)}<br>VAT 8%: ${fmt(o.tien_hang_vat - o.tien_hang)}<br><b>Tiền hàng gồm VAT: ${fmt(o.tien_hang_vat)}</b><br>Xe ${esc(o.xe)}, ${o.km} km, khách bù ship: ${fmt(o.ship_khach)}<br><b>Tổng khách thanh toán: ${fmt(o.tien_hang_vat + o.ship_khach)}</b></p>
 <div class="box"><b>Cọc giữ hàng: ${fmt(o.coc)}</b><br><small>Giao tận nơi cần cọc trước. Kho giữ hàng và lên lịch giao sau khi đã nhận cọc.</small>${bank.tai_khoan ? '<br>' + bank.tai_khoan.map((t) => `${esc(t.ngan_hang)}: ${esc(t.so_tai_khoan)} · ${esc(t.chu_tai_khoan)}`).join('<br>') + `<br>Nội dung chuyển khoản: <b>${esc(bank.noi_dung_chuyen_khoan)}</b>` : ''}</div>
-<p><small>Giá và thời gian giao có thể thay đổi nếu địa chỉ hoặc số lượng đổi. Ảnh và màu thảm trên website là minh họa, màu thực tế có thể khác đôi chút.</small></p><p class="np"><button onclick="print()">In / lưu PDF</button></p></body></html>`;
-  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+<p><small>Giá và thời gian giao có thể thay đổi nếu địa chỉ hoặc số lượng đổi. Ảnh và màu thảm trên website là minh họa, màu thực tế có thể khác đôi chút.</small></p><p class="np"><a href="?ma=${esc(o.code)}&k=${esc(k)}&dl=1" download><button>Tải về</button></a> <button onclick="print()">In / lưu PDF</button></p></body></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...(dl ? { 'Content-Disposition': `attachment; filename="bao-gia-${o.code}.html"` } : {}) } });
 }

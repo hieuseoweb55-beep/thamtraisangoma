@@ -79,6 +79,7 @@ assert.ok(!JSON.stringify(out).includes('99.000') && !JSON.stringify(out).includ
   assert.ok((await toolTaoDon(base, c1, '1.1.1.1')).loi, 'mỗi chat một đơn');
   const m = new URL(r.link_bao_gia); const page = await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test', BANK_ACCOUNTS: 'ABC|111222333|NGUYEN VAN A' }, m.searchParams.get('ma'), m.searchParams.get('k'));
   assert.equal(page.status, 200); const html = await page.text(); assert.ok(html.includes('9.720.000') && html.includes('111222333'));
+  const dlp = await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, m.searchParams.get('ma'), m.searchParams.get('k'), true); assert.match(dlp.headers.get('Content-Disposition'), /attachment; filename="bao-gia-DH\d{6}-\d{4}\.html"/);
   assert.equal((await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, m.searchParams.get('ma'), '0000000000000000')).status, 404, 'sai chữ ký');
   assert.equal((await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, 'x', 'y')).status, 404);
   assert.equal(maDon(Date.UTC(2026, 11, 25, 5), 0), 'DH261225-1000');

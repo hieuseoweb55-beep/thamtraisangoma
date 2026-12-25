@@ -165,7 +165,11 @@ export default function ChatWidget() {
               if (m.k === 'me') return <div key={i} className="flex justify-end"><p className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.text}</p></div>;
               if (m.k === 'bot') return (
                 <div key={i}>
-                  <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3 py-2">{m.text}</p>
+                  {(() => {                    const q = m.text.match(/https?:\/\/[^\s]+\/api\/bao-gia\?ma=DH\d{6}-\d{4}&k=[0-9a-f]{16}/);
+                    const body = q ? m.text.replace(q[0], '').replace(/[ \t]+([.,;:])/g, '$1').replace(/\n{3,}/g, '\n\n').trim() : m.text;
+                    return <div className="max-w-[85%]"><p className="whitespace-pre-line rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3 py-2">{body}</p>
+                      {q && <div className="mt-2 flex gap-2"><a href={q[0]} target="_blank" rel="noopener noreferrer" className="rounded-full bg-brand px-3 py-1.5 font-semibold text-white">Xem báo giá</a><a href={q[0] + '&dl=1'} download className="rounded-full border border-brand bg-white px-3 py-1.5 font-semibold text-brand">Tải về</a></div>}</div>;
+                  })()}
                   {m.imgs && m.imgs.length > 0 && <div className="mt-2 flex gap-2">{m.imgs.map((u) => <img key={u} src={u} alt="Mẫu thảm" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 rounded-lg border border-stone-200 object-cover" />)}</div>}
                   {m.chips && i === lastIdx && (
                     <div className="mt-2 flex flex-wrap gap-2">{m.chips.map((c) => <button key={c.v} onClick={() => choose(m.qk!, c.v)} className="rounded-full border border-brand bg-white px-3 py-1.5 font-medium text-brand hover:bg-teal-50">{c.label}</button>)}</div>
