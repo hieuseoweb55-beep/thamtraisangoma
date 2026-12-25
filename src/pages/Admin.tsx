@@ -15,7 +15,7 @@ export default function Admin() {
   const [input, setInput] = useState('');
   const [data, setData] = useState<Overview | null>(null);
   const [err, setErr] = useState('');
-  const [tab, setTab] = useState<'quyet' | 'ai' | 'chat' | 'bao-cao'>('quyet');
+  const [tab, setTab] = useState<'quyet' | 'ai' | 'chat' | 'bao-cao' | 'cai-dat'>('quyet');
   const [open, setOpen] = useState<{ id: string; msgs: Msg[] } | null>(null);
 
   const api = useCallback(async (path: string, init?: RequestInit) => {
@@ -31,6 +31,19 @@ export default function Admin() {
   }, [api, token]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { document.title = 'Quản trị'; const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m); return () => { m.remove(); }; }, []);
+
+  const [aiInfo, setAiInfo] = useState<{ source: string; hasKey: boolean; hint: string; model: string; persona: string; note: string; personas: { id: string; label: string }[] } | null>(null);
+  const [persona, setPersona] = useState('');
+  const [note, setNote] = useState('');
+  const [keyInput, setKeyInput] = useState('');
+  const [models, setModels] = useState<{ id: string; name: string }[]>([]);
+  const [pick, setPick] = useState('');
+  const [aiMsg, setAiMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const post = useCallback((path: string, body: unknown) => api(path, { method: 'POST', body: JSON.stringify(body) }), [api]);
+  const loadAi = useCallback(async () => { try { const j = await api('/api/admin/ai'); setAiInfo(j); setPick((p) => p || j.model); setPersona((p) => p || j.persona); setNote((n) => n || j.note); } catch (e) { setAiMsg((e as Error).message); } }, [api]);
+  useEffect(() => { if (token && tab === 'cai-dat') void loadAi(); }, [token, tab, loadAi]);
+  const run = async (fn: () => Promise<void>) => { setBusy(true); setAiMsg(''); try { await fn(); } catch (e) { setAiMsg((e as Error).message); } setBusy(false); };
 
   if (!token) return (
     <div className="mx-auto max-w-sm px-4 py-16">
@@ -48,7 +61,7 @@ export default function Admin() {
   const tasks = data?.tasks ?? [];
   const quyet = tasks.filter((t) => t.kind === 'quyet' && t.status === 'open');
   const ai = tasks.filter((t) => t.kind === 'ai');
-  const tabs: [typeof tab, string][] = [['quyet', `Việc anh quyết (${quyet.length})`], ['ai', `AI đã xử lý (${ai.length})`], ['chat', 'Hội thoại'], ['bao-cao', 'Báo cáo hôm nay']];
+  const tabs: [typeof tab, string][] = [['quyet', `Việc anh quyết (${quyet.length})`], ['ai', `AI đã xử lý (${ai.length})`], ['chat', 'Hội thoại'], ['bao-cao', 'Báo cáo hôm nay'], ['cai-dat', 'Cài đặt AI']];
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -66,6 +79,46 @@ export default function Admin() {
       {tab === 'chat' && <div className="mt-4 grid gap-4 md:grid-cols-2">
         <ul className="space-y-2">{(data?.conversations ?? []).map((c) => <li key={c.id}><button onClick={() => void show(c.id)} className={`w-full rounded-xl border p-3 text-left ${open?.id === c.id ? 'border-brand bg-teal-50' : 'border-stone-200 bg-white'}`}><p className="font-semibold">{c.customer_name || c.phone || 'Khách ẩn danh'} <span className="text-xs font-normal text-stone-500">· {c.channel}</span></p><p className="text-xs text-stone-500">{fmt(c.last_at)} · {c.msg_count} tin{c.phone ? ' · ' + c.phone : ''}</p></button></li>)}</ul>
         <div className="space-y-2">{open ? open.msgs.map((m, i) => <p key={i} className={`whitespace-pre-line rounded-xl px-3 py-2 text-sm ${m.role === 'user' ? 'bg-stone-100' : 'border border-stone-200 bg-white'}`}><b>{m.role === 'user' ? 'Khách' : 'AI'}:</b> {m.text}</p>) : <p className="text-stone-500">Chọn một hội thoại.</p>}</div></div>}
+
+
+      {tab === 'cai-dat' && (
+        <div className="mt-4 space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+          <p className="text-sm text-stone-600">
+            Nguồn AI hiện tại: <b>{aiInfo ? ({ admin: 'khóa nhập ở trang này', env: 'khóa trong cấu hình Cloudflare', proxy: 'proxy GAS', none: 'chưa có' } as Record<string, string>)[aiInfo.source] : '...'}</b>
+            {aiInfo?.hasKey && <> · khóa đã lưu {aiInfo.hint}</>} · model đang dùng: <b>{aiInfo?.model ?? '...'}</b>
+          </p>
+          <label className="block text-sm font-semibold">Khóa Gemini API
+            <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder={aiInfo?.hasKey ? 'Đã có khóa. Nhập khóa mới để thay' : 'AIza...'} autoComplete="off" className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 font-normal" />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button disabled={busy} onClick={() => void run(async () => { const j = await post('/api/admin/ai-models', { key: keyInput }); setModels(j.models); if (j.models.length && !j.models.some((m: { id: string }) => m.id === pick)) setPick(j.models[0].id); setAiMsg(`Tải được ${j.models.length} model.`); })} className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold disabled:opacity-50">Tải danh sách model</button>
+            <select value={pick} onChange={(e) => setPick(e.target.value)} className="min-w-[14rem] rounded-lg border border-stone-300 px-3 py-2 text-sm">
+              {!models.some((m) => m.id === pick) && pick && <option value={pick}>{pick}</option>}
+              {models.map((m) => <option key={m.id} value={m.id}>{m.id}</option>)}
+            </select>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button disabled={busy || (!keyInput && !pick)} onClick={() => void run(async () => { await post('/api/admin/ai-save', { key: keyInput || undefined, model: pick || undefined }); setKeyInput(''); await loadAi(); setAiMsg('Đã lưu.'); })} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Lưu</button>
+            <button disabled={busy} onClick={() => void run(async () => { const j = await post('/api/admin/ai-test', {}); setAiMsg((j.ok ? 'Đạt: ' : 'Lỗi: ') + j.detail); })} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold disabled:opacity-50">Thử gọi AI</button>
+            {aiInfo?.hasKey && <button disabled={busy} onClick={() => void run(async () => { await post('/api/admin/ai-save', { clearKey: true }); await loadAi(); setAiMsg('Đã xóa khóa đã lưu.'); })} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">Xóa khóa đã lưu</button>}
+          </div>
+
+          <div className="space-y-2 border-t border-stone-200 pt-4">
+            <label className="block text-sm font-semibold">Tính cách và cách nói chuyện của tư vấn viên
+              <select value={persona} onChange={(e) => setPersona(e.target.value)} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 font-normal">
+                {(aiInfo?.personas ?? []).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">Ghi chú thêm về cách nói (không bắt buộc)
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} rows={3} placeholder="Ví dụ: hay gọi khách là anh/chị, thỉnh thoảng nhắc nhà có trẻ nhỏ nên chọn thảm dễ lau, đừng nói quá dài." className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 font-normal" />
+            </label>
+            <button disabled={busy || !persona} onClick={() => void run(async () => { await post('/api/admin/ai-save', { persona, note }); await loadAi(); setAiMsg('Đã lưu tính cách. Tin nhắn mới sẽ nói theo kiểu này sau tối đa 30 giây.'); })} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Lưu tính cách</button>
+            <p className="text-xs text-stone-500">Chỉ đổi giọng điệu. Các quy tắc về giá, ship, tồn kho và bảo mật vẫn giữ nguyên.</p>
+          </div>
+          {aiMsg && <p className="text-sm text-stone-700">{aiMsg}</p>}
+          <p className="text-xs text-stone-500">Khóa được mã hóa trước khi lưu và không bao giờ hiện lại. Có khóa ở đây thì hệ thống gọi thẳng Gemini, bỏ qua proxy GAS. Đổi ADMIN_TOKEN thì phải nhập lại khóa.</p>
+        </div>
+      )}
 
       {tab === 'bao-cao' && data && <div className="mt-4 space-y-3"><dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">{([['Hội thoại mới', data.today.convs], ['Câu khách hỏi', data.today.questions], ['AI đã xử lý', data.today.ai_done], ['Chờ anh quyết', data.today.need_you], ['Khách để lại SĐT', data.today.leads]] as [string, number][]).map(([l, v]) => <div key={l} className="rounded-xl border border-stone-200 bg-white p-3"><dt className="text-xs text-stone-500">{l}</dt><dd className="text-2xl font-bold">{v ?? 0}</dd></div>)}</dl><p className="text-sm text-stone-500">Số liệu tính từ 0h hôm nay (giờ Việt Nam). Báo cáo tự gửi cuối ngày sẽ làm ở bước sau.</p></div>}
     </div>

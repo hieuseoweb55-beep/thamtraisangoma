@@ -7,7 +7,7 @@ import { searchKb, thongSoMa } from './kb.ts';
 export interface ToolEnv {
   PRICES_JSON?: string; GAS_SHIP_URL?: string; GAS_STOCK_URL?: string; GAS_IMG_URL?: string;
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string;
-  DB?: D1Like;
+  DB?: D1Like; ADMIN_TOKEN?: string;
 }
 export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
 

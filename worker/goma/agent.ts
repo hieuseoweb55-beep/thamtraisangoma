@@ -1,9 +1,10 @@
 // Vòng lặp trợ lý: model gọi công cụ, Worker chạy công cụ, tối đa MAX_STEPS lượt. Hỗ trợ Gemini (qua proxy GAS hoặc key riêng) và Claude.
+import { withAi } from '../hub/aisettings.ts';
 import { TOOL_DECLS, runTool, type ToolCtx, type ToolEnv } from './tools.ts';
 
 export interface AgentEnv extends ToolEnv {
   GOMA_AI_PROXY?: string; GOMA_AI_TOKEN?: string; GEMINI_API_KEY?: string; GEMINI_MODEL?: string;
-  ANTHROPIC_API_KEY?: string; CHAT_MODEL?: string; AGENT_PROVIDER?: string;
+  ANTHROPIC_API_KEY?: string; CHAT_MODEL?: string; AGENT_PROVIDER?: string; PERSONA_BLOCK?: string;
 }
 export type Turn = { role: 'user' | 'assistant'; text: string };
 const MAX_STEPS = 5;
@@ -23,7 +24,7 @@ type Json = Record<string, unknown>;
 
 async function gemini(env: AgentEnv, contents: Json[]): Promise<Json> {
   const model = env.GEMINI_MODEL || 'gemini-3.6-flash';
-  const body = { system_instruction: { parts: [{ text: AGENT_SYSTEM }] }, contents, tools: [{ function_declarations: TOOL_DECLS.map((d) => ({ ...d, parameters: up(d.parameters) })) }], generationConfig: { maxOutputTokens: 700, temperature: 0.4 } };
+  const body = { system_instruction: { parts: [{ text: AGENT_SYSTEM + (env.PERSONA_BLOCK || '') }] }, contents, tools: [{ function_declarations: TOOL_DECLS.map((d) => ({ ...d, parameters: up(d.parameters) })) }], generationConfig: { maxOutputTokens: 700, temperature: 0.4 } };
   const res = env.GOMA_AI_PROXY
     ? await fetch(env.GOMA_AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'gemini', model, token: env.GOMA_AI_TOKEN || '', body }), signal: AbortSignal.timeout(30000) })
     : await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY || '' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
@@ -57,7 +58,7 @@ async function runClaude(env: AgentEnv, turns: Turn[], ctx: ToolCtx, ip: string)
   for (let i = 0; i < MAX_STEPS; i++) {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: env.CHAT_MODEL || 'claude-haiku-5-5', max_tokens: 700, system: AGENT_SYSTEM, tools, messages: msgs }), signal: AbortSignal.timeout(30000),
+      body: JSON.stringify({ model: env.CHAT_MODEL || 'claude-haiku-5-5', max_tokens: 700, system: AGENT_SYSTEM + (env.PERSONA_BLOCK || ''), tools, messages: msgs }), signal: AbortSignal.timeout(30000),
     });
     if (!res.ok) throw new Error('claude');
     const d = (await res.json()) as { content?: Json[]; stop_reason?: string };
@@ -95,7 +96,8 @@ export function cleanTurns(raw: unknown): Turn[] {
   return merged;
 }
 
-export async function runAgent(env: AgentEnv, turns: Turn[], ip: string): Promise<{ reply: string; images: string[]; events: ToolCtx['events']; contact?: ToolCtx['contact'] } | null> {
+export async function runAgent(env0: AgentEnv, turns: Turn[], ip: string): Promise<{ reply: string; images: string[]; events: ToolCtx['events']; contact?: ToolCtx['contact'] } | null> {
+  const env = await withAi(env0);
   const p = providerOf(env);
   if (!p || !turns.length || turns[turns.length - 1].role !== 'user') return null;
   const ctx: ToolCtx = { env, images: [], leadSent: false, events: [] };

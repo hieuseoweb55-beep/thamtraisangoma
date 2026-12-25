@@ -12,6 +12,7 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS idx_msg_conv ON messages (conv_id, id)',
   "CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL, detail TEXT, conv_id TEXT, status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, done_at INTEGER)",
   'CREATE INDEX IF NOT EXISTS idx_task_kind ON tasks (kind, status, id)',
+  'CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at INTEGER NOT NULL)',
 ];
 let ready: Promise<void> | null = null;
 export function ensureSchema(db: D1Like): Promise<void> {

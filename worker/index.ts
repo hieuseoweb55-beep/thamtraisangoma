@@ -8,6 +8,7 @@ import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { runAgent, cleanTurns, providerOf, type AgentEnv } from './goma/agent.ts';
 import { logTurn, validSid, type HubEnv } from './hub/db.ts';
 import { handleAdmin } from './hub/admin.ts';
+import { withAi } from './hub/aisettings.ts';
 import { handleTelegram, type TgEnv } from './hub/telegram.ts';
 import { handleMessenger, type FbEnv } from './hub/messenger.ts';
 
@@ -188,7 +189,7 @@ export default {
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
 
     if (path === '/api/agent') {
-      if (!providerOf(env)) return json({ ok: false, error: 'ai_off' }, 503);
+      if (!providerOf(await withAi(env))) return json({ ok: false, error: 'ai_off' }, 503);
       if (limited(ip + ':agent', 30)) return json({ ok: false, error: 'Bạn đã hỏi nhiều lần, hãy để lại liên hệ để được tư vấn.' }, 429);
       const b = (await readJson(req, 16000)) as { messages?: unknown; sid?: unknown } | null;
       const turns = cleanTurns(b?.messages);
