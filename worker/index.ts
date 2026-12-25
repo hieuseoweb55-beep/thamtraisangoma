@@ -194,22 +194,36 @@ export default {
     if (allowed && req.headers.get('Origin') !== allowed) return json({ ok: false, error: 'Không được phép.' }, 403);
 
     const len = Number(req.headers.get('Content-Length') || '0');
-    if (len > 20000) return json({ ok: false, error: 'Dữ liệu quá lớn.' }, 413);
+    if (len > (path === '/api/agent' ? 1_400_000 : 20000)) return json({ ok: false, error: 'Dữ liệu quá lớn.' }, 413);
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
 
     if (path === '/api/agent') {
       if (!providerOf(await withAi(env))) return json({ ok: false, error: 'ai_off' }, 503);
       if (limited(ip + ':agent', 30)) return json({ ok: false, error: 'Bạn đã hỏi nhiều lần, hãy để lại liên hệ để được tư vấn.' }, 429);
-      const b = (await readJson(req, 16000)) as { messages?: unknown; sid?: unknown; contact?: unknown; voice?: unknown } | null;
+      const b = (await readJson(req, 1_400_000)) as { messages?: unknown; sid?: unknown; contact?: unknown; voice?: unknown; image?: unknown } | null;
       const turns = cleanTurns(b?.messages);
       if (!turns.length || turns[turns.length - 1].role !== 'user') return json({ ok: false, error: 'Thiếu nội dung.' }, 400);
+      // khối kết quả phân tích ảnh chỉ do hệ thống tạo: khách không được tự gõ giả
+      for (const t of turns) if (t.role === 'user') t.text = t.text.replace(/KẾT QUẢ PHÂN TÍCH ẢNH/gi, 'kết quả');
       const who = cleanContact(b?.contact);
+      const userText = turns[turns.length - 1].text;
+      let photoImages: string[] = [];
+      if (b?.image != null && b.image !== '') {
+        const { cleanImage, phanTichAnhKhach } = await import('./goma/photo.ts');
+        const img = cleanImage(b.image);
+        if (!img) return json({ ok: false, error: 'Ảnh không hợp lệ hoặc quá lớn. Bạn thử ảnh khác nhỏ hơn nhé.' }, 400);
+        if (limited(ip + ':img', 6)) return json({ ok: false, error: 'Bạn đã gửi nhiều ảnh, hãy để lại liên hệ để tư vấn viên xem ảnh giúp bạn.' }, 429);
+        const ph = await phanTichAnhKhach(await withAi(env) as never, img);
+        turns[turns.length - 1] = { role: 'user', text: userText.slice(0, 450) + ph.note };
+        photoImages = ph.images;
+      }
       const out = await runAgent(env, turns, ip, who, b?.voice === true);
       if (!out) return json({ ok: false, error: 'ai_error' }, 502);
       if (validSid(b?.sid) && env.DB) {
-        const log = logTurn(env, b!.sid as string, 'website', turns[turns.length - 1].text, out.reply, out.events, out.contact ?? who ?? undefined);
+        const log = logTurn(env, b!.sid as string, 'website', photoImages.length || b?.image ? userText + ' [khách gửi kèm 1 ảnh]' : userText, out.reply, out.events, out.contact ?? who ?? undefined);
         if (ctx) ctx.waitUntil(log); else await log;
       }
+      if (photoImages.length) out.images = [...photoImages, ...out.images].slice(0, 6);
       return json({ ok: true, reply: out.reply, images: out.images });
     }
 
@@ -279,6 +293,8 @@ export default {
   async scheduled(_e: unknown, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
     const { runDuePosts } = await import('./hub/posts.ts');
     const p = runDuePosts(env as never).catch(() => 0);
-    if (ctx) ctx.waitUntil(p); else await p;
+    // Đọc dần ảnh mẫu trong danh mục (8 ảnh mỗi lượt) cho tới khi xong
+    const v = import('./goma/vision.ts').then((m) => m.docAnhMau(env as never, 8)).catch(() => null);
+    if (ctx) { ctx.waitUntil(p); ctx.waitUntil(v); } else { await p; await v; }
   },
 };

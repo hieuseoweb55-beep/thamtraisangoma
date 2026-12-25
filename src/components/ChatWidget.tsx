@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Mic, Minus, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { ImagePlus, Mic, Minus, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { L, Q, recommend } from '../lib/advise';
 import Mascot from './Mascot';
 import { site } from '../config/site';
@@ -11,7 +11,7 @@ const KEYS = ['space', 'area', 'shape', 'look', 'want'] as const;
 type Answers = Record<string, string>;
 type Msg =
   | { k: 'bot'; text: string; chips?: { v: string; label: string }[]; qk?: string; imgs?: string[] }
-  | { k: 'me'; text: string }
+  | { k: 'me'; text: string; img?: string }
   | { k: 'result'; a: Answers }
   | { k: 'lead' };
 
@@ -57,6 +57,28 @@ const forSpeech = (t: string) => {
   x = x.replace(/\/\s?(m2|m²)/gi, ' trên mét vuông').replace(/(nghìn|trăm|mươi|lăm|mốt|một|hai|ba|bốn|sáu|bảy|tám|chín|mười)\s+m(?![a-zà-ỹ0-9²])/gi, '$1 mét');
   return x.replace(/\bVAT\b/g, 'vê át').replace(/\s+/g, ' ').trim().slice(0, 350);
 };
+
+// Thu nhỏ ảnh khách chọn hoặc dán trước khi gửi: tối đa 1024 px cạnh dài, JPEG, dưới khoảng 900 KB.
+const shrinkImage = (file: File): Promise<string> => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => {
+    try {
+      for (const [side, q] of [[1024, 0.82], [800, 0.7], [640, 0.6]] as const) {
+        const k = Math.min(1, side / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+        c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
+        const d = c.toDataURL('image/jpeg', q);
+        if (d.length < 900_000) { URL.revokeObjectURL(url); return resolve(d); }
+      }
+      URL.revokeObjectURL(url); reject(new Error('big'));
+    } catch (e) { URL.revokeObjectURL(url); reject(e as Error); }
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad')); };
+  im.src = url;
+});
+const PHOTO_TEXT = 'Mình gửi ảnh, tìm giúp mình loại thảm giống ảnh này.';
 
 const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
@@ -107,6 +129,15 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
   const recRef = useRef<SpeechRec | null>(null);
   const [listening, setListening] = useState(false);
   const [speakOn, setSpeakOn] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoErr, setPhotoErr] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const takePhoto = async (f: File | null | undefined) => {
+    if (!f || !f.type.startsWith('image/')) return;
+    setPhotoErr('');
+    if (f.size > 25_000_000) return setPhotoErr('Ảnh quá lớn, bạn chọn ảnh khác nhé.');
+    try { setPhoto(await shrinkImage(f)); } catch { setPhotoErr('Chưa đọc được ảnh này, bạn thử ảnh khác nhé.'); }
+  };
   const [micOk] = useState(() => typeof window !== 'undefined' && !!speechCtor());
   const [talkOk] = useState(() => canTalk());
 
@@ -157,21 +188,22 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
   };
 
   const send = async (raw: string, spoken = false) => {
-    const t = raw.trim().slice(0, 500);
+    const sendPhoto = photo;
+    const t = (raw.trim() || (sendPhoto ? PHOTO_TEXT : '')).slice(0, 500);
     if (!t || busy) return;
-    setText('');
-    const base: Msg[] = [...msgs.map((m) => (m.k === 'bot' && m.chips ? { ...m, chips: undefined } : m)), { k: 'me', text: t }];
+    setText(''); setPhoto(null); setPhotoErr('');
+    const base: Msg[] = [...msgs.map((m) => (m.k === 'bot' && m.chips ? { ...m, chips: undefined } : m)), sendPhoto ? { k: 'me', text: t, img: sendPhoto } : { k: 'me', text: t }];
     setMsgs(base);
     setNotes((n) => [...n, t]);
     if (aiOn) {
       setBusy(true);
       try {
         const turns = base.flatMap((m) => (m.k === 'me' ? [{ role: 'user', text: m.text }] : m.k === 'bot' && !m.chips ? [{ role: 'assistant', text: m.text }] : [])).slice(-12);
-        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns, sid: sidOf(), contact: who, voice: spoken || speakOn }) });
+        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns, sid: sidOf(), contact: who, voice: spoken || speakOn, ...(sendPhoto ? { image: sendPhoto } : {}) }) });
         const d = await res.json().catch(() => null);
         if (res.ok && d?.ok) {
           setBusy(false);
-          const imgs: string[] = site.showProductImages && Array.isArray(d.images) ? d.images.filter((u: unknown) => typeof u === 'string' && u.startsWith('https://gomacarpet.com/')).slice(0, 3) : [];
+          const imgs: string[] = site.showProductImages && Array.isArray(d.images) ? d.images.filter((u: unknown) => typeof u === 'string' && u.startsWith('https://gomacarpet.com/')).slice(0, 6) : [];
           setMsgs([...base, { k: 'bot', text: String(d.reply), imgs }]);
           if (speakOn || spoken) speak(String(d.reply));
           return;
@@ -240,7 +272,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
           ) : (<>
           <div ref={boxRef} className="flex-1 space-y-3 overflow-y-auto bg-stone-50 p-3 text-sm">
             {msgs.map((m, i) => {
-              if (m.k === 'me') return <div key={i} className="flex justify-end"><p className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.text}</p></div>;
+              if (m.k === 'me') return <div key={i} className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.img && <img src={m.img} alt="Ảnh bạn đã gửi" className="mb-1.5 max-h-40 rounded-lg" />}<p>{m.text}</p></div></div>;
               if (m.k === 'bot') return (
                 <div key={i}>
                   {(() => {                    const q = m.text.match(/https?:\/\/[^\s]+\/api\/bao-gia\?ma=DH\d{6}-\d{4}&k=[0-9a-f]{16}/);
@@ -248,7 +280,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
                     return <div className="max-w-[85%]"><p className="whitespace-pre-line rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3 py-2">{body}</p>
                       {q && <div className="mt-2 flex gap-2"><a href={q[0]} target="_blank" rel="noopener noreferrer" className="rounded-full bg-brand px-3 py-1.5 font-semibold text-white">Xem báo giá</a><a href={q[0] + '&dl=1'} download className="rounded-full border border-brand bg-white px-3 py-1.5 font-semibold text-brand">Tải về</a></div>}</div>;
                   })()}
-                  {m.imgs && m.imgs.length > 0 && <div className="mt-2 flex gap-2">{m.imgs.map((u) => <img key={u} src={u} alt="Mẫu thảm" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 rounded-lg border border-stone-200 object-cover" />)}</div>}
+                  {m.imgs && m.imgs.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{m.imgs.map((u) => <img key={u} src={u} alt="Mẫu thảm" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 rounded-lg border border-stone-200 object-cover" />)}</div>}
                   {m.chips && i === lastIdx && (
                     <div className="mt-2 flex flex-wrap gap-2">{m.chips.map((c) => <button key={c.v} onClick={() => choose(m.qk!, c.v)} className="rounded-full border border-brand bg-white px-3 py-1.5 font-medium text-brand hover:bg-teal-50">{c.label}</button>)}</div>
                   )}
@@ -293,13 +325,21 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
             {busy && <p className="text-stone-500">Đang trả lời...</p>}
           </div>
 
+          {(photo || photoErr) && (
+            <div className="flex items-center gap-2 border-t border-stone-200 bg-white px-2 pt-2 text-xs">
+              {photo && <><img src={photo} alt="Ảnh chuẩn bị gửi" className="h-14 w-14 rounded-lg border border-stone-200 object-cover" /><span className="text-stone-600">Ảnh sẽ được gửi kèm. Bấm gửi để tìm loại thảm giống ảnh.</span><button type="button" onClick={() => setPhoto(null)} className="ml-auto rounded-full border border-stone-300 px-2 py-1 font-semibold">Bỏ ảnh</button></>}
+              {photoErr && <span className="text-red-700">{photoErr}</span>}
+            </div>
+          )}
           <form onSubmit={sendText} className="flex items-center gap-2 border-t border-stone-200 bg-white p-2">
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void takePhoto(e.target.files?.[0]); e.target.value = ''; }} />
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Gửi ảnh" title="Gửi ảnh thảm để tìm loại giống (có thể dán ảnh bằng Ctrl+V)" className="rounded-lg border border-stone-300 p-2.5 text-stone-700 disabled:opacity-50"><ImagePlus className="h-4 w-4" /></button>
             {micOk && <button type="button" onClick={listen} disabled={busy} aria-label={listening ? 'Dừng nghe' : 'Nói để hỏi'} title={listening ? 'Đang nghe, bấm để dừng' : 'Bấm rồi nói tiếng Việt'} className={`rounded-lg border p-2.5 disabled:opacity-50 ${listening ? 'animate-pulse border-red-500 bg-red-50 text-red-600' : 'border-stone-300 text-stone-700'}`}><Mic className="h-4 w-4" /></button>}
             {talkOk && <button type="button" onClick={toggleSpeak} aria-label={speakOn ? 'Tắt đọc câu trả lời' : 'Bật đọc câu trả lời'} title={speakOn ? 'Đang đọc câu trả lời, bấm để tắt' : 'Bật đọc câu trả lời'} className={`rounded-lg border p-2.5 ${speakOn ? 'border-brand bg-teal-50 text-brand' : 'border-stone-300 text-stone-700'}`}>{speakOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>}
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder={listening ? 'Đang nghe, bạn cứ nói...' : 'Hỏi mã thảm, giá, ship, tồn kho...'} className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
-            <button aria-label="Gửi" disabled={busy || !text.trim()} className="rounded-lg bg-brand p-2.5 text-white disabled:opacity-50"><Send className="h-4 w-4" /></button>
+            <input value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { const f = Array.from(e.clipboardData?.files ?? []).find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); void takePhoto(f); } }} maxLength={500} placeholder={listening ? 'Đang nghe, bạn cứ nói...' : 'Hỏi mã thảm, giá, ship, tồn kho...'} className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+            <button aria-label="Gửi" disabled={busy || (!text.trim() && !photo)} className="rounded-lg bg-brand p-2.5 text-white disabled:opacity-50"><Send className="h-4 w-4" /></button>
           </form>
-          <p className="bg-white px-3 pb-2 text-[11px] text-stone-400">Cuộc trò chuyện được lưu để tư vấn viên hỗ trợ bạn tốt hơn.</p>
+          <p className="bg-white px-3 pb-2 text-[11px] text-stone-400">Cuộc trò chuyện được lưu để tư vấn viên hỗ trợ bạn tốt hơn. Ảnh bạn gửi chỉ dùng để tìm mẫu giống, hệ thống không lưu ảnh.</p>
           </>)}
         </section>
   );

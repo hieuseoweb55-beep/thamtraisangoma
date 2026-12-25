@@ -41,10 +41,13 @@ export default function Admin() {
   const [models, setModels] = useState<{ id: string; name: string }[]>([]);
   const [pick, setPick] = useState('');
   const [aiMsg, setAiMsg] = useState('');
+  const [vis, setVis] = useState<{ tong: number; da_doc: number; loi: number; con_lai: number; loi_gan_nhat: string } | null>(null);
+  const [visMsg, setVisMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const post = useCallback((path: string, body: unknown) => api(path, { method: 'POST', body: JSON.stringify(body) }), [api]);
   const loadAi = useCallback(async () => { try { const j = await api('/api/admin/ai'); setAiInfo(j); setPick((p) => p || j.model); setPersona((p) => p || j.persona); setNote((n) => n || j.note); } catch (e) { setAiMsg((e as Error).message); } }, [api]);
-  useEffect(() => { if (token && tab === 'cai-dat') void loadAi(); }, [token, tab, loadAi]);
+  const loadVis = useCallback(async () => { try { setVis(await api('/api/admin/vision')); } catch (e) { setVisMsg((e as Error).message); } }, [api]);
+  useEffect(() => { if (token && tab === 'cai-dat') { void loadAi(); void loadVis(); } }, [token, tab, loadAi, loadVis]);
   type PostRow = { id: number; text: string; media_url: string | null; media_type: string; status: string; publish_at: number | null; posted_at: number | null; fb_id: string | null; error: string | null };
   const [posts, setPosts] = useState<PostRow[]>([]);
   const [fbReady, setFbReady] = useState(true);
@@ -156,6 +159,19 @@ export default function Admin() {
           </div>
           {aiMsg && <p className="text-sm text-stone-700">{aiMsg}</p>}
           <p className="text-xs text-stone-500">Khóa được mã hóa trước khi lưu và không bao giờ hiện lại. Có khóa ở đây thì hệ thống gọi thẳng Gemini, bỏ qua proxy GAS. Đổi ADMIN_TOKEN thì phải nhập lại khóa.</p>
+        </div>
+      )}
+
+      {tab === 'cai-dat' && (
+        <div className="mt-4 space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+          <p className="font-semibold">Dữ liệu ảnh mẫu (để AI so ảnh khách gửi)</p>
+          <p className="text-sm text-stone-600">AI xem từng ảnh mẫu trong danh mục một lần để ghi loại, kiểu (trơn hay hoa văn) và màu. Máy chủ tự đọc 8 ảnh mỗi 15 phút, bấm nút dưới đây để đọc ngay.</p>
+          <p className="text-sm">{vis ? <>Đã đọc <b>{vis.da_doc}/{vis.tong}</b> mã · còn lại {vis.con_lai} · lỗi {vis.loi}{vis.loi_gan_nhat ? <> · lỗi gần nhất: <span className="text-red-700">{vis.loi_gan_nhat}</span></> : null}</> : '...'}</p>
+          <div className="flex flex-wrap gap-2">
+            <button disabled={busy} onClick={() => { setBusy(true); setVisMsg('Đang đọc ảnh, chờ khoảng nửa phút...'); post('/api/admin/vision-run', {}).then((j) => setVisMsg(`Vừa đọc ${j.da_doc} ảnh, lỗi ${j.loi}.`)).catch((e) => setVisMsg((e as Error).message)).finally(() => { setBusy(false); void loadVis(); }); }} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Đọc thêm 8 ảnh ngay</button>
+            <button disabled={busy} onClick={() => { setBusy(true); setVisMsg('Đang thử lại các mã lỗi...'); post('/api/admin/vision-run', { retry: true }).then((j) => setVisMsg(`Vừa đọc ${j.da_doc} ảnh, lỗi ${j.loi}.`)).catch((e) => setVisMsg((e as Error).message)).finally(() => { setBusy(false); void loadVis(); }); }} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold disabled:opacity-60">Thử lại mã lỗi</button>
+          </div>
+          {visMsg && <p className="text-sm text-stone-700">{visMsg}</p>}
         </div>
       )}
 

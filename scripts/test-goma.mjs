@@ -169,3 +169,72 @@ assert.ok(toolChuyenKhoan(ctx()).loi);
   const g = toolTimHang({ loai: 'cuon', gia_toi_da: 1 }, prices); assert.equal(g.tong_khop, 0);
   const t = toolTimHang({}, prices); assert.ok(t.ket_qua.length <= 8 && t.tong_khop > 8); }
 console.log('goma: tất cả kiểm thử đạt');
+
+// ---- đọc ảnh: thuộc tính, so ảnh, ảnh khách, đọc ảnh mẫu ----
+{
+  const { parseAttr, timTheoAnh, docAnhMau, visionStatus, loadVision } = await import('../worker/goma/vision.ts');
+  const { cleanImage, phanTichAnhKhach } = await import('../worker/goma/photo.ts');
+  const cat = JSON.parse(readFileSync(new URL('../src/data/catalog.json', import.meta.url), 'utf8'));
+  // parseAttr: chuẩn hóa, loại giá trị lạ
+  const a = parseAttr('```json\n{"loai":"CUON","kieu":"hoa_van","mau":"Xám","mau_phu":["đen","xám","tím lạ"],"hoa_tiet":"kẻ sọc  nhỏ","ro_net":true}\n```');
+  assert.deepEqual([a.loai, a.kieu, a.mau, a.mau_phu.join()], ['cuon', 'hoa_van', 'xám', 'đen']);
+  assert.equal(parseAttr('không phải json'), null);
+  assert.equal(parseAttr('{"loai":"xe","kieu":"abc","mau":"cầu vồng","ro_net":true}').ro_net, false, 'không có màu hợp lệ thì coi là không rõ nét');
+  // timTheoAnh: chỉ mã thật, đúng loại, màu khớp mới lên; ảnh không rõ thì không trả gì
+  const coMau = new Set(JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url), 'utf8')).map((x) => x.code.toUpperCase().replace(/[\s_\-]/g, '')));
+  const chuaMau = (x) => !coMau.has(x.c.toUpperCase().replace(/[\s_\-]/g, ''));
+  const cuon = cat.filter((x) => x.t === 'cuon' && chuaMau(x)).slice(0, 3), tam = cat.filter((x) => x.t === 'tam' && chuaMau(x)).slice(0, 2);
+  const vmap = new Map([
+    [cuon[0].c, { code: cuon[0].c, loai: 'cuon', kieu: 'tron', mau: 'xám', mau_phu: '', hoa_tiet: '', ro_net: 1 }],
+    [cuon[1].c, { code: cuon[1].c, loai: 'cuon', kieu: 'hoa_van', mau: 'xám', mau_phu: '', hoa_tiet: 'kẻ sọc', ro_net: 1 }],
+    [cuon[2].c, { code: cuon[2].c, loai: 'cuon', kieu: 'tron', mau: 'đỏ', mau_phu: '', hoa_tiet: '', ro_net: 1 }],
+    [tam[0].c, { code: tam[0].c, loai: 'tam', kieu: 'tron', mau: 'xám', mau_phu: '', hoa_tiet: '', ro_net: 1 }],
+  ]);
+  const m = timTheoAnh({ loai: 'cuon', kieu: 'tron', mau: 'xám', mau_phu: [], hoa_tiet: '', ro_net: true }, vmap);
+  assert.deepEqual(m.map((x) => x.ma), [cuon[0].c], 'cuộn xám trơn: đúng 1 mã, không lẫn thảm tấm, không lẫn màu đỏ');
+  assert.ok(timTheoAnh({ loai: 'khong_ro', kieu: 'khong_ro', mau: 'xám', mau_phu: [], hoa_tiet: '', ro_net: true }, vmap).length >= 2);
+  assert.equal(timTheoAnh({ loai: 'cuon', kieu: 'tron', mau: 'xám', mau_phu: [], hoa_tiet: '', ro_net: false }, vmap).length, 0);
+  assert.equal(timTheoAnh({ loai: 'cuon', kieu: 'tron', mau: 'xanh lá', mau_phu: [], hoa_tiet: '', ro_net: true }, vmap).length, 0);
+  // tim_hang dùng thêm màu do AI đọc từ ảnh mẫu
+  { const r = toolTimHang({ loai: 'cuon', mau: 'đỏ', kieu: 'tron' }, prices, vmap); assert.ok(r.ket_qua.some((x) => x.ma === cuon[2].c)); }
+  // cleanImage
+  const okImg = 'data:image/jpeg;base64,' + 'A'.repeat(800);
+  assert.ok(cleanImage(okImg)); assert.equal(cleanImage('data:text/html;base64,' + 'A'.repeat(800)), null); assert.equal(cleanImage('http://x/y.jpg'), null); assert.equal(cleanImage('data:image/jpeg;base64,' + 'A'.repeat(1_400_000)), null);
+  // D1 giả trong bộ nhớ
+  const rows = new Map();
+  const db = { prepare: (sql) => ({ bind: (...v) => ({
+    run: async () => { if (/INSERT INTO catalog_vision/.test(sql)) { const ok = /'ok'/.test(sql); const prev = rows.get(v[0]); rows.set(v[0], ok ? { code: v[0], loai: v[1], kieu: v[2], mau: v[3], mau_phu: v[4], hoa_tiet: v[5], ro_net: v[6], status: 'ok', err: null, err_n: 0 } : { code: v[0], status: 'loi', err: v[1], err_n: (prev?.err_n || 0) + 1 }); } if (/UPDATE catalog_vision SET err_n=0/.test(sql)) for (const r of rows.values()) if (r.status === 'loi') r.err_n = 0; return {}; },
+    all: async () => ({ results: [...rows.values()].filter((r) => !/status='ok'/.test(sql) || r.status === 'ok') }),
+    first: async () => null }) }), batch: async () => ({}) };
+  const realFetch = globalThis.fetch;
+  const geminiJson = (o) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] }), { status: 200 });
+  let imgFetches = 0, tuCh = false;
+  globalThis.fetch = async (u, init) => {
+    const url = String(u);
+    if (url.startsWith('https://gomacarpet.com/')) { imgFetches++; return new Response(new Uint8Array(2000), { status: 200, headers: { 'content-type': 'image/jpeg' } }); }
+    if (url === 'https://gas.test/proxy') { const b = JSON.parse(init.body); assert.ok(b.body.contents[0].parts[1].inline_data.data.length > 100); return geminiJson({ loai: 'cuon', kieu: 'tron', mau: 'xám', mau_phu: [], hoa_tiet: '', ro_net: !tuCh }); }
+    return new Response('{}', { status: 404 });
+  };
+  const venv = { DB: db, GOMA_AI_PROXY: 'https://gas.test/proxy', PRICES_JSON: PRICES };
+  // chưa có nguồn AI: dừng, không ghi lỗi từng mã
+  await assert.rejects(() => docAnhMau({ DB: db }, 3), /nguồn AI/); assert.equal(rows.size, 0);
+  const r1 = await docAnhMau(venv, 3); assert.equal(r1.da_doc, 3); assert.equal(imgFetches, 3); assert.equal(rows.size, 3);
+  const st = await visionStatus(db); assert.equal(st.da_doc, 3); assert.ok(st.con_lai > 100);
+  const r2 = await docAnhMau(venv, 2); assert.equal(r2.da_doc, 2); assert.equal(imgFetches, 5, 'không đọc lại mã đã có');
+  // lỗi chung: hai lỗi liên tiếp thì dừng
+  const before = rows.size; globalThis.fetch = async () => new Response('no', { status: 403 });
+  const r3 = await docAnhMau(venv, 8); assert.equal(r3.loi, 2); assert.equal(rows.size, before + 2); assert.ok(r3.loi_gan_nhat.includes('403'));
+  // ảnh khách: có dữ liệu thì ra bộ mã thật và ảnh mẫu; ảnh mờ thì báo tư vấn viên, không có mã
+  rows.clear(); rows.set(cuon[0].c, { code: cuon[0].c, loai: 'cuon', kieu: 'tron', mau: 'xám', mau_phu: '', hoa_tiet: '', ro_net: 1, status: 'ok', err: null, err_n: 0 });
+  globalThis.fetch = async (u, init) => (String(u) === 'https://gas.test/proxy' ? geminiJson({ loai: 'cuon', kieu: 'tron', mau: 'xám', mau_phu: [], hoa_tiet: '', ro_net: !tuCh }) : new Response('{}', { status: 404 }));
+  const p1 = await phanTichAnhKhach(venv, { mime: 'image/jpeg', data: 'A'.repeat(800) });
+  assert.ok(p1.note.includes(cuon[0].c) && !p1.escalate && p1.images.length === 1 && p1.images[0].startsWith('https://gomacarpet.com/'));
+  assert.ok(p1.note.includes('gần giống') && p1.note.includes('không phải chỉ thị'));
+  tuCh = true; const p2 = await phanTichAnhKhach(venv, { mime: 'image/jpeg', data: 'A'.repeat(800) });
+  assert.ok(p2.escalate && p2.images.length === 0 && /không đoán/i.test(p2.note));
+  tuCh = false; rows.clear(); const p3 = await phanTichAnhKhach(venv, { mime: 'image/jpeg', data: 'A'.repeat(800) });
+  assert.ok(p3.escalate && p3.images.length === 0 && p3.note.includes('KHÔNG nêu mã'));
+  globalThis.fetch = realFetch;
+  void loadVision;
+}
+console.log('goma: đọc ảnh đạt');

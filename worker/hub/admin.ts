@@ -22,6 +22,15 @@ export async function handleAdmin(req: Request, env: AdminEnv, path: string, fai
   const url = new URL(req.url);
 
 
+  if (path === '/api/admin/vision' && req.method === 'GET') {
+    const { visionStatus } = await import('../goma/vision.ts');
+    return J({ ok: true, ...(await visionStatus(db)) });
+  }
+  if (path === '/api/admin/vision-run' && req.method === 'POST') {
+    const b = (await req.json().catch(() => null)) as { retry?: unknown } | null;
+    const { docAnhMau } = await import('../goma/vision.ts');
+    try { return J({ ok: true, ...(await docAnhMau(env as never, 8, b?.retry === true)) }); } catch (e) { return J({ ok: false, error: String((e as Error)?.message || e).slice(0, 200) }, 400); }
+  }
   if (path === '/api/admin/ai' && req.method === 'GET') {
     const c = await readAi(env);
     const source = c.key ? 'admin' : env.GEMINI_API_KEY ? 'env' : env.GOMA_AI_PROXY ? 'proxy' : 'none';

@@ -66,7 +66,7 @@ export function thongSoMa(ma: string, productId: string | null): Record<string, 
 }
 
 /** Tìm mã theo loại, màu, dòng hàng. Màu chỉ có cho một số mã (products.json); mã khác trả mau=null. Không có giá ở đây. */
-export function timHangTheoTieuChi(a: { loai?: string; mau?: string; dong?: string }): { ma: string; dong: string; loai: string; mau: string | null }[] {
+export function timHangTheoTieuChi(a: { loai?: string; mau?: string; dong?: string }, vmau?: Map<string, string>): { ma: string; dong: string; loai: string; mau: string | null }[] {
   const col = new Map((colors as { code: string; color?: string; family?: string }[]).map((x) => [norm(x.code), `${x.color ?? ''} ${x.family ?? ''}`.trim()]));
   const loai = noDau(String(a.loai ?? '')), mau = noDau(String(a.mau ?? '')).trim(), dong = noDau(String(a.dong ?? '')).trim();
   const kind = loai.includes('cuon') ? 'cuon' : loai.includes('tam') ? 'tam' : loai.includes('trang') || loai.includes('my thuat') ? 'trangtri' : '';
@@ -75,7 +75,7 @@ export function timHangTheoTieuChi(a: { loai?: string; mau?: string; dong?: stri
     if (PAUSED.has(x.s)) continue;
     if (kind && x.t !== kind) continue;
     if (dong && !noDau(x.l).includes(dong)) continue;
-    const m = col.get(norm(x.c)) ?? null;
+    const m = col.get(norm(x.c)) ?? vmau?.get(norm(x.c)) ?? null;
     if (mau && !(m && noDau(m).includes(mau))) continue;
     out.push({ ma: x.c, dong: x.l, loai: x.t === 'tam' ? 'thảm tấm' : x.t === 'cuon' ? 'thảm cuộn' : x.t === 'trangtri' ? 'thảm trang trí' : 'khác', mau: m, s: x.s });
   }
