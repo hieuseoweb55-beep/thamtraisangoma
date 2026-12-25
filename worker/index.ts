@@ -6,7 +6,7 @@
 import { buildStock } from '../src/lib/stock.ts';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { runAgent, cleanTurns, providerOf, type AgentEnv } from './goma/agent.ts';
-import { logTurn, validSid, type HubEnv } from './hub/db.ts';
+import { cleanContact, logTurn, validSid, type HubEnv } from './hub/db.ts';
 import { handleAdmin } from './hub/admin.ts';
 import { withAi } from './hub/aisettings.ts';
 import { handleTelegram, type TgEnv } from './hub/telegram.ts';
@@ -191,13 +191,14 @@ export default {
     if (path === '/api/agent') {
       if (!providerOf(await withAi(env))) return json({ ok: false, error: 'ai_off' }, 503);
       if (limited(ip + ':agent', 30)) return json({ ok: false, error: 'Bạn đã hỏi nhiều lần, hãy để lại liên hệ để được tư vấn.' }, 429);
-      const b = (await readJson(req, 16000)) as { messages?: unknown; sid?: unknown } | null;
+      const b = (await readJson(req, 16000)) as { messages?: unknown; sid?: unknown; contact?: unknown } | null;
       const turns = cleanTurns(b?.messages);
       if (!turns.length || turns[turns.length - 1].role !== 'user') return json({ ok: false, error: 'Thiếu nội dung.' }, 400);
-      const out = await runAgent(env, turns, ip);
+      const who = cleanContact(b?.contact);
+      const out = await runAgent(env, turns, ip, who);
       if (!out) return json({ ok: false, error: 'ai_error' }, 502);
       if (validSid(b?.sid) && env.DB) {
-        const log = logTurn(env, b!.sid as string, 'website', turns[turns.length - 1].text, out.reply, out.events, out.contact);
+        const log = logTurn(env, b!.sid as string, 'website', turns[turns.length - 1].text, out.reply, out.events, out.contact ?? who ?? undefined);
         if (ctx) ctx.waitUntil(log); else await log;
       }
       return json({ ok: true, reply: out.reply, images: out.images });

@@ -88,4 +88,21 @@ r = await call('/api/admin/ai-save', { clearKey: true, note: '' }); assert.equal
 assert.ok(!store.has('gemini_key') && !store.has('persona_note'));
 r = await call('/api/admin/ai', null, 'tok-ai', env, 'GET'); j = await r.json(); assert.equal(j.source, 'proxy');
 assert.ok(personaBlock('khong-co').includes('Tự nhiên') === false && personaBlock('khong-co').includes('tự nhiên'));
+
+// Khách nhập tên + SĐT ở cổng đầu chat: AI biết tên, không hỏi lại, hội thoại ghi SĐT
+{
+  const prev2 = globalThis.fetch; let sys = ''; const sql = [];
+  globalThis.fetch = async (url, init) => { if (String(url).includes('gas.test/proxy')) { sys = JSON.parse(init.body).body.system_instruction.parts[0].text; return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Dạ chào chị Lan' }] } }] })); } return prev2(url, init); };
+  const DB2 = { prepare: (q) => ({ bind: (...a) => ({ sql: q, args: a, run: async () => ({}), first: async () => ({}), all: async () => ({ results: [] }) }) }), batch: async (st) => { st.forEach((x) => sql.push([x.sql, x.args])); return []; } };
+  const e5 = { DB: DB2, ADMIN_TOKEN: 'tok-ai', GOMA_AI_PROXY: 'https://gas.test/proxy' };
+  const ag = (contact) => worker.fetch(new Request('https://x.test/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '8.8.8.' + Math.floor(Math.random() * 250) }, body: JSON.stringify({ sid: 'abcdefgh1234', messages: [{ role: 'user', text: 'xin chào' }], contact }) }), e5, { waitUntil: (p) => p });
+  let rr = await ag({ name: 'Lan <script>', phone: '0912 345 678' }); assert.equal(rr.status, 200);
+  assert.ok(sys.includes('tên "Lan script"') && sys.includes('0912345678') && sys.includes('KHÔNG xin lại'), 'AI biết tên, SĐT và không hỏi lại');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(sql.some(([q, a]) => /UPDATE conversations SET phone/.test(q) && a[0] === '0912345678'), 'ghi SĐT vào hội thoại');
+  assert.ok(sql.some(([q, a]) => /INSERT INTO tasks/.test(q) && a[0] === 'quyet' && /Khách mới vào chat: Lan script 0912345678/.test(a[1])), 'tạo việc khách mới');
+  sys = ''; await ag({ name: 'X', phone: '123' });
+  assert.ok(!sys.includes('THÔNG TIN KHÁCH ĐÃ CUNG CẤP'), 'SĐT sai thì bỏ qua');
+  globalThis.fetch = prev2;
+}
 console.log('ai: tất cả kiểm thử đạt');

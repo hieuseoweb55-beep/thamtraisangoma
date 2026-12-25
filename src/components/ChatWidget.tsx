@@ -27,8 +27,18 @@ const sidOf = () => {
   } catch { return ''; }
 };
 
-const intro: Msg[] = [
-  { k: 'bot', text: 'Xin chào, mình là trợ lý AI của Easy Carpet. Mình hỏi vài câu ngắn để biết bạn cần loại thảm nào, mất khoảng 30 giây.' },
+type Who = { name: string; phone: string };
+const CK = 'ec_contact';
+// Nhớ khách trong trình duyệt để không bắt nhập lại
+const loadWho = (): Who | null => {
+  try {
+    const o = JSON.parse(localStorage.getItem(CK) || 'null') as Who | null;
+    return o && typeof o.phone === 'string' && phoneOk(o.phone) ? { name: String(o.name || '').slice(0, 40), phone: o.phone } : null;
+  } catch { return null; }
+};
+const saveWho = (w: Who | null) => { try { if (w) localStorage.setItem(CK, JSON.stringify(w)); else localStorage.removeItem(CK); } catch { /* bỏ qua */ } };
+const introFor = (w: Who | null): Msg[] => [
+  { k: 'bot', text: `${w?.name ? `Chào ${w.name}, mình` : 'Xin chào, mình'} là trợ lý AI của Easy Carpet. Mình hỏi vài câu ngắn để biết bạn cần loại thảm nào, mất khoảng 30 giây.` },
 ];
 const askMsg = (k: string): Msg => ({ k: 'bot', text: qOf(k).title, chips: qOf(k).opts.map((o) => ({ v: o.v, label: o.label })), qk: k });
 
@@ -37,7 +47,10 @@ export default function ChatWidget() {
   const [open, setOpen] = useState(false);
   // Chỉ tắt lời thoại khi khách bấm ×, và chỉ đến khi tải lại trang.
   const [quiet, setQuiet] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>([...intro, askMsg(KEYS[0])]);
+  const [who, setWho] = useState<Who | null>(() => loadWho());
+  const [gate, setGate] = useState({ name: '', phone: '' });
+  const [gateErr, setGateErr] = useState('');
+  const [msgs, setMsgs] = useState<Msg[]>(() => [...introFor(loadWho()), askMsg(KEYS[0])]);
   const [answers, setAnswers] = useState<Answers>({});
   const [notes, setNotes] = useState<string[]>([]);
   const [text, setText] = useState('');
@@ -79,7 +92,7 @@ export default function ChatWidget() {
       setBusy(true);
       try {
         const turns = base.flatMap((m) => (m.k === 'me' ? [{ role: 'user', text: m.text }] : m.k === 'bot' && !m.chips ? [{ role: 'assistant', text: m.text }] : [])).slice(-12);
-        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns, sid: sidOf() }) });
+        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns, sid: sidOf(), contact: who }) });
         const d = await res.json().catch(() => null);
         if (res.ok && d?.ok) {
           setBusy(false);
@@ -99,17 +112,29 @@ export default function ChatWidget() {
 
   const sendLead = async (e: FormEvent) => {
     e.preventDefault();
-    if (!phoneOk(lead.phone)) return setLeadErr('Số điện thoại chưa đúng.');
+    const f = who ?? lead;
+    if (!phoneOk(f.phone)) return setLeadErr('Số điện thoại chưa đúng.');
     setLeadErr(''); setBusy(true);
     try {
-      const res = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...lead, summary: summary() }) });
+      const res = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.name, phone: f.phone, website: lead.website, summary: summary() }) });
       const d = await res.json().catch(() => null);
       if (res.ok && d?.ok) setLeadDone(true); else setLeadErr(d?.error || 'Chưa gửi được, vui lòng thử lại.');
     } catch { setLeadErr('Mất kết nối, vui lòng thử lại.'); }
     setBusy(false);
   };
 
-  const restart = () => { try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } setMsgs([...intro, askMsg(KEYS[0])]); setAnswers({}); setNotes([]); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
+  const restart = () => { try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } setMsgs([...introFor(who), askMsg(KEYS[0])]); setAnswers({}); setNotes([]); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
+
+  const submitGate = (e: FormEvent) => {
+    e.preventDefault();
+    const name = gate.name.replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!name) return setGateErr('Bạn cho mình xin tên nhé.');
+    if (!phoneOk(gate.phone)) return setGateErr('Số điện thoại chưa đúng, bạn kiểm tra lại giúp mình.');
+    const w = { name, phone: gate.phone.replace(/[\s.\-]/g, '') };
+    saveWho(w); setWho(w); setGateErr('');
+    setMsgs([...introFor(w), askMsg(KEYS[0])]);
+  };
+  const changeWho = () => { saveWho(null); setWho(null); setGate({ name: '', phone: '' }); setAnswers({}); setNotes([]); setLeadDone(false); try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } };
 
   const lastIdx = msgs.length - 1;
   return (
@@ -117,13 +142,24 @@ export default function ChatWidget() {
       {open && (
         <section aria-label="Trợ lý tư vấn" className="flex h-[min(34rem,calc(100vh-6rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl">
           <header className="flex items-center justify-between bg-brand px-4 py-3 text-white">
-            <div><p className="font-semibold leading-tight">Trợ lý Easy Carpet</p><p className="text-xs text-white/80">Trợ lý AI, trả lời trong vài câu</p></div>
+            <div><p className="font-semibold leading-tight">Trợ lý Easy Carpet</p><p className="text-xs text-white/80">{who ? <>Đang tư vấn cho {who.name || who.phone} · <button type="button" onClick={changeWho} className="underline">đổi</button></> : 'Trợ lý AI, trả lời trong vài câu'}</p></div>
             <div className="flex gap-1">
               <button onClick={() => setOpen(false)} aria-label="Thu gọn" className="rounded-full p-1.5 hover:bg-white/15"><Minus className="h-4 w-4" /></button>
               <button onClick={() => { setOpen(false); restart(); }} aria-label="Đóng và làm lại" className="rounded-full p-1.5 hover:bg-white/15"><X className="h-4 w-4" /></button>
             </div>
           </header>
 
+          {!who ? (
+            <form onSubmit={submitGate} className="flex flex-1 flex-col justify-center gap-3 overflow-y-auto bg-stone-50 p-4 text-sm">
+              <p className="text-base font-semibold">Cho mình xin tên và số điện thoại nhé</p>
+              <p className="text-stone-600">Để tư vấn đúng người, và nếu bị ngắt giữa chừng thì tư vấn viên gọi lại được. Lần sau bạn không phải nhập lại.</p>
+              <input value={gate.name} onChange={(e) => setGate({ ...gate, name: e.target.value })} placeholder="Tên của bạn" maxLength={40} autoComplete="name" className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+              <input value={gate.phone} onChange={(e) => setGate({ ...gate, phone: e.target.value })} placeholder="Số điện thoại" inputMode="tel" maxLength={20} autoComplete="tel" className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+              {gateErr && <p className="text-xs text-red-700">{gateErr}</p>}
+              <button className="rounded-lg bg-brand px-4 py-2 font-semibold text-white">Bắt đầu tư vấn</button>
+              <p className="text-[11px] text-stone-500">Thông tin chỉ dùng để tư vấn và liên hệ về nhu cầu của bạn, lưu trong trình duyệt của bạn và trong hội thoại để tư vấn viên hỗ trợ.</p>
+            </form>
+          ) : (<>
           <div className="flex-1 space-y-3 overflow-y-auto bg-stone-50 p-3 text-sm">
             {msgs.map((m, i) => {
               if (m.k === 'me') return <div key={i} className="flex justify-end"><p className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.text}</p></div>;
@@ -157,9 +193,9 @@ export default function ChatWidget() {
                   ) : (
                     <form onSubmit={sendLead} className="space-y-2">
                       <p className="font-semibold">Muốn tư vấn viên gọi lại?</p>
-                      <p className="text-xs text-stone-500">Để lại số điện thoại, chỉ dùng để liên hệ về nhu cầu này. Không bắt buộc.</p>
-                      <input value={lead.name} onChange={(e) => setLead({ ...lead, name: e.target.value })} placeholder="Tên (không bắt buộc)" maxLength={80} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
-                      <input value={lead.phone} onChange={(e) => setLead({ ...lead, phone: e.target.value })} placeholder="Số điện thoại" inputMode="tel" maxLength={20} className="w-full rounded-lg border border-stone-300 px-3 py-2" />
+                      {who ? <p className="text-xs text-stone-500">Tư vấn viên sẽ gọi số {who.phone}{who.name ? ` (${who.name})` : ''}.</p> : <p className="text-xs text-stone-500">Để lại số điện thoại, chỉ dùng để liên hệ về nhu cầu này. Không bắt buộc.</p>}
+                      {!who && <input value={lead.name} onChange={(e) => setLead({ ...lead, name: e.target.value })} placeholder="Tên (không bắt buộc)" maxLength={80} className="w-full rounded-lg border border-stone-300 px-3 py-2" />}
+                      {!who && <input value={lead.phone} onChange={(e) => setLead({ ...lead, phone: e.target.value })} placeholder="Số điện thoại" inputMode="tel" maxLength={20} className="w-full rounded-lg border border-stone-300 px-3 py-2" />}
                       <input value={lead.website} onChange={(e) => setLead({ ...lead, website: e.target.value })} tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
                       {leadErr && <p className="text-xs text-red-700">{leadErr}</p>}
                       <div className="flex gap-2">
@@ -181,6 +217,7 @@ export default function ChatWidget() {
             <button aria-label="Gửi" disabled={busy || !text.trim()} className="rounded-lg bg-brand p-2.5 text-white disabled:opacity-50"><Send className="h-4 w-4" /></button>
           </form>
           <p className="bg-white px-3 pb-2 text-[11px] text-stone-400">Cuộc trò chuyện được lưu để tư vấn viên hỗ trợ bạn tốt hơn.</p>
+          </>)}
         </section>
       )}
 

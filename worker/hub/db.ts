@@ -20,6 +20,16 @@ export function ensureSchema(db: D1Like): Promise<void> {
   return ready;
 }
 
+export type Contact = { name: string; phone: string };
+/** Làm sạch thông tin khách nhập ở cổng đầu chat. Trả null nếu SĐT sai. */
+export function cleanContact(raw: unknown): Contact | null {
+  const o = raw as { name?: unknown; phone?: unknown } | null;
+  const phone = typeof o?.phone === 'string' ? o.phone.replace(/[\s.\-]/g, '') : '';
+  if (!/^(0|\+?84)\d{9,10}$/.test(phone)) return null;
+  const name = typeof o?.name === 'string' ? o.name.replace(/[^\p{L}\p{M}\s.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  return { name, phone };
+}
+
 export const validSid = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(s);
 
 /** Ghi một lượt hỏi đáp và các việc phát sinh. Không bao giờ ném lỗi ra ngoài. */
@@ -29,6 +39,11 @@ export async function logTurn(env: HubEnv, sid: string, channel: string, userTex
   try {
     await ensureSchema(db);
     const now = Date.now();
+    // Lần đầu một hội thoại có SĐT: tạo việc "khách mới" để chủ shop thấy ngay
+    if (contact?.phone && !events.some((e) => e.title.includes(contact.phone!))) {
+      const row = await db.prepare('SELECT phone FROM conversations WHERE id = ?').bind(sid).first<{ phone: string | null }>();
+      if (!row?.phone) events = [{ kind: 'quyet', title: `Khách mới vào chat: ${contact.name || 'chưa rõ tên'} ${contact.phone}`, detail: 'Khách nhập tên và SĐT trước khi chat.' }, ...events];
+    }
     await db.batch([
       db.prepare('INSERT INTO conversations (id, channel, started_at, last_at, msg_count) VALUES (?, ?, ?, ?, 0) ON CONFLICT(id) DO NOTHING').bind(sid, channel, now, now),
       db.prepare('INSERT INTO messages (conv_id, role, text, at) VALUES (?, ?, ?, ?)').bind(sid, 'user', userText.slice(0, 1500), now),
