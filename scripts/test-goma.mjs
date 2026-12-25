@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { uocGioGiao } from '../worker/goma/delivery.ts';
-import { toolTaoDon, baoGiaResponse, kyBaoGia, maDon } from '../worker/goma/order.ts';
+import { toolTaoDon, baoGiaResponse, phieuGiaoResponse, anhTheoMa, quyCach, kyBaoGia, maDon } from '../worker/goma/order.ts';
 import { tinhCoc, toolChuyenKhoan, toolUocGioGiao, toolGhiLienHe, timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy } from '../worker/goma/calc.ts';
 import { searchKb } from '../worker/goma/kb.ts';
@@ -66,7 +66,8 @@ assert.ok(!JSON.stringify(out).includes('99.000') && !JSON.stringify(out).includ
   const tg = [];
   globalThis.fetch = async (url, init) => { const u = String(url); if (u.includes('gas.test/ship')) return new Response('cb({"ok":true,"khoangCach":8,"phiGoc":100000,"phiSauGiam":90000})'); if (u.includes('api.telegram.org')) { tg.push(JSON.parse(init.body).text); return new Response('{"ok":true}'); } return new Response('{}'); };
   const mk = () => ({ ...ctx({ DB: db, ADMIN_TOKEN: 'tok-test', TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: '1', BANK_ACCOUNTS: 'ABC|111222333|NGUYEN VAN A', ALLOWED_ORIGIN: 'https://site.test' }), events: [] });
-  const base = { danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }], dia_chi_giao: '1 Nguyễn Huệ, Q1', ten: 'Lan', sdt: '0912 345 678' };
+  const base = { danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }], dia_chi_giao: '1 Nguyễn Huệ, Q1', ten: 'Lan', sdt: '0912 345 678', lich_giao: 'sáng mai 9h' };
+  assert.match((await toolTaoDon({ ...base, lich_giao: '' }, mk(), '1.1.1.1')).loi, /lịch giao/, 'bắt buộc hỏi lịch giao');
   assert.ok((await toolTaoDon({ ...base, sdt: '123' }, mk(), '1.1.1.1')).loi, 'sdt sai');
   assert.ok((await toolTaoDon({ ...base, dia_chi_giao: '' }, mk(), '1.1.1.1')).loi, 'thiếu địa chỉ');
   const big = await toolTaoDon({ ...base, danh_sach_hang: [{ ma_hang: 'C201', m2: 400 }] }, mk(), "1.1.1.1");
@@ -82,6 +83,11 @@ assert.ok(!JSON.stringify(out).includes('99.000') && !JSON.stringify(out).includ
   const dlp = await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, m.searchParams.get('ma'), m.searchParams.get('k'), true); assert.match(dlp.headers.get('Content-Disposition'), /attachment; filename="bao-gia-DH\d{6}-\d{4}\.html"/);
   assert.equal((await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, m.searchParams.get('ma'), '0000000000000000')).status, 404, 'sai chữ ký');
   assert.equal((await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, 'x', 'y')).status, 404);
+  assert.ok(html.includes('<img src="https://gomacarpet.com'), 'báo giá có ảnh sản phẩm'); assert.ok(html.includes('C201'), 'ghi mã khách chọn');
+  const pg = await phieuGiaoResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, m.searchParams.get('ma'), m.searchParams.get('k')); assert.equal(pg.status, 200);
+  const pgh = await pg.text(); assert.ok(pgh.includes('PHIẾU GIAO HÀNG') && pgh.includes('mét dài') && pgh.includes('thu khi nhận'), 'phiếu giao có quy cách và tiền thu');
+  assert.equal((await phieuGiaoResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, m.searchParams.get('ma'), 'ffffffffffffffff')).status, 404);
+  assert.equal(quyCach({ type: 'ROLL', width: 4 }, 13.5), '3.375 mét dài (khổ 4 m)'); assert.equal(quyCach({ type: 'TILE', boxSize: 7 }, 25), '3 thùng + 16 tấm lẻ'); assert.equal(anhTheoMa('zzz'), undefined);
   assert.equal(maDon(Date.UTC(2026, 11, 25, 5), 0), 'DH261225-1000');
 }
 // --- thông số + RAG ---

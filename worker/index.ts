@@ -183,6 +183,7 @@ export default {
       }
     }
     if (path === '/api/bao-gia' && req.method === 'GET') { const { baoGiaResponse } = await import('./goma/order.ts'); return baoGiaResponse(env as never, url.searchParams.get('ma') || '', url.searchParams.get('k') || '', url.searchParams.get('dl') === '1'); }
+    if (path === '/api/phieu-giao' && req.method === 'GET') { const { phieuGiaoResponse } = await import('./goma/order.ts'); return phieuGiaoResponse(env as never, url.searchParams.get('ma') || '', url.searchParams.get('k') || '', url.searchParams.get('dl') === '1'); }
     if (path === '/api/ton-kho') return req.method === 'GET' ? stockResponse(env, ctx) : json({ ok: false, error: 'Method not allowed' }, 405);
     if (path !== '/api/quote' && path !== '/api/chat' && path !== '/api/lead' && path !== '/api/agent') return json({ ok: false, error: 'Not found' }, 404);
     if (req.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
