@@ -29,7 +29,7 @@ export async function handleAdmin(req: Request, env: AdminEnv, path: string, fai
   if (path === '/api/admin/ai-models' && req.method === 'POST') {
     const b = (await req.json().catch(() => null)) as { key?: unknown } | null;
     const typed = typeof b?.key === 'string' ? b.key.trim() : '';
-    if (typed && !validKey(typed)) return J({ ok: false, error: 'Khóa không đúng dạng (khóa Gemini thường bắt đầu bằng AIza).' }, 400);
+    if (typed && !validKey(typed)) return J({ ok: false, error: 'Khóa không đúng dạng (khóa Gemini thường bắt đầu bằng AIza hoặc AQ.).' }, 400);
     const key = typed || (await readAi(env)).key || env.GEMINI_API_KEY || '';
     if (!key) return J({ ok: false, error: 'Chưa có khóa trực tiếp. Hãy nhập khóa Gemini rồi bấm tải lại.' }, 400);
     const models = await listModels(key);

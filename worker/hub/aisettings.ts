@@ -83,7 +83,7 @@ export async function withAi<T extends { DB?: D1Like; ADMIN_TOKEN?: string; GEMI
   return { ...env, PERSONA_BLOCK: personaBlock(c.persona, c.note), ...(c.key ? { GEMINI_API_KEY: c.key, GOMA_AI_PROXY: undefined } : {}), ...(c.model ? { GEMINI_MODEL: c.model } : {}) };
 }
 
-export const validKey = (k: unknown): k is string => typeof k === 'string' && /^[A-Za-z0-9_\-]{20,120}$/.test(k.trim());
+export const validKey = (k: unknown): k is string => typeof k === 'string' && /^[\x21-\x7e]{20,300}$/.test(k.trim());
 export const validModel = (m: unknown): m is string => typeof m === 'string' && /^[a-z0-9][a-z0-9._\-]{2,60}$/.test(m);
 
 export async function listModels(key: string): Promise<{ id: string; name: string }[] | null> {

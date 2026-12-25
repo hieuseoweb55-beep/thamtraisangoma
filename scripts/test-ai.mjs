@@ -45,6 +45,8 @@ assert.equal(j.source, 'proxy'); assert.equal(j.hasKey, false); assert.equal(j.p
 
 // Khóa sai dạng, model sai dạng, tính cách sai
 assert.equal((await call('/api/admin/ai-save', { key: 'ngắn' })).status, 400);
+assert.equal((await call('/api/admin/ai-save', { key: 'có khoảng trắng và tiếng việt rất dài dòng' })).status, 400);
+{ const k2 = 'AQ.FakeTestKey0123456789abcdefghijklmnop'; const rr = await call('/api/admin/ai-save', { key: k2 }); assert.equal(rr.status, 200, 'khóa dạng mới AQ. có dấu chấm phải được nhận'); store.delete('gemini_key'); }
 assert.equal((await call('/api/admin/ai-save', { model: 'Bad Model!' })).status, 400);
 assert.equal((await call('/api/admin/ai-save', { persona: 'khong-co' })).status, 400);
 assert.equal((await call('/api/admin/ai-save', {})).status, 400);
