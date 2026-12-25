@@ -4,6 +4,9 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   // D1 tự tạo khi deploy (wrangler tự cấp phát), lưu lịch sử chat và bảng việc cho trang /admin.
+  // Gemini API từ chối vùng chạy của Cloudflare tại châu Á ("User location is not supported"),
+  // nên ép phần /api chạy ở Mỹ. Trang tĩnh vẫn phục vụ từ điểm gần khách nhất.
+  "placement": { "region": "gcp:us-east4" },
   "d1_databases": [{ "binding": "DB", "database_name": "easy-carpet-hub" }],
   "assets": {
     "directory": "./dist",
