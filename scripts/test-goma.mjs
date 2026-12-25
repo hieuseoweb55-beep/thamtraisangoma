@@ -1,7 +1,8 @@
 // Kiểm thử phần trợ lý đại lý (port Ông Goma). Chạy: node --experimental-strip-types scripts/test-goma.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { toolGhiLienHe, timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
+import { uocGioGiao } from '../worker/goma/delivery.ts';
+import { toolUocGioGiao, toolGhiLienHe, timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy } from '../worker/goma/calc.ts';
 import { searchKb } from '../worker/goma/kb.ts';
 import { runAgent, cleanTurns, providerOf } from '../worker/goma/agent.ts';
@@ -97,5 +98,18 @@ assert.equal(cleanTurns(Array(40).fill({ role: 'user', text: 'x'.repeat(5000) })
   assert.equal((await toolGhiLienHe({ sdt: '0912345678', ten: 'Lan', ghi_chu: '120m2 C202', chot_don: true }, c, '1.1.1.1')).ok, true);
   assert.ok((await toolGhiLienHe({ sdt: '0912345678', ghi_chu: 'x', chot_don: true }, c, '1.1.1.1')).loi, 'chốt đơn chỉ một lần');
   assert.ok(c.events.some((e) => e.title.startsWith('KHÁCH CHỐT ĐƠN')), 'có việc chốt đơn cho anh quyết');
+}
+// giờ giao theo tri thức của anh Hiếu
+{
+  const t = uocGioGiao('TRUCK_2T', 16, '07:00', '11:30'); // tải bị cấm trước 9:00 nên xuất 9:00, đi 112 phút
+  assert.equal(t.xuat_kho_luc, '09:00'); assert.equal(t.den_noi_luc, '10:52'); assert.equal(t.kip_gio_khach_can, true);
+  assert.equal(uocGioGiao('TRUCK_2T', 16, null, '10:30').kip_gio_khach_can, false);
+  const v = uocGioGiao('VAN_500', 16, null, '09:00'); assert.equal(v.den_noi_luc, '08:36'); assert.equal(v.kip_gio_khach_can, true); assert.equal(v.xuat_kho_muon_nhat_de_kip, '07:24');
+  const m = uocGioGiao('MOTORBIKE', 16, null, '08:30'); assert.equal(m.den_noi_luc, '08:04'); assert.equal(m.kip_gio_khach_can, true);
+  // tải xuất 15:00, đi 112 phút: chạy 60 phút tới 16:00, dừng chờ hết cấm 20:00, chạy nốt 52 phút
+  assert.equal(uocGioGiao('TRUCK_2T', 16, '15:00').den_noi_luc, '20:52');
+  assert.equal(uocGioGiao('MOTORBIKE', 0).loi !== undefined, true);
+  assert.equal(toolUocGioGiao({ xe: 'Xe Tải', km: 16, gio_khach_can: '9h' }).kip_gio_khach_can, false);
+  assert.ok(toolUocGioGiao({ xe: 'Phi thuyền', km: 5 }).loi);
 }
 console.log('goma: tất cả kiểm thử đạt');

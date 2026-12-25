@@ -1,6 +1,7 @@
 import type { D1Like } from "../hub/db.ts";
 // Công cụ cho trợ lý: port từ tab Trợ lý của "Ông Goma đại lý". Mọi con số đều do hàm thuần tính, model chỉ hiểu lời khách.
 import { PRODUCTS, type Prod } from './products.ts';
+import { uocGioGiao, type XeKey } from './delivery.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy, dongHang, bacGia, LOAI_XE, type CartItem, type Prices } from './calc.ts';
 import { searchKb, thongSoMa } from './kb.ts';
 
@@ -140,6 +141,15 @@ export async function toolTraTon(args: Args, ctx: ToolCtx) {
   };
 }
 
+// ---- giờ giao: tính bằng công thức, không để AI tự nhẩm ----
+const XE_TEN: Record<string, XeKey> = { 'xe may': 'MOTORBIKE', 'van nho': 'VAN_500', 'van lon': 'VAN_1000', 'xe tai': 'TRUCK_2T' };
+export function toolUocGioGiao(args: Args) {
+  const t = String(args.xe ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+  const k = Object.keys(XE_TEN).find((x) => t.includes(x));
+  if (!k) return { loi: 'Loại xe chưa đúng. Dùng đúng loại xe công cụ tinh_gia_ship trả về.' };
+  return uocGioGiao(XE_TEN[k], num(args.km), args.gio_xuat, args.gio_khach_can);
+}
+
 // ---- ảnh: tuyệt đối không đọc cột "giá tiền", cắt mọi con số kiểu giá trong chữ ----
 const boGia = (t: unknown) => String(t ?? '').replace(/\d{1,3}([.,]\d{3})+\s*(đ|vnđ|vnd)?(\/m[²2])?|\d+\s*k\/m[²2]/gi, '[liên hệ]');
 export async function toolTraAnh(args: Args, ctx: ToolCtx) {
@@ -218,6 +228,7 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx, ip: string
     }
     case 'tra_thong_so': return toolThongSo(args, parsePrices(ctx.env.PRICES_JSON));
     case 'tra_ton_kho': return toolTraTon(args, ctx);
+    case 'uoc_gio_giao': return toolUocGioGiao(args);
     case 'tra_anh': return toolTraAnh(args, ctx);
     case 'tra_kien_thuc': return { ket_qua: searchKb(String(args.cau_hoi ?? '')) };
     case 'ghi_lien_he': return toolGhiLienHe(args, ctx, ip);
@@ -231,6 +242,7 @@ export const TOOL_DECLS = [
     parameters: { type: 'object', properties: { danh_sach_hang: { type: 'array', items: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang', 'm2'] } }, dia_chi_giao: S, xac_nhan_gia_niem_yet: { type: 'boolean' }, tong_bill_ghi_de: N }, required: ['danh_sach_hang'] } },
   { name: 'tra_thong_so', description: 'Thông số, quy cách đóng gói và giá bán (đ/m², chưa VAT) của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
   { name: 'tra_ton_kho', description: 'Tình trạng còn hàng kho HCM của một mã (không có số tồn). Truyền m2 nếu khách nói cần bao nhiêu.', parameters: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang'] } },
+  { name: 'uoc_gio_giao', description: 'Ước tính giờ xe đến nơi và khách có kịp giờ nhận không. xe và km lấy từ tinh_gia_ship. gio_khach_can dạng HH:MM nếu khách nói muốn nhận lúc nào.', parameters: { type: 'object', properties: { xe: S, km: N, gio_xuat: S, gio_khach_can: S }, required: ['xe', 'km'] } },
   { name: 'tra_anh', description: 'Ảnh và đặc điểm nhận dạng của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
   { name: 'tra_kien_thuc', description: 'Tra chính sách và kiến thức bán hàng: cọc, đổi trả, thi công, bộ mẫu, tính mét dài, mốc giá, chống cháy, chọn thảm.', parameters: { type: 'object', properties: { cau_hoi: S }, required: ['cau_hoi'] } },
   { name: 'ghi_lien_he', description: 'Ghi tên và số điện thoại khách để bên bán liên hệ lại (gửi mẫu, giữ hàng, đơn lớn). Chỉ gọi khi khách đã cho số. Khi khách đã đồng ý giá và ship và muốn đặt, gọi thêm một lần với chot_don=true, ghi_chu ghi đủ mã, m², tiền hàng, địa chỉ, ship khách bù.', parameters: { type: 'object', properties: { ten: S, sdt: S, ghi_chu: S, chot_don: { type: 'boolean' } }, required: ['sdt', 'ghi_chu'] } },
