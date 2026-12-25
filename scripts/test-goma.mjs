@@ -111,5 +111,10 @@ assert.equal(cleanTurns(Array(40).fill({ role: 'user', text: 'x'.repeat(5000) })
   assert.equal(uocGioGiao('MOTORBIKE', 0).loi !== undefined, true);
   assert.equal(toolUocGioGiao({ xe: 'Xe Tải', km: 16, gio_khach_can: '9h' }).kip_gio_khach_can, false);
   assert.ok(toolUocGioGiao({ xe: 'Phi thuyền', km: 5 }).loi);
+  // cọc xong 07:10 + 30 phút cắt hàng, van xuất 07:40 đến 09:16
+  const cc = uocGioGiao('VAN_500', 16, null, '10:00', '07:10'); assert.equal(cc.xuat_kho_luc, '07:40'); assert.equal(cc.den_noi_luc, '09:16'); assert.equal(cc.khach_coc_xong_muon_nhat, '07:54');
+  // cọc sớm thì vẫn chờ tới giờ xe được chạy
+  assert.equal(uocGioGiao('MOTORBIKE', 10, null, null, '05:00').xuat_kho_luc, '07:00');
+  assert.ok(toolUocGioGiao({ xe: 'Xe Máy', km: 5, giao_ngay: true }).xuat_kho_luc);
 }
 console.log('goma: tất cả kiểm thử đạt');

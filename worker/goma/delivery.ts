@@ -31,23 +31,27 @@ export function denLuc(xe: XeKey, start: number, phutDi: number): number {
   return t + left;
 }
 
-export function uocGioGiao(xe: XeKey, km: number, gioXuat?: unknown, gioKhachCan?: unknown) {
+export const PHUT_CAT_HANG = 30; // sau khi khách cọc xong, kho cắt hàng 30 phút rồi xe mới xuất
+
+export function uocGioGiao(xe: XeKey, km: number, gioXuat?: unknown, gioKhachCan?: unknown, gioCocXong?: unknown) {
   if (!(km > 0) || km > 300) return { loi: 'Khoảng cách chưa đúng.' };
   const phutDi = Math.round(km * PHUT_MOI_KM[xe]);
   const som = SOM_NHAT[xe];
   let xuat = toMin(gioXuat);
+  const coc = toMin(gioCocXong);
+  if (coc !== null && (xuat === null || xuat < coc + PHUT_CAT_HANG)) xuat = coc + PHUT_CAT_HANG;
   if (xuat === null || xuat < som) xuat = som;
   const den = denLuc(xe, xuat, phutDi);
   const out: Record<string, unknown> = {
     phut_di_duong: phutDi, xuat_kho_luc: hhmm(xuat), den_noi_luc: hhmm(den),
-    ghi_chu: 'Ước tính, chỉ tính thời gian đi đường từ lúc xe xuất kho. Chưa gồm cắt hàng, xếp xe, kẹt xe. Không hứa chắc giờ giao, tư vấn viên xác nhận lịch giao sau khi nhận cọc.',
+    ghi_chu: 'Ước tính, chỉ tính thời gian đi đường từ lúc xe xuất kho. Đã tính 30 phút cắt hàng sau khi khách cọc xong (nếu có giờ cọc). Chưa gồm kẹt xe. Không hứa chắc giờ giao, tư vấn viên xác nhận lịch giao sau khi nhận cọc.',
   };
   if (xe === 'TRUCK_2T') out.luu_y_tai = 'Xe tải vào nội thành chỉ chạy 9:00-16:00 và 20:00-6:00, nên sáng chỉ xuất phát từ 9:00. Đang cấm giờ thì xe dừng chờ hết cấm.';
   const can = toMin(gioKhachCan);
   if (can !== null) {
     out.kip_gio_khach_can = den <= can;
     if (den > can) out.goi_y = `Xe đến sớm nhất ${hhmm(den)}, chưa kịp ${hhmm(can)}. Đề nghị khách nhận muộn hơn hoặc đổi loại xe nếu hàng cho phép.`;
-    else { let late = xuat; for (let t = xuat; t <= can; t++) { if (denLuc(xe, t, phutDi) <= can) late = t; } out.xuat_kho_muon_nhat_de_kip = hhmm(late); }
+    else { let late = xuat; for (let t = xuat; t <= can; t++) { if (denLuc(xe, t, phutDi) <= can) late = t; } out.xuat_kho_muon_nhat_de_kip = hhmm(late); out.khach_coc_xong_muon_nhat = hhmm(late - PHUT_CAT_HANG); }
   }
   return out;
 }
