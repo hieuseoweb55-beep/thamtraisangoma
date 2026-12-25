@@ -22,7 +22,41 @@ const speechCtor = (): (new () => SpeechRec) | null => {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 };
 const canTalk = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
-const forSpeech = (t: string) => t.replace(/https?:\/\/\S+/g, '').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 600);
+// Đọc số thành lời: 100.000 -> "một trăm nghìn", 9.720.000đ -> "chín triệu bảy trăm hai mươi nghìn đồng".
+const D = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+const ba = (n: number, full: boolean): string => {
+  const t = Math.floor(n / 100), c = Math.floor((n % 100) / 10), u = n % 10;
+  const out: string[] = [];
+  if (t > 0 || full) out.push(D[t], 'trăm');
+  if (c > 1) out.push(D[c], 'mươi'); else if (c === 1) out.push('mười'); else if ((t > 0 || full) && u > 0) out.push('lẻ');
+  if (u > 0) out.push(c > 1 && u === 1 ? 'mốt' : c > 0 && u === 5 ? 'lăm' : D[u]);
+  return out.join(' ');
+};
+const docSo = (n: number): string => {
+  if (n === 0) return 'không';
+  const units = ['', 'nghìn', 'triệu', 'tỷ'];
+  const groups: number[] = [];
+  for (let r = n; r > 0; r = Math.floor(r / 1000)) groups.push(r % 1000);
+  const parts: string[] = [];
+  for (let i = groups.length - 1; i >= 0; i--) {
+    if (groups[i] === 0) continue;
+    parts.push(`${ba(groups[i], i < groups.length - 1)} ${units[i] ?? ''}`.trim());
+  }
+  return parts.join(' ');
+};
+const forSpeech = (t: string) => {
+  let x = t.replace(/https?:\/\/\S+/g, '').replace(/[*_#`]/g, '');
+  x = x.replace(/(?<![A-Za-z0-9\-])(\d{1,3}(?:[.,]\d{3})+|\d+)(?!-\d)(?:\s?(đồng|vnđ|vnd|đ|₫|km|k|m2|m²|%)(?![A-Za-zÀ-ỹ0-9]))?/gi, (_m, num: string, unit?: string) => {
+    const n = Number(num.replace(/[.,]/g, ''));
+    if (!Number.isFinite(n) || n > 99_999_999_999) return num;
+    const u = (unit || '').toLowerCase();
+    const w = docSo(/^\d{1,3}(?:[.,]\d{3})+$/.test(num) ? n : Number(num));
+    const tail = u === 'đ' || u === '₫' || u === 'đồng' || u === 'vnđ' || u === 'vnd' ? ' đồng' : u === 'k' ? ' nghìn' : u === 'm2' || u === 'm²' ? ' mét vuông' : u === 'km' ? ' ki lô mét' : u === '%' ? ' phần trăm' : '';
+    return w + tail;
+  });
+  x = x.replace(/\/\s?(m2|m²)/gi, ' trên mét vuông').replace(/(nghìn|trăm|mươi|lăm|mốt|một|hai|ba|bốn|sáu|bảy|tám|chín|mười)\s+m(?![a-zà-ỹ0-9²])/gi, '$1 mét');
+  return x.replace(/\bVAT\b/g, 'vê át').replace(/\s+/g, ' ').trim().slice(0, 350);
+};
 
 const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
@@ -82,7 +116,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
     if (!clean) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean);
-    u.lang = 'vi-VN';
+    u.lang = 'vi-VN'; u.rate = 1.05; u.pitch = 1.08;
     const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith('vi'));
     if (v) u.voice = v;
     window.speechSynthesis.speak(u);
@@ -133,7 +167,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
       setBusy(true);
       try {
         const turns = base.flatMap((m) => (m.k === 'me' ? [{ role: 'user', text: m.text }] : m.k === 'bot' && !m.chips ? [{ role: 'assistant', text: m.text }] : [])).slice(-12);
-        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns, sid: sidOf(), contact: who }) });
+        const res = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: turns, sid: sidOf(), contact: who, voice: spoken || speakOn }) });
         const d = await res.json().catch(() => null);
         if (res.ok && d?.ok) {
           setBusy(false);

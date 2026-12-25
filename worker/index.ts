@@ -200,11 +200,11 @@ export default {
     if (path === '/api/agent') {
       if (!providerOf(await withAi(env))) return json({ ok: false, error: 'ai_off' }, 503);
       if (limited(ip + ':agent', 30)) return json({ ok: false, error: 'Bạn đã hỏi nhiều lần, hãy để lại liên hệ để được tư vấn.' }, 429);
-      const b = (await readJson(req, 16000)) as { messages?: unknown; sid?: unknown; contact?: unknown } | null;
+      const b = (await readJson(req, 16000)) as { messages?: unknown; sid?: unknown; contact?: unknown; voice?: unknown } | null;
       const turns = cleanTurns(b?.messages);
       if (!turns.length || turns[turns.length - 1].role !== 'user') return json({ ok: false, error: 'Thiếu nội dung.' }, 400);
       const who = cleanContact(b?.contact);
-      const out = await runAgent(env, turns, ip, who);
+      const out = await runAgent(env, turns, ip, who, b?.voice === true);
       if (!out) return json({ ok: false, error: 'ai_error' }, 502);
       if (validSid(b?.sid) && env.DB) {
         const log = logTurn(env, b!.sid as string, 'website', turns[turns.length - 1].text, out.reply, out.events, out.contact ?? who ?? undefined);
