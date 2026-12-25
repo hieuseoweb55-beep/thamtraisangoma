@@ -4,6 +4,7 @@ import { Check, Plus, Search } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
 import { catId } from '../lib/quoteItem';
 import { retailPriceOf } from '../data/priceFrom';
+import thickness from '../data/thickness.json';
 import StockLine from '../components/StockLine';
 import { PAUSED } from '../lib/packaging';
 import raw from '../data/catalog.json';
@@ -14,6 +15,12 @@ const items = raw as Item[];
 const typeLabel: Record<string, string> = { cuon: 'Thảm cuộn', tam: 'Thảm tấm', trangtri: 'Thảm trang trí' };
 const lines = Array.from(new Set(items.map((x) => x.l))).sort((a, b) => items.filter((x) => x.l === b).length - items.filter((x) => x.l === a).length);
 const PAGE = 60;
+// Nhóm theo số liệu thật, một mã nằm trong nhiều nhóm (loại, dòng, độ dày, ngân sách). Mã chưa có số liệu thì không thuộc nhóm đó.
+const TH = thickness as Record<string, number>;
+const thickOf = (s: string) => { const d = TH[s]; return d == null ? '' : d <= 5.5 ? 'mong' : d < 9 ? 'vua' : 'day'; };
+const thickLabel: Record<string, string> = { mong: 'Mỏng (đến 5,5 mm)', vua: 'Vừa (6 đến 7,5 mm)', day: 'Dày (từ 9 mm)' };
+const bandOf = (s: string) => { const p = retailPriceOf(s); return !p ? '' : p < 150000 ? 're' : p <= 250000 ? 'tb' : 'cao'; };
+const bandLabel: Record<string, string> = { re: 'Dưới 150.000 đ/m²', tb: '150.000 đến 250.000 đ/m²', cao: 'Trên 250.000 đ/m²' };
 
 export default function Catalog() {
   useSeo('Tất cả mã thảm', 'Danh mục hơn 200 mã thảm cuộn, thảm tấm và thảm trang trí: thảm trơn, hoa văn, sang trọng. Lọc theo loại thảm và dòng thảm.', '/mau-tham');
@@ -21,13 +28,15 @@ export default function Catalog() {
   const [sp] = useSearchParams();
   const [type, setType] = useState(sp.get('loai') ?? '');
   const [line, setLine] = useState(sp.get('dong') ?? '');
+  const [thick, setThick] = useState(sp.get('day') ?? '');
+  const [band, setBand] = useState(sp.get('gia') ?? '');
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(PAGE);
-  useEffect(() => { setType(sp.get('loai') ?? ''); setLine(sp.get('dong') ?? ''); setLimit(PAGE); }, [sp]);
+  useEffect(() => { setType(sp.get('loai') ?? ''); setLine(sp.get('dong') ?? ''); setThick(sp.get('day') ?? ''); setBand(sp.get('gia') ?? ''); setLimit(PAGE); }, [sp]);
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();
-    return items.filter((x) => (!type || x.t === type) && (!line || x.l === line) && (!k || x.c.toLowerCase().includes(k)));
-  }, [type, line, q]);
+    return items.filter((x) => (!type || x.t === type) && (!line || x.l === line) && (!thick || thickOf(x.s) === thick) && (!band || bandOf(x.s) === band) && (!k || x.c.toLowerCase().includes(k)));
+  }, [type, line, thick, band, q]);
   const reset = (f: () => void) => { f(); setLimit(PAGE); };
   const chip = (on: boolean) => `rounded-full border px-3 py-1.5 text-sm ${on ? 'border-brand bg-brand text-white' : 'border-stone-300 bg-white hover:border-brand'}`;
   return (
@@ -48,6 +57,14 @@ export default function Catalog() {
         <div className="flex flex-wrap gap-2">
           <button className={chip(!line)} onClick={() => reset(() => setLine(''))}>Mọi dòng</button>
           {lines.map((l) => <button key={l} className={chip(line === l)} onClick={() => reset(() => setLine(l))}>{l}</button>)}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className={chip(!thick)} onClick={() => reset(() => setThick(''))}>Mọi độ dày</button>
+          {Object.entries(thickLabel).map(([k, v]) => <button key={k} className={chip(thick === k)} onClick={() => reset(() => setThick(k))}>{v}</button>)}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className={chip(!band)} onClick={() => reset(() => setBand(''))}>Mọi mức giá</button>
+          {Object.entries(bandLabel).map(([k, v]) => <button key={k} className={chip(band === k)} onClick={() => reset(() => setBand(k))}>{v}</button>)}
         </div>
       </div>
 
