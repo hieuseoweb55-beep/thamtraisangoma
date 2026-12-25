@@ -86,12 +86,28 @@ export async function withAi<T extends { DB?: D1Like; ADMIN_TOKEN?: string; GEMI
 export const validKey = (k: unknown): k is string => typeof k === 'string' && /^[\x21-\x7e]{20,300}$/.test(k.trim());
 export const validModel = (m: unknown): m is string => typeof m === 'string' && /^[a-z0-9][a-z0-9._\-]{2,60}$/.test(m);
 
-export async function listModels(key: string): Promise<{ id: string; name: string }[] | null> {
+type ListResult = { models: { id: string; name: string }[] } | { error: string };
+
+// Gửi khóa bằng header; nếu Google từ chối thì thử lại bằng tham số ?key= (một số loại khóa chỉ nhận cách này).
+async function gget(url: string, key: string): Promise<{ res: Response | null; err: string }> {
+  let last = '';
+  for (const mode of ['header', 'query'] as const) {
+    const u = mode === 'query' ? url + (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key) : url;
+    const res = await fetch(u, { headers: mode === 'header' ? { 'x-goog-api-key': key } : {}, signal: AbortSignal.timeout(15000) }).catch(() => null);
+    if (!res) { last = 'Không kết nối được tới Google.'; continue; }
+    if (res.ok) return { res, err: '' };
+    const d = (await res.json().catch(() => ({}))) as { error?: { message?: string; status?: string } };
+    last = `Google trả lỗi ${res.status}${d.error?.status ? ' ' + d.error.status : ''}: ${(d.error?.message || '').slice(0, 160)}`;
+  }
+  return { res: null, err: last };
+}
+
+export async function listModels(key: string): Promise<ListResult> {
   const out: { id: string; name: string }[] = [];
   let page = '';
   for (let i = 0; i < 3; i++) {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200' + (page ? '&pageToken=' + encodeURIComponent(page) : ''), { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(15000) }).catch(() => null);
-    if (!res || !res.ok) return i === 0 ? null : out;
+    const { res, err } = await gget('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200' + (page ? '&pageToken=' + encodeURIComponent(page) : ''), key);
+    if (!res) return i === 0 ? { error: err } : { models: out };
     const d = (await res.json()) as { models?: { name?: string; displayName?: string; supportedGenerationMethods?: string[] }[]; nextPageToken?: string };
     for (const m of d.models ?? []) {
       const id = (m.name || '').replace(/^models\//, '');
@@ -100,16 +116,19 @@ export async function listModels(key: string): Promise<{ id: string; name: strin
     if (!d.nextPageToken) break;
     page = d.nextPageToken;
   }
-  return out.sort((a, b) => b.id.localeCompare(a.id));
+  return { models: out.sort((a, b) => b.id.localeCompare(a.id)) };
 }
 
 export async function testGemini(key: string, model: string): Promise<{ ok: boolean; detail: string }> {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Trả lời đúng một từ: OK' }] }], generationConfig: { maxOutputTokens: 20 } }), signal: AbortSignal.timeout(20000),
-  }).catch(() => null);
-  if (!res) return { ok: false, detail: 'Không kết nối được tới Gemini.' };
-  const d = (await res.json().catch(() => ({}))) as { error?: { message?: string }; candidates?: unknown[] };
-  if (!res.ok || d.error) return { ok: false, detail: (d.error?.message || 'Lỗi ' + res.status).slice(0, 200) };
-  return { ok: Array.isArray(d.candidates) && d.candidates.length > 0, detail: 'Gemini trả lời bình thường.' };
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const body = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Trả lời đúng một từ: OK' }] }], generationConfig: { maxOutputTokens: 20 } });
+  let last = '';
+  for (const mode of ['header', 'query'] as const) {
+    const res = await fetch(mode === 'query' ? url + '?key=' + encodeURIComponent(key) : url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(mode === 'header' ? { 'x-goog-api-key': key } : {}) }, body, signal: AbortSignal.timeout(20000) }).catch(() => null);
+    if (!res) { last = 'Không kết nối được tới Gemini.'; continue; }
+    const d = (await res.json().catch(() => ({}))) as { error?: { message?: string; status?: string }; candidates?: unknown[] };
+    if (res.ok && !d.error) return { ok: Array.isArray(d.candidates) && d.candidates.length > 0, detail: 'Gemini trả lời bình thường.' };
+    last = `Google trả lỗi ${res.status}${d.error?.status ? ' ' + d.error.status : ''}: ${(d.error?.message || '').slice(0, 160)}`;
+  }
+  return { ok: false, detail: last };
 }

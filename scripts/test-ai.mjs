@@ -29,7 +29,7 @@ const seen = [];
 globalThis.fetch = async (url, init) => {
   const u = String(url);
   seen.push({ u, key: init?.headers?.['x-goog-api-key'] });
-  if (u.includes('/v1beta/models?')) return init.headers['x-goog-api-key'] === KEY ? new Response(JSON.stringify(modelsPayload)) : new Response('{"error":{"message":"API key not valid"}}', { status: 400 });
+  if (u.includes('/v1beta/models?')) { const k = init?.headers?.['x-goog-api-key'] || new URL(u).searchParams.get('key'); return k === KEY ? new Response(JSON.stringify(modelsPayload)) : new Response('{"error":{"message":"API key not valid","status":"INVALID_ARGUMENT"}}', { status: 400 }); }
   if (u.includes(':generateContent')) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] }));
   return new Response('{}');
 };
@@ -54,7 +54,9 @@ assert.equal((await call('/api/admin/ai-save', {})).status, 400);
 // Tải model bằng khóa gõ vào: lọc đúng, không lộ khóa trong phản hồi
 r = await call('/api/admin/ai-models', { key: KEY }); j = await r.json(); const txt = JSON.stringify(j);
 assert.equal(r.status, 200); assert.deepEqual(j.models.map((m) => m.id), ['gemini-3.6-pro', 'gemini-3.6-flash']); assert.ok(!txt.includes(KEY));
-r = await call('/api/admin/ai-models', { key: 'AIzaSyWRONGKEY1234567890abcdefghijk' }); assert.equal(r.status, 400);
+r = await call('/api/admin/ai-models', { key: 'AIzaSyWRONGKEY1234567890abcdefghijk' }); assert.equal(r.status, 400); assert.ok((await r.json()).error.includes('INVALID_ARGUMENT'), 'hiện lý do Google trả về');
+// Khóa chỉ nhận qua ?key= vẫn tải được model
+{ const prevF = globalThis.fetch; globalThis.fetch = async (u, i) => (String(u).includes('/v1beta/models?') && i?.headers?.['x-goog-api-key'] ? new Response('{"error":{"message":"no header"}}', { status: 403 }) : prevF(u, i)); const rq = await call('/api/admin/ai-models', { key: KEY }); assert.equal(rq.status, 200, 'thử lại bằng ?key='); globalThis.fetch = prevF; }
 r = await call('/api/admin/ai-models', {}); assert.equal(r.status, 400, 'chưa có khóa trực tiếp');
 
 // Lưu khóa + model + tính cách; trong store phải là bản mã hóa

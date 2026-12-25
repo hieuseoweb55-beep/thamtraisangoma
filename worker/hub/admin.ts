@@ -32,9 +32,9 @@ export async function handleAdmin(req: Request, env: AdminEnv, path: string, fai
     if (typed && !validKey(typed)) return J({ ok: false, error: 'Khóa không đúng dạng (khóa Gemini thường bắt đầu bằng AIza hoặc AQ.).' }, 400);
     const key = typed || (await readAi(env)).key || env.GEMINI_API_KEY || '';
     if (!key) return J({ ok: false, error: 'Chưa có khóa trực tiếp. Hãy nhập khóa Gemini rồi bấm tải lại.' }, 400);
-    const models = await listModels(key);
-    if (!models) return J({ ok: false, error: 'Gemini từ chối khóa này hoặc không kết nối được.' }, 400);
-    return J({ ok: true, models });
+    const r = await listModels(key);
+    if ('error' in r) return J({ ok: false, error: r.error }, 400);
+    return J({ ok: true, models: r.models });
   }
   if (path === '/api/admin/ai-save' && req.method === 'POST') {
     const b = (await req.json().catch(() => null)) as { key?: unknown; model?: unknown; clearKey?: unknown; persona?: unknown; note?: unknown } | null;
