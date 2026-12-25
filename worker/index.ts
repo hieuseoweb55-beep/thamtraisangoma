@@ -40,6 +40,7 @@ export interface Env extends AgentEnv, HubEnv, TgEnv, FbEnv {
   TELEGRAM_CHAT_ID?: string;
   ALLOWED_ORIGIN?: string;
   FB_PAGE_ID?: string;
+  ZALO_GATEWAY_KEY?: string;
   BIG_ORDER_M2?: string;
   ANTHROPIC_API_KEY?: string; // không đặt = tắt phần AI, khung chat vẫn chạy bằng kịch bản
   CHAT_MODEL?: string;
@@ -172,6 +173,7 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname;
     if (path === '/api/tg' && req.method === 'POST') return handleTelegram(req, env, ctx, (k, m) => limited(k, m));
+    if (path === '/api/zalo') { const { handleZalo } = await import('./hub/zalo.ts'); return handleZalo(req, env, (k, m) => limited(k, m)); }
     if (path === '/api/fb' && (req.method === 'POST' || req.method === 'GET')) return handleMessenger(req, env, ctx, (k, m) => limited(k, m));
     if (path.startsWith('/api/admin/')) {
       const aip = req.headers.get('CF-Connecting-IP') || 'unknown';

@@ -1,0 +1,5 @@
+node_modules
+zalo-session.json
+.env
+*.log
+qr.png

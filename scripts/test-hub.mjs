@@ -134,3 +134,14 @@ console.log('hub: tất cả kiểm thử đạt');
   assert.equal(cleanMediaUrl('http://a.vn/x.jpg'), null); assert.equal(cleanMediaUrl('https://localhost/x'), null); assert.ok(cleanMediaUrl('https://a.vn/x.jpg'));
   assert.equal(await runDuePosts({}), 0);
 }
+
+// --- cổng Zalo ---
+{
+  const { handleZalo } = await import('../worker/hub/zalo.ts');
+  const K = 'k'.repeat(30); const lim = () => false;
+  const rq = (auth, body) => new Request('https://x.test/api/zalo', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + auth } : {}) }, body: JSON.stringify(body) });
+  assert.equal((await handleZalo(rq(K, { thread: '123456789', text: 'a' }), {}, lim)).status, 503, 'chưa có key thì tắt');
+  assert.equal((await handleZalo(rq('sai', { thread: '123456789', text: 'a' }), { ZALO_GATEWAY_KEY: K }, lim)).status, 403);
+  assert.equal((await handleZalo(rq(K, { thread: '1', text: 'a' }), { ZALO_GATEWAY_KEY: K }, lim)).status, 400);
+  const r = await handleZalo(rq(K, { thread: '123456789', text: 'a' }), { ZALO_GATEWAY_KEY: K }, () => true); assert.equal((await r.json()).limited, true);
+}

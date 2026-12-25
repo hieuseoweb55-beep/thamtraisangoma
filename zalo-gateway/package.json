@@ -1,0 +1,9 @@
+{
+  "name": "zalo-gateway",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Cổng Zalo (zca-js) cho Easy Carpet: nhận tin khách, gọi /api/zalo để AI trả lời. Chạy trên máy công ty.",
+  "scripts": { "start": "node index.mjs", "login": "node index.mjs --login" },
+  "dependencies": { "zca-js": "^2.2.0" }
+}
