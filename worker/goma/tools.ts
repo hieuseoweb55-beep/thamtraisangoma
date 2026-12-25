@@ -9,6 +9,7 @@ export interface ToolEnv {
   PRICES_JSON?: string; GAS_SHIP_URL?: string; GAS_STOCK_URL?: string; GAS_IMG_URL?: string;
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string;
   DB?: D1Like; ADMIN_TOKEN?: string;
+  ALLOWED_ORIGIN?: string;
   BANK_ACCOUNTS?: string; // Secret, mỗi dòng: Ngân hàng|Số tài khoản|Tên chủ tài khoản. Không để trong repo.
 }
 export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; orderSent?: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
@@ -256,6 +257,7 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx, ip: string
     case 'tra_anh': return toolTraAnh(args, ctx);
     case 'tra_kien_thuc': return { ket_qua: searchKb(String(args.cau_hoi ?? '')) };
     case 'ghi_lien_he': return toolGhiLienHe(args, ctx, ip);
+    case 'tao_don': return (await import('./order.ts')).toolTaoDon(args, ctx, ip);
     default: return { loi: 'Công cụ không tồn tại.' };
   }
 }
@@ -270,5 +272,6 @@ export const TOOL_DECLS = [
   { name: 'thong_tin_chuyen_khoan', description: 'Số tài khoản để khách chuyển cọc. Chỉ gọi sau khi khách đã đồng ý giá, ship và muốn đặt, và đã gọi ghi_lien_he với chot_don=true.', parameters: { type: 'object', properties: {} } },
   { name: 'tra_anh', description: 'Ảnh và đặc điểm nhận dạng của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
   { name: 'tra_kien_thuc', description: 'Tra chính sách và kiến thức bán hàng: cọc, đổi trả, thi công, bộ mẫu, tính mét dài, mốc giá, chống cháy, chọn thảm.', parameters: { type: 'object', properties: { cau_hoi: S }, required: ['cau_hoi'] } },
+  { name: 'tao_don', description: 'Tạo đơn thật (chờ cọc) cho đơn có tiền hàng gồm VAT không quá 20 triệu, khi khách đã đồng ý giá và ship và muốn đặt. Code tự tính lại mọi số tiền, không truyền số tiền vào. Trả mã đơn, tổng tiền, tiền cọc, link báo giá và tài khoản chuyển cọc. Chỉ gọi một lần mỗi cuộc chat. Đơn lớn hơn 20 triệu thì dùng ghi_lien_he với chot_don=true.', parameters: { type: 'object', properties: { danh_sach_hang: { type: 'array', items: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang', 'm2'] } }, dia_chi_giao: S, ten: S, sdt: S }, required: ['danh_sach_hang', 'dia_chi_giao', 'sdt'] } },
   { name: 'ghi_lien_he', description: 'Ghi tên và số điện thoại khách để bên bán liên hệ lại (gửi mẫu, giữ hàng, đơn lớn). Chỉ gọi khi khách đã cho số. Khi khách đã đồng ý giá và ship và muốn đặt, gọi thêm một lần với chot_don=true, ghi_chu ghi đủ mã, m², tiền hàng, địa chỉ, ship khách bù.', parameters: { type: 'object', properties: { ten: S, sdt: S, ghi_chu: S, chot_don: { type: 'boolean' } }, required: ['sdt', 'ghi_chu'] } },
 ];

@@ -1,0 +1,97 @@
+// Tạo đơn tự động cho đơn nhỏ: mọi con số do code tính, AI chỉ truyền mã hàng, m², địa chỉ, tên và SĐT.
+import { ensureSchema, type D1Like } from '../hub/db.ts';
+import { tinhDon, toolTinhGiaShip, tinhCoc, parsePrices, toolChuyenKhoan, type ToolCtx } from './tools.ts';
+
+export const TRAN_DON_TU_DONG = 20_000_000; // tiền hàng gồm VAT, trên mức này chuyển cho người xử lý
+type Args = Record<string, unknown>;
+const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN') + 'đ';
+const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export const ORDER_SCHEMA = 'CREATE TABLE IF NOT EXISTS orders (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, conv_id TEXT, customer_name TEXT, phone TEXT NOT NULL, address TEXT, lines TEXT NOT NULL, tien_hang INTEGER NOT NULL, tien_hang_vat INTEGER NOT NULL, coc INTEGER NOT NULL, ship_khach INTEGER, km REAL, xe TEXT, status TEXT NOT NULL DEFAULT \'cho_coc\')';
+
+export async function kyBaoGia(secret: string, code: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('bg:' + code)));
+  return Array.from(sig.slice(0, 8)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function maDon(now: number, rnd: number): string {
+  const d = new Date(now + 7 * 3600_000);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `DH${String(d.getUTCFullYear()).slice(2)}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${String(Math.floor(rnd * 9000) + 1000)}`;
+}
+
+export interface OrderLine { ten: string; m2: number; don_gia: number; thanh_tien: number }
+
+export async function toolTaoDon(args: Args, ctx: ToolCtx, ip: string): Promise<Record<string, unknown>> {
+  if (ctx.orderSent) return { loi: 'Đã tạo đơn trong cuộc chat này rồi.' };
+  const db = ctx.env.DB;
+  if (!db) return { loi: 'Chưa tạo được đơn. Bảo khách gọi trực tiếp 0995 858 122.' };
+  const phone = String(args.sdt ?? '').trim().replace(/[\s.\-]/g, '').slice(0, 20);
+  if (!/^(0|\+?84)\d{9,10}$/.test(phone)) return { loi: 'Số điện thoại chưa đúng, hỏi lại khách.' };
+  const diaChi = typeof args.dia_chi_giao === 'string' ? args.dia_chi_giao.trim().slice(0, 200) : '';
+  if (!diaChi) return { loi: 'Thiếu địa chỉ giao. Hỏi khách địa chỉ giao đầy đủ.' };
+  const prices = parsePrices(ctx.env.PRICES_JSON);
+  if (!prices) return { loi: 'Hệ thống giá chưa sẵn sàng. Nói khách em kiểm tra rồi báo lại.' };
+  const r0 = tinhDon(args, prices);
+  if ('loi' in r0) return r0;
+  const lines: OrderLine[] = r0.items.map((i) => ({ ten: i.product.name, m2: i.quantity, don_gia: Math.round(i.price), thanh_tien: Math.round(i.quantity * i.price) }));
+  const tienHang = lines.reduce((s, l) => s + l.thanh_tien, 0);
+  const tienHangVat = Math.round(tienHang * 1.08);
+  if (tienHangVat > TRAN_DON_TU_DONG) {
+    return { loi: `Đơn trên ${fmt(TRAN_DON_TU_DONG)} do tư vấn viên làm. Xin SĐT, gọi ghi_lien_he với chot_don=true, nói tư vấn viên sẽ gọi lại báo giá chi tiết.` };
+  }
+  // xe và ship: chính công cụ tính giá, không nhận số do AI đưa
+  const sh = (await toolTinhGiaShip({ danh_sach_hang: args.danh_sach_hang, dia_chi_giao: diaChi, xac_nhan_gia_niem_yet: true }, ctx)) as Record<string, unknown>;
+  if (typeof sh.khach_bu_them !== 'number') return { loi: 'Chưa tính được ship cho địa chỉ này.', huong_dan: String(sh.huong_dan ?? sh.loi ?? 'Nhờ khách dán lại địa chỉ từ Google Maps.') };
+  const coc = tinhCoc(tienHangVat).so_tien_coc;
+  const now = Date.now();
+  const code = maDon(now, Math.random());
+  const ten = String(args.ten ?? '').trim().slice(0, 80);
+  await ensureSchema(db);
+  await db.prepare(ORDER_SCHEMA).bind().run();
+  await db.prepare('INSERT INTO orders (code, created_at, conv_id, customer_name, phone, address, lines, tien_hang, tien_hang_vat, coc, ship_khach, km, xe) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(code, now, null, ten, phone, diaChi, JSON.stringify(lines), tienHang, tienHangVat, coc, Math.round(sh.khach_bu_them as number), Number(sh.khoang_cach_km) || 0, String(sh.xe ?? '')).run();
+  ctx.orderSent = true;
+  ctx.contact = { name: ten, phone };
+  const secret = ctx.env.ADMIN_TOKEN || '';
+  const k = secret ? await kyBaoGia(secret, code) : '';
+  const base = (ctx.env.ALLOWED_ORIGIN || 'https://thamtraisangoma.io.vn').replace(/\/$/, '');
+  const link = k ? `${base}/api/bao-gia?ma=${code}&k=${k}` : '';
+  const tongTra = tienHangVat + (sh.khach_bu_them as number);
+  ctx.events.push({ kind: 'ai', title: `AI tạo đơn ${code}: ${fmt(tienHangVat)} gồm VAT, cọc ${fmt(coc)}, chờ khách cọc`, detail: `${ten || 'Khách'} ${phone}. ${lines.map((l) => `${l.m2} m² ${l.ten}`).join(', ')}. Giao: ${diaChi}. Xe ${String(sh.xe)}, ${String(sh.khoang_cach_km)} km, khách bù ship ${fmt(sh.khach_bu_them as number)}.` });
+  if (ctx.env.TELEGRAM_BOT_TOKEN && ctx.env.TELEGRAM_CHAT_ID) {
+    const msg = ['🧾 <b>AI vừa tạo đơn ' + code + '</b> (chờ khách cọc)', `Khách: <b>${esc(ten || 'chưa rõ tên')}</b> ${esc(phone)}`, `Giao: ${esc(diaChi)}`, ...lines.map((l) => `• ${l.m2} m² ${esc(l.ten)} × ${fmt(l.don_gia)} = ${fmt(l.thanh_tien)}`),
+      `Tiền hàng chưa VAT: ${fmt(tienHang)} | gồm VAT 8%: <b>${fmt(tienHangVat)}</b>`, `Xe ${esc(String(sh.xe))}, ${esc(String(sh.khoang_cach_km))} km, khách bù ship ${fmt(sh.khach_bu_them as number)}`,
+      `Khách trả tổng: ${fmt(tongTra)} | Cọc yêu cầu: <b>${fmt(coc)}</b> (nội dung CK: COC ${esc(phone.replace(/\D/g, ''))})`, link ? esc(link) : '', 'Việc của anh: kiểm tiền cọc, xác nhận với khách rồi báo kho cắt hàng.', `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
+    await fetch(`https://api.telegram.org/bot${ctx.env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: ctx.env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }) }).catch(() => null);
+  }
+  return {
+    ok: true, ma_don: code, tien_hang_chua_vat: tienHang, tien_hang_co_vat: tienHangVat, khach_bu_ship: sh.khach_bu_them, khach_tra_tong: tongTra,
+    so_tien_coc: coc, trang_thai: 'chờ khách cọc', link_bao_gia: link || undefined, chuyen_khoan: toolChuyenKhoan(ctx),
+    huong_dan: 'Đọc mã đơn, tổng tiền, tiền cọc đúng số này. Gửi link_bao_gia cho khách nếu có. Nói đơn đang chờ cọc, kho chỉ giữ hàng và lên lịch giao sau khi tư vấn viên xác nhận đã nhận cọc. Không hứa giờ giao.',
+  };
+}
+
+export async function baoGiaResponse(env: { DB?: D1Like; ADMIN_TOKEN?: string; BANK_ACCOUNTS?: string }, ma: string, k: string): Promise<Response> {
+  const bad = (s: number) => new Response('Không tìm thấy báo giá.', { status: s, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (!env.DB || !env.ADMIN_TOKEN || !/^DH\d{6}-\d{4}$/.test(ma) || !/^[0-9a-f]{16}$/.test(k)) return bad(404);
+  if (k !== (await kyBaoGia(env.ADMIN_TOKEN, ma))) return bad(404);
+  type Row = { code: string; created_at: number; customer_name: string; phone: string; address: string; lines: string; tien_hang: number; tien_hang_vat: number; coc: number; ship_khach: number; km: number; xe: string; status: string };
+  let o: Row | null = null;
+  try { o = await env.DB.prepare('SELECT * FROM orders WHERE code = ?').bind(ma).first<Row>(); } catch { /* chưa có bảng */ }
+  if (!o) return bad(404);
+  const lines = JSON.parse(o.lines) as OrderLine[];
+  const bank = toolChuyenKhoan({ env, contact: { phone: o.phone } } as unknown as ToolCtx) as { tai_khoan?: { ngan_hang: string; so_tai_khoan: string; chu_tai_khoan: string }[]; noi_dung_chuyen_khoan?: string };
+  const d = new Date(o.created_at + 7 * 3600_000);
+  const ngay = `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Báo giá ${esc(o.code)} - Easy Carpet</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#1c1917}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border-bottom:1px solid #e7e5e4;padding:8px;text-align:left}td.r,th.r{text-align:right}.box{background:#fafaf9;border:1px solid #e7e5e4;border-radius:8px;padding:12px;margin:12px 0}small{color:#57534e}@media print{.np{display:none}}</style></head><body>
+<h1>Báo giá ${esc(o.code)}</h1><small>Easy Carpet · ${esc(ngay)} · Hotline/Zalo/Telegram 0995 858 122</small>
+<p>Khách: <b>${esc(o.customer_name || '')}</b> ${esc(o.phone)}<br>Giao tới: ${esc(o.address)}</p>
+<table><tr><th>Mã hàng</th><th class="r">m²</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr>${lines.map((l) => `<tr><td>${esc(l.ten)}</td><td class="r">${l.m2}</td><td class="r">${fmt(l.don_gia)}</td><td class="r">${fmt(l.thanh_tien)}</td></tr>`).join('')}</table>
+<p>Tiền hàng chưa VAT: ${fmt(o.tien_hang)}<br>VAT 8%: ${fmt(o.tien_hang_vat - o.tien_hang)}<br><b>Tiền hàng gồm VAT: ${fmt(o.tien_hang_vat)}</b><br>Xe ${esc(o.xe)}, ${o.km} km, khách bù ship: ${fmt(o.ship_khach)}<br><b>Tổng khách thanh toán: ${fmt(o.tien_hang_vat + o.ship_khach)}</b></p>
+<div class="box"><b>Cọc giữ hàng: ${fmt(o.coc)}</b><br><small>Giao tận nơi cần cọc trước. Kho giữ hàng và lên lịch giao sau khi đã nhận cọc.</small>${bank.tai_khoan ? '<br>' + bank.tai_khoan.map((t) => `${esc(t.ngan_hang)}: ${esc(t.so_tai_khoan)} · ${esc(t.chu_tai_khoan)}`).join('<br>') + `<br>Nội dung chuyển khoản: <b>${esc(bank.noi_dung_chuyen_khoan)}</b>` : ''}</div>
+<p><small>Giá và thời gian giao có thể thay đổi nếu địa chỉ hoặc số lượng đổi. Ảnh và màu thảm trên website là minh họa, màu thực tế có thể khác đôi chút.</small></p><p class="np"><button onclick="print()">In / lưu PDF</button></p></body></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+}

@@ -181,6 +181,7 @@ export default {
         return new Response(JSON.stringify({ ok: false, error: 'Lỗi máy chủ: ' + String((e as Error)?.message || e).slice(0, 200) }), { status: 500, headers: { 'Content-Type': 'application/json' } });
       }
     }
+    if (path === '/api/bao-gia' && req.method === 'GET') { const { baoGiaResponse } = await import('./goma/order.ts'); return baoGiaResponse(env as never, url.searchParams.get('ma') || '', url.searchParams.get('k') || ''); }
     if (path === '/api/ton-kho') return req.method === 'GET' ? stockResponse(env, ctx) : json({ ok: false, error: 'Method not allowed' }, 405);
     if (path !== '/api/quote' && path !== '/api/chat' && path !== '/api/lead' && path !== '/api/agent') return json({ ok: false, error: 'Not found' }, 404);
     if (req.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { uocGioGiao } from '../worker/goma/delivery.ts';
+import { toolTaoDon, baoGiaResponse, kyBaoGia, maDon } from '../worker/goma/order.ts';
 import { tinhCoc, toolChuyenKhoan, toolUocGioGiao, toolGhiLienHe, timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy } from '../worker/goma/calc.ts';
 import { searchKb } from '../worker/goma/kb.ts';
@@ -57,6 +58,31 @@ out = await toolTraTon({ ma_hang: 'C202' }, ctx()); assert.equal(out.ket_qua[0].
 mock({ 'gas.test/img': [['Mã hàng', 'Thông tin hàng', 'Giá tiền', 'Đặc điểm nhận dạng', 'Link sản phẩm', 'Ảnh 1', 'Ảnh 2'], ['C201', 'x', '99.000', 'Màu đỏ, giá 99.000đ/m² nè', 'https://gomacarpet.com/p', 'https://gomacarpet.com/a.jpg', 'https://evil.test/b.jpg']] });
 const cx = ctx(); out = await toolTraAnh({ ma_hang: 'C201' }, cx);
 assert.ok(!JSON.stringify(out).includes('99.000') && !JSON.stringify(out).includes('99000')); assert.deepEqual(cx.images, ['https://gomacarpet.com/a.jpg']);
+
+// --- tạo đơn tự động: số tiền do code tính, trần 20 triệu ---
+{
+  const rows = [];
+  const db = { prepare: (sql) => ({ bind: (...v) => ({ run: async () => { if (/INSERT INTO orders/.test(sql)) rows.push(v); return {}; }, first: async () => (/FROM orders/.test(sql) ? { code: rows[0]?.[0], created_at: rows[0]?.[1], customer_name: rows[0]?.[3], phone: rows[0]?.[4], address: rows[0]?.[5], lines: rows[0]?.[6], tien_hang: rows[0]?.[7], tien_hang_vat: rows[0]?.[8], coc: rows[0]?.[9], ship_khach: rows[0]?.[10], km: rows[0]?.[11], xe: rows[0]?.[12], status: 'cho_coc' } : null), all: async () => ({ results: [] }) }) }), batch: async () => ({}) };
+  const tg = [];
+  globalThis.fetch = async (url, init) => { const u = String(url); if (u.includes('gas.test/ship')) return new Response('cb({"ok":true,"khoangCach":8,"phiGoc":100000,"phiSauGiam":90000})'); if (u.includes('api.telegram.org')) { tg.push(JSON.parse(init.body).text); return new Response('{"ok":true}'); } return new Response('{}'); };
+  const mk = () => ({ ...ctx({ DB: db, ADMIN_TOKEN: 'tok-test', TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: '1', BANK_ACCOUNTS: 'ABC|111222333|NGUYEN VAN A', ALLOWED_ORIGIN: 'https://site.test' }), events: [] });
+  const base = { danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }], dia_chi_giao: '1 Nguyễn Huệ, Q1', ten: 'Lan', sdt: '0912 345 678' };
+  assert.ok((await toolTaoDon({ ...base, sdt: '123' }, mk(), '1.1.1.1')).loi, 'sdt sai');
+  assert.ok((await toolTaoDon({ ...base, dia_chi_giao: '' }, mk(), '1.1.1.1')).loi, 'thiếu địa chỉ');
+  const big = await toolTaoDon({ ...base, danh_sach_hang: [{ ma_hang: 'C201', m2: 400 }] }, mk(), "1.1.1.1");
+  assert.match(big.loi, /tư vấn viên/); assert.equal(rows.length, 0, 'đơn lớn không tạo tự động');
+  const c1 = mk(); const r = await toolTaoDon({ ...base, tong_tien: 1 }, c1, '1.1.1.1');
+  assert.equal(r.ok, true); assert.equal(r.tien_hang_chua_vat, 9000000); assert.equal(r.tien_hang_co_vat, 9720000); assert.equal(r.so_tien_coc, 1944000);
+  assert.equal(r.khach_tra_tong, r.tien_hang_co_vat + r.khach_bu_ship); assert.match(r.ma_don, /^DH\d{6}-\d{4}$/); assert.equal(rows.length, 1);
+  assert.match(r.link_bao_gia, /^https:\/\/site\.test\/api\/bao-gia\?ma=DH\d{6}-\d{4}&k=[0-9a-f]{16}$/);
+  assert.equal(tg.length, 1); assert.match(tg[0], /Việc của anh/);
+  assert.ok((await toolTaoDon(base, c1, '1.1.1.1')).loi, 'mỗi chat một đơn');
+  const m = new URL(r.link_bao_gia); const page = await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test', BANK_ACCOUNTS: 'ABC|111222333|NGUYEN VAN A' }, m.searchParams.get('ma'), m.searchParams.get('k'));
+  assert.equal(page.status, 200); const html = await page.text(); assert.ok(html.includes('9.720.000') && html.includes('111222333'));
+  assert.equal((await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, m.searchParams.get('ma'), '0000000000000000')).status, 404, 'sai chữ ký');
+  assert.equal((await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, 'x', 'y')).status, 404);
+  assert.equal(maDon(Date.UTC(2026, 11, 25, 5), 0), 'DH261225-1000');
+}
 // --- thông số + RAG ---
 out = toolThongSo({ ma_hang: 'al-01' }, prices); assert.equal(out.dong, 'Shining'); assert.equal(out.gia_ban_chua_vat.mot_gia, 200000); assert.equal(out.quy_cach_dong_goi['Đóng thùng'].includes('24 tấm'), true);
 out = toolThongSo({ ma_hang: 'c1' }, prices); assert.match(out.luu_y, /ngừng/);
