@@ -40,17 +40,18 @@ const saveWho = (w: Who | null) => { try { if (w) localStorage.setItem(CK, JSON.
 const introFor = (w: Who | null): Msg[] => [
   { k: 'bot', text: `${w?.name ? `Chào ${w.name}, mình` : 'Xin chào, mình'} là trợ lý AI của Easy Carpet. Mình hỏi vài câu ngắn để biết bạn cần loại thảm nào, mất khoảng 30 giây.` },
 ];
+const freeIntro = (w: Who | null): Msg[] => [
+  { k: 'bot', text: `${w?.name ? `Chào ${w.name}, mình` : 'Xin chào, mình'} là trợ lý AI của Easy Carpet. Bạn cứ hỏi tự do: nhà bạn trải phòng nào, bao nhiêu mét vuông, thích kiểu nào, hay hỏi mã thảm, giá, phí ship, tồn kho. Mình trả lời ngắn gọn.` },
+];
 const askMsg = (k: string): Msg => ({ k: 'bot', text: qOf(k).title, chips: qOf(k).opts.map((o) => ({ v: o.v, label: o.label })), qk: k });
 
-export default function ChatWidget() {
-  const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
-  // Chỉ tắt lời thoại khi khách bấm ×, và chỉ đến khi tải lại trang.
-  const [quiet, setQuiet] = useState(false);
+// Phần lõi của khung chat: dùng cho nút nổi (mọi trang) và cho ô chat nhúng trong trang Tư vấn chọn thảm.
+function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?: () => void }) {
   const [who, setWho] = useState<Who | null>(() => loadWho());
   const [gate, setGate] = useState({ name: '', phone: '' });
   const [gateErr, setGateErr] = useState('');
-  const [msgs, setMsgs] = useState<Msg[]>(() => [...introFor(loadWho()), askMsg(KEYS[0])]);
+  const startMsgs = (w: Who | null): Msg[] => (embedded ? freeIntro(w) : [...introFor(w), askMsg(KEYS[0])]);
+  const [msgs, setMsgs] = useState<Msg[]>(() => startMsgs(loadWho()));
   const [answers, setAnswers] = useState<Answers>({});
   const [notes, setNotes] = useState<string[]>([]);
   const [text, setText] = useState('');
@@ -59,14 +60,10 @@ export default function ChatWidget() {
   const [lead, setLead] = useState({ name: '', phone: '', website: '' });
   const [leadErr, setLeadErr] = useState('');
   const [leadDone, setLeadDone] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy, open]);
-
-  if (pathname === '/bao-gia') return null;
-
-  const hush = () => setQuiet(true);
-  const openChat = () => setOpen(true);
+  // Cuộn trong khung chat, không cuộn cả trang (ô chat nhúng nằm giữa trang).
+  useEffect(() => { const b = boxRef.current; if (b) b.scrollTop = b.scrollHeight; }, [msgs, busy]);
 
   const next = (a: Answers, base: Msg[]) => {
     const k = KEYS.find((x) => !a[x]);
@@ -123,7 +120,7 @@ export default function ChatWidget() {
     setBusy(false);
   };
 
-  const restart = () => { try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } setMsgs([...introFor(who), askMsg(KEYS[0])]); setAnswers({}); setNotes([]); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
+  const restart = () => { try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } setMsgs(startMsgs(who)); setAnswers({}); setNotes([]); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
 
   const submitGate = (e: FormEvent) => {
     e.preventDefault();
@@ -132,21 +129,23 @@ export default function ChatWidget() {
     if (!phoneOk(gate.phone)) return setGateErr('Số điện thoại chưa đúng, bạn kiểm tra lại giúp mình.');
     const w = { name, phone: gate.phone.replace(/[\s.\-]/g, '') };
     saveWho(w); setWho(w); setGateErr('');
-    setMsgs([...introFor(w), askMsg(KEYS[0])]);
+    setMsgs(startMsgs(w));
   };
   const changeWho = () => { saveWho(null); setWho(null); setGate({ name: '', phone: '' }); setAnswers({}); setNotes([]); setLeadDone(false); try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } };
 
   const lastIdx = msgs.length - 1;
   return (
-    <div className="fixed bottom-4 right-4 z-50 print:hidden">
-      {open && (
-        <section aria-label="Trợ lý tư vấn" className="flex h-[min(34rem,calc(100vh-6rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl">
+        <section aria-label="Trợ lý tư vấn" className={`flex flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white ${embedded ? 'h-[34rem] max-h-[80vh] w-full shadow-sm' : 'h-[min(34rem,calc(100vh-6rem))] w-[min(23rem,calc(100vw-2rem))] shadow-2xl'}`}>
           <header className="flex items-center justify-between bg-brand px-4 py-3 text-white">
             <div><p className="font-semibold leading-tight">Trợ lý Easy Carpet</p><p className="text-xs text-white/80">{who ? <>Đang tư vấn cho {who.name || who.phone} · <button type="button" onClick={changeWho} className="underline">đổi</button></> : 'Trợ lý AI, trả lời trong vài câu'}</p></div>
-            <div className="flex gap-1">
-              <button onClick={() => setOpen(false)} aria-label="Thu gọn" className="rounded-full p-1.5 hover:bg-white/15"><Minus className="h-4 w-4" /></button>
-              <button onClick={() => { setOpen(false); restart(); }} aria-label="Đóng và làm lại" className="rounded-full p-1.5 hover:bg-white/15"><X className="h-4 w-4" /></button>
-            </div>
+            {embedded ? (
+              <button onClick={restart} className="rounded-full px-3 py-1 text-xs font-semibold hover:bg-white/15">Làm lại</button>
+            ) : (
+              <div className="flex gap-1">
+                <button onClick={() => onClose?.()} aria-label="Thu gọn" className="rounded-full p-1.5 hover:bg-white/15"><Minus className="h-4 w-4" /></button>
+                <button onClick={() => { onClose?.(); restart(); }} aria-label="Đóng và làm lại" className="rounded-full p-1.5 hover:bg-white/15"><X className="h-4 w-4" /></button>
+              </div>
+            )}
           </header>
 
           {!who ? (
@@ -160,7 +159,7 @@ export default function ChatWidget() {
               <p className="text-[11px] text-stone-500">Thông tin chỉ dùng để tư vấn và liên hệ về nhu cầu của bạn, lưu trong trình duyệt của bạn và trong hội thoại để tư vấn viên hỗ trợ.</p>
             </form>
           ) : (<>
-          <div className="flex-1 space-y-3 overflow-y-auto bg-stone-50 p-3 text-sm">
+          <div ref={boxRef} className="flex-1 space-y-3 overflow-y-auto bg-stone-50 p-3 text-sm">
             {msgs.map((m, i) => {
               if (m.k === 'me') return <div key={i} className="flex justify-end"><p className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.text}</p></div>;
               if (m.k === 'bot') return (
@@ -184,8 +183,8 @@ export default function ChatWidget() {
                     <p className="text-lg font-bold text-teal-950">{r.kindLabel}</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-4 text-teal-950/90">{r.reasons.slice(0, 2).map((x) => <li key={x}>{x}</li>)}</ul>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                      {r.picks.slice(0, 1).map((p) => <Link key={p.name} to={p.to} onClick={() => setOpen(false)} className="font-semibold text-brand underline">{p.name}</Link>)}
-                      <Link to="/tu-van" onClick={() => setOpen(false)} className="font-semibold text-brand underline">Xem đầy đủ</Link>
+                      {r.picks.slice(0, 1).map((p) => <Link key={p.name} to={p.to} onClick={() => onClose?.()} className="font-semibold text-brand underline">{p.name}</Link>)}
+                      {!embedded && <Link to="/tu-van" onClick={() => onClose?.()} className="font-semibold text-brand underline">Xem đầy đủ</Link>}
                     </div>
                   </div>
                 );
@@ -204,7 +203,7 @@ export default function ChatWidget() {
                       {leadErr && <p className="text-xs text-red-700">{leadErr}</p>}
                       <div className="flex gap-2">
                         <button disabled={busy} className="rounded-lg bg-brand px-4 py-2 font-semibold text-white disabled:opacity-60">Gửi cho tư vấn viên</button>
-                        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-stone-300 px-3 py-2 font-semibold">Không cần</button>
+                        {!embedded && <button type="button" onClick={() => onClose?.()} className="rounded-lg border border-stone-300 px-3 py-2 font-semibold">Không cần</button>}
                       </div>
                     </form>
                   )}
@@ -213,7 +212,6 @@ export default function ChatWidget() {
               );
             })}
             {busy && <p className="text-stone-500">Đang trả lời...</p>}
-            <div ref={endRef} />
           </div>
 
           <form onSubmit={sendText} className="flex items-center gap-2 border-t border-stone-200 bg-white p-2">
@@ -223,9 +221,25 @@ export default function ChatWidget() {
           <p className="bg-white px-3 pb-2 text-[11px] text-stone-400">Cuộc trò chuyện được lưu để tư vấn viên hỗ trợ bạn tốt hơn.</p>
           </>)}
         </section>
-      )}
+  );
+}
 
-      {!open && <Mascot quiet={quiet} onOpen={openChat} onHush={hush} />}
+// Nút nổi (mascot) + khung chat ở mọi trang. Trang Báo giá không hiện, trang Tư vấn chọn thảm có ô chat nhúng riêng.
+export default function ChatWidget() {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  // Chỉ tắt lời thoại khi khách bấm ×, và chỉ đến khi tải lại trang.
+  const [quiet, setQuiet] = useState(false);
+  // Ẩn (không gỡ) ở trang Báo giá và Tư vấn chọn thảm để giữ nguyên cuộc trò chuyện khi khách quay lại trang khác.
+  const hide = pathname === '/bao-gia' || pathname === '/tu-van';
+  return (
+    <div className={`fixed bottom-4 right-4 z-50 print:hidden ${hide ? 'hidden' : ''}`}>
+      <div className={open ? '' : 'hidden'}><ChatCore onClose={() => setOpen(false)} /></div>
+      {!open && <Mascot quiet={quiet} onOpen={() => setOpen(true)} onHush={() => setQuiet(true)} />}
     </div>
   );
+}
+
+export function EmbeddedChat() {
+  return <ChatCore embedded />;
 }

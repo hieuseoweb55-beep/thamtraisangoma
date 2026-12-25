@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react';
 import { useSeo } from '../lib/seo';
 import { L, Q, recommend } from '../lib/advise';
+import { EmbeddedChat } from '../components/ChatWidget';
 
 export default function Advise() {
   useSeo('Tư vấn chọn thảm theo nhu cầu', 'Trả lời vài câu hỏi ngắn về nơi trải, diện tích, mức đi lại và sở thích để biết nên chọn thảm cuộn, thảm tấm hay thảm trang trí.', '/tu-van');
@@ -21,7 +22,13 @@ export default function Advise() {
       <h1 className="text-3xl font-bold">Tư vấn chọn thảm</h1>
       <p className="mt-2 text-stone-600">Bảy câu hỏi ngắn để hiểu bạn đang cần gì. Không cần đăng ký, không cần để lại số điện thoại.</p>
 
-      <div className="mt-6 h-2 overflow-hidden rounded-full bg-stone-300" aria-hidden>
+      <section className="mt-6" aria-label="Hỏi trợ lý AI">
+        <h2 className="mb-2 text-lg font-bold">Hoặc hỏi thẳng trợ lý AI</h2>
+        <EmbeddedChat />
+      </section>
+
+      <p className="mt-8 text-sm font-semibold text-stone-500">Hoặc trả lời các câu hỏi nhanh bên dưới</p>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-300" aria-hidden>
         <div className="h-full bg-brand transition-all" style={{ width: `${(Math.min(step, Q.length) / Q.length) * 100}%` }} />
       </div>
 
