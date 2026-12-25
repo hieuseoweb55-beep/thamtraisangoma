@@ -175,7 +175,11 @@ export default {
     if (path.startsWith('/api/admin/')) {
       const aip = req.headers.get('CF-Connecting-IP') || 'unknown';
       // đếm mỗi lần gọi, tối đa 120 lần mỗi giờ mỗi IP (kể cả gọi đúng) để chặn dò mã
-      return handleAdmin(req, env, path, (i) => limited(i + ':admin', 120), aip);
+      try {
+        return await handleAdmin(req, env, path, (i) => limited(i + ':admin', 120), aip);
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: 'Lỗi máy chủ: ' + String((e as Error)?.message || e).slice(0, 200) }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+      }
     }
     if (path === '/api/ton-kho') return req.method === 'GET' ? stockResponse(env, ctx) : json({ ok: false, error: 'Method not allowed' }, 405);
     if (path !== '/api/quote' && path !== '/api/chat' && path !== '/api/lead' && path !== '/api/agent') return json({ ok: false, error: 'Not found' }, 404);

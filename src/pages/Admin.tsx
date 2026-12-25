@@ -20,8 +20,10 @@ export default function Admin() {
 
   const api = useCallback(async (path: string, init?: RequestInit) => {
     const r = await fetch(path, { ...init, headers: { ...(init?.headers || {}), Authorization: 'Bearer ' + token } });
-    const j = await r.json().catch(() => null);
-    if (!r.ok || !j?.ok) throw new Error(j?.error === 'admin_off' ? 'Chưa bật trang quản trị (thiếu ADMIN_TOKEN hoặc D1).' : j?.error || 'Lỗi');
+    const raw = await r.text();
+    let j: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
+    try { j = JSON.parse(raw); } catch { j = null; }
+    if (!r.ok || !j?.ok) throw new Error(j?.error === 'admin_off' ? 'Chưa bật trang quản trị (thiếu ADMIN_TOKEN hoặc D1).' : j?.error || `Lỗi HTTP ${r.status}: ${raw.replace(/<[^>]+>/g, ' ').trim().slice(0, 160) || '(không có nội dung)'}`);
     return j;
   }, [token]);
 
