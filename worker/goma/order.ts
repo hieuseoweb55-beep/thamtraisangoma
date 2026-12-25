@@ -1,7 +1,8 @@
 // Tạo đơn tự động cho đơn nhỏ: mọi con số do code tính, AI chỉ truyền mã hàng, m², địa chỉ, tên và SĐT.
 import catalog from '../../src/data/catalog.json' with { type: 'json' };
 import { ensureSchema, type D1Like } from '../hub/db.ts';
-import { timSanPham, tinhDon, toolTinhGiaShip, tinhCoc, parsePrices, toolChuyenKhoan, type ToolCtx } from './tools.ts';
+import { timSanPham, tinhDon, toolTinhGiaShip, tinhCoc, parsePrices, toolChuyenKhoan, chuanHoaMa, type ToolCtx } from './tools.ts';
+import { dongHang, bacGia } from './calc.ts';
 
 export const TRAN_DON_TU_DONG = 20_000_000; // tiền hàng gồm VAT, trên mức này chuyển cho người xử lý
 type Args = Record<string, unknown>;
@@ -142,4 +143,50 @@ export async function baoGiaResponse(env: { DB?: D1Like; ADMIN_TOKEN?: string; B
 <div class="box"><b>Cọc giữ hàng: ${fmt(o.coc)}</b><br><small>Giao tận nơi cần cọc trước. Kho giữ hàng và lên lịch giao sau khi đã nhận cọc.</small>${bank.tai_khoan ? '<br>' + bank.tai_khoan.map((t) => `${esc(t.ngan_hang)}: ${esc(t.so_tai_khoan)} · ${esc(t.chu_tai_khoan)}`).join('<br>') + `<br>Nội dung chuyển khoản: <b>${esc(bank.noi_dung_chuyen_khoan)}</b>` : ''}</div>
 <p><small>Giá và thời gian giao có thể thay đổi nếu địa chỉ hoặc số lượng đổi. Ảnh và màu thảm trên website là minh họa, màu thực tế có thể khác đôi chút.</small></p><p class="np"><a href="?ma=${esc(o.code)}&k=${esc(k)}&dl=1" download><button>Tải về</button></a> <a href="/api/phieu-giao?ma=${esc(o.code)}&k=${esc(k)}"><button>Phiếu giao hàng</button></a> <button onclick="print()">In / lưu PDF</button></p></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...(dl ? { 'Content-Disposition': `attachment; filename="bao-gia-${o.code}.html"` } : {}) } });
+}
+
+// ---- bảng giá theo số lượng ----
+const BAC_TEN = ['Dưới 20 m²', '20 đến 100 m²', '101 đến 200 m²', '201 đến 299 m²', '300 đến 499 m²', '500 đến 699 m²', '700 đến 899 m²', 'Từ 900 m²'];
+const BAC_VD = [10, 20, 101, 201, 300, 500, 700, 900];
+const maBG = (s: unknown) => String(s ?? '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 20);
+const okMaBG = (s: string) => /^[A-Z0-9\-]{1,20}$/.test(s);
+
+export async function toolGuiBangGia(args: Record<string, unknown>, ctx: ToolCtx) {
+  const ma = maBG(args.ma_hang);
+  const p = okMaBG(ma) ? timSanPham(ma) : null;
+  const prices = parsePrices(ctx.env.PRICES_JSON);
+  if (!p || !prices) return { loi: 'Không tìm thấy mã hoặc chưa có giá. Nói khách em kiểm tra rồi báo lại, không tự đặt giá.' };
+  const t = prices.bac[dongHang(p.id)];
+  if (!t) { const g = prices.one[p.id]; return g ? { ten: p.name, mot_gia: `${fmt(g)}/m² chưa VAT cho mọi số lượng`, ghi_chu: 'Mã này không giảm theo số lượng, không cần bảng giá.' } : { loi: 'Mã này chưa có giá, báo liên hệ.' }; }
+  const secret = ctx.env.ADMIN_TOKEN || '';
+  const base = (ctx.env.ALLOWED_ORIGIN || 'https://thamtraisangoma.io.vn').replace(/\/$/, '');
+  const k = secret ? await kyBaoGia(secret, 'BG-' + chuanHoaMa(ma)) : '';
+  return {
+    ten: p.name,
+    bang: t.filter((g) => g > 0).map((g, i) => `${BAC_TEN[i]}: ${fmt(g)}/m²${i > 0 && t[0] > g ? `, rẻ hơn ${fmt(t[0] - g)}/m²` : ''}`),
+    link_bang_gia: k ? `${base}/api/bang-gia?ma=${encodeURIComponent(ma)}&k=${k}` : '',
+    huong_dan: 'Gửi nguyên link_bang_gia cho khách (khách bấm xem hoặc tải về), kèm một câu nói giá giảm dần khi mua nhiều. Nói thêm 1 đến 2 mức giá từ trường bang nếu cần. Giá chưa VAT, chưa gồm ship.',
+  };
+}
+
+export async function bangGiaResponse(env: { ADMIN_TOKEN?: string; PRICES_JSON?: string }, ma0: string, k: string, dl = false): Promise<Response> {
+  const bad = new Response('Không tìm thấy bảng giá.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  const ma = maBG(ma0);
+  if (!env.ADMIN_TOKEN || !okMaBG(ma) || !/^[0-9a-f]{16}$/.test(k)) return bad;
+  if (k !== (await kyBaoGia(env.ADMIN_TOKEN, 'BG-' + chuanHoaMa(ma)))) return bad;
+  const p = timSanPham(ma), prices = parsePrices(env.PRICES_JSON);
+  const t = p && prices ? prices.bac[dongHang(p.id)] : null;
+  if (!p || !t) return bad;
+  const anh = anhTheoMa(ma);
+  const rows = t.map((g, i) => ({ g, i })).filter((x) => x.g > 0);
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Bảng giá theo số lượng - Easy Carpet</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#1c1917}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border-bottom:1px solid #e7e5e4;padding:8px;text-align:left}td.r,th.r{text-align:right}.box{background:#fafaf9;border:1px solid #e7e5e4;border-radius:8px;padding:12px;margin:12px 0}.g{color:#0f766e;font-weight:600}small{color:#57534e}@media print{.np{display:none}}</style></head><body>
+<h1>Bảng giá theo số lượng</h1><small>Easy Carpet · Hotline/Zalo/Telegram 0995 858 122</small>
+<p style="display:flex;gap:12px;align-items:center">${anh ? `<img src="${esc(anh)}" alt="${esc(ma)}" width="88" height="88" referrerpolicy="no-referrer" style="object-fit:cover;border-radius:8px">` : ''}<span><b>${esc(p.name)}</b><br><small>Mã khách hỏi: ${esc(ma)}. Bảng này áp dụng chung cho cả dòng hàng.</small></span></p>
+<table><tr><th>Số lượng mua</th><th class="r">Đơn giá/m² (chưa VAT)</th><th class="r">Rẻ hơn giá dưới 20 m²</th><th class="r">Ví dụ</th></tr>${rows.map(({ g, i }) => `<tr><td>${esc(BAC_TEN[i])}</td><td class="r"><b>${fmt(g)}</b></td><td class="r ${i > 0 ? 'g' : ''}">${i > 0 && t[0] > g ? 'rẻ hơn ' + fmt(t[0] - g) + '/m²' : '-'}</td><td class="r"><small>${BAC_VD[i]} m² = ${fmt(BAC_VD[i] * g)}${i > 0 && t[0] > g ? `<br>tiết kiệm ${fmt(BAC_VD[i] * (t[0] - g))}` : ''}</small></td></tr>`).join('')}</table>
+<div class="box"><b>Mua càng nhiều, giá càng tốt.</b> Giá tính theo tổng m² cùng dòng hàng trong một đơn, mua thêm tới mốc kế tiếp là đơn giá giảm cho toàn bộ đơn.</div>
+<p><small>Giá chưa VAT 8%, chưa gồm phí giao hàng. Giá tham khảo, tư vấn viên xác nhận lại khi chốt đơn. Ảnh và màu thảm trên website là minh họa, màu thực tế có thể khác đôi chút.</small></p>
+<p class="np"><a href="?ma=${esc(ma)}&k=${esc(k)}&dl=1" download><button>Tải về</button></a> <button onclick="print()">In / lưu PDF</button></p></body></html>`;
+  void bacGia;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...(dl ? { 'Content-Disposition': `attachment; filename="bang-gia-${ma}.html"` } : {}) } });
 }

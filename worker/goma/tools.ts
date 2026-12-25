@@ -86,6 +86,30 @@ export function tinhCoc(tienHangCoVat: number) {
   return { ty_le: '30% hoặc trả hết', so_tien_coc: lam(30), hoac_tra_het: v };
 }
 
+const NGUONG_TIEP = [20, 101, 201, 300, 500, 700, 900];
+const BAC_NHAN = ['dưới 20 m²', '20 đến 100 m²', '101 đến 200 m²', '201 đến 299 m²', '300 đến 499 m²', '500 đến 699 m²', '700 đến 899 m²', 'từ 900 m²'];
+
+/** Câu báo giá viết sẵn bằng code: đơn giá/m², số m², thành tiền, bậc giá và rẻ hơn bao nhiêu so với giá dưới 20 m². Trợ lý chỉ việc đọc lại. */
+export function dienGiaiGia(items: CartItem[], prices: Prices): string[] {
+  const tong: Record<string, number> = {};
+  for (const i of items) tong[dongHang(i.product.id)] = (tong[dongHang(i.product.id)] || 0) + i.quantity;
+  return items.map((i) => {
+    const dong = dongHang(i.product.id);
+    const t = prices.bac[dong];
+    const m2 = Math.round(i.quantity * 100) / 100;
+    const head = `${i.product.name}: giá ${fmt(i.price)}/m² x ${m2} m² = ${fmt(i.quantity * i.price)} chưa VAT.`;
+    if (!t) return `${head} Mã này một giá cho mọi số lượng.`;
+    const bac = bacGia(tong[dong]), base = t[0];
+    const chung = tong[dong] !== i.quantity ? ` (bậc giá tính theo tổng ${Math.round(tong[dong] * 100) / 100} m² cùng dòng trong đơn)` : '';
+    let out = head;
+    if (bac > 0 && base > i.price) out += ` Đơn nằm trong khoảng ${BAC_NHAN[bac]}${chung} nên được giá ${fmt(i.price)}/m², rẻ hơn ${fmt(base - i.price)}/m² so với giá dưới 20 m² (${fmt(base)}/m²), tiết kiệm ${fmt((base - i.price) * i.quantity)} cho ${m2} m².`;
+    else if (bac === 0 && t[1] > 0 && t[1] < base) out += ' Đây là giá cho đơn dưới 20 m².';
+    const nx = t[bac + 1], need = NGUONG_TIEP[bac];
+    if (nx > 0 && nx < i.price && need) out += ` Nếu lấy từ ${need} m² trở lên${tong[dong] < need ? ` (thêm ${Math.round((need - tong[dong]) * 100) / 100} m² nữa)` : ''} thì giá còn ${fmt(nx)}/m², rẻ hơn ${fmt(i.price - nx)}/m² nữa.`;
+    return out;
+  });
+}
+
 export async function toolTinhGiaShip(args: Args, ctx: ToolCtx) {
   const prices = parsePrices(ctx.env.PRICES_JSON);
   if (!prices) return { loi: 'Hệ thống giá chưa sẵn sàng. Nói khách em kiểm tra rồi báo lại.' };
@@ -98,8 +122,8 @@ export async function toolTinhGiaShip(args: Args, ctx: ToolCtx) {
   const coGhiDe = ghiDe > 0;
   if (!coGhiDe && args.xac_nhan_gia_niem_yet !== true) {
     return {
-      can_xac_nhan_gia: true, chi_tiet: chiTiet, gia_chua_vat: Math.round(giaNiemYet),
-      huong_dan: 'Đọc chi_tiet và gia_chua_vat cho khách, hỏi khách có đồng ý giá này không rồi mới tính xe và ship. Khách đồng ý thì gọi lại với xac_nhan_gia_niem_yet=true.',
+      can_xac_nhan_gia: true, chi_tiet: chiTiet, dien_giai: dienGiaiGia(items, prices), gia_chua_vat: Math.round(giaNiemYet),
+      huong_dan: 'Đọc lại đúng dien_giai cho khách (đơn giá/m², số m², thành tiền, bậc giá và rẻ hơn bao nhiêu), nói thêm tổng gia_chua_vat nếu có nhiều mã, rồi hỏi khách có đồng ý giá này không rồi mới tính xe và ship. Khách đồng ý thì gọi lại với xac_nhan_gia_niem_yet=true.',
     };
   }
   const tongBill = coGhiDe ? ghiDe : giaNiemYet;
@@ -107,6 +131,7 @@ export async function toolTinhGiaShip(args: Args, ctx: ToolCtx) {
   const r = tinhDonHang(items.map((i) => ({ ...i, price: i.price * tiLe, manual: true })), prices);
   if (!r) return { loi: 'Không tính được đơn.' };
   const out: Record<string, unknown> = {
+    dien_giai: dienGiaiGia(items, prices),
     xe: r.actLabel, tong_bill_chua_vat: Math.round(tongBill), tong_bill_co_vat: Math.round(tongBill * 1.08),
     coc: { ...tinhCoc(tongBill * 1.08), cach_tinh: 'trên tiền hàng gồm VAT 8%, không gồm ship' },
   };
@@ -285,6 +310,7 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx, ip: string
     case 'tim_hang': return toolTimHang(args, parsePrices(ctx.env.PRICES_JSON), await loadVision(ctx.env.DB));
     case 'tra_kien_thuc': return { ket_qua: searchKb(String(args.cau_hoi ?? '')) };
     case 'ghi_lien_he': return toolGhiLienHe(args, ctx, ip);
+    case 'gui_bang_gia': return (await import('./order.ts')).toolGuiBangGia(args, ctx);
     case 'tao_don': return (await import('./order.ts')).toolTaoDon(args, ctx, ip);
     default: return { loi: 'Công cụ không tồn tại.' };
   }
@@ -301,6 +327,7 @@ export const TOOL_DECLS = [
   { name: 'tra_anh', description: 'Ảnh và đặc điểm nhận dạng của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
   { name: 'tim_hang', description: 'Tìm mã hàng theo tiêu chí khi khách hỏi chung chung (màu, loại, dòng hàng, giá rẻ). Chỉ trả mã có thật và giá bán. Màu chỉ có dữ liệu cho một số mã. Luôn gọi công cụ này thay vì tự nghĩ ra mã.', parameters: { type: 'object', properties: { loai: { type: 'string', description: 'cuon, tam hoặc trang tri' }, mau: { type: 'string', description: 'ví dụ xám, đỏ, xanh, vàng, nâu, đen' }, dong: { type: 'string', description: 'tên dòng hàng, ví dụ Rainbow, Sapphire' }, kieu: { type: 'string', description: 'tron hoặc hoa van' }, gia_toi_da: N, sap_xep: { type: 'string', description: 'gia_tang để xếp từ rẻ đến đắt' } } } },
   { name: 'tra_kien_thuc', description: 'Tra chính sách và kiến thức bán hàng: cọc, đổi trả, thi công, bộ mẫu, tính mét dài, mốc giá, chống cháy, chọn thảm.', parameters: { type: 'object', properties: { cau_hoi: S }, required: ['cau_hoi'] } },
+  { name: 'gui_bang_gia', description: 'Tạo link bảng giá theo số lượng (giá giảm dần khi mua nhiều m²) của dòng hàng chứa một mã, có nút xem và tải về. Gọi khi khách hỏi bảng giá, giá theo số lượng, mua nhiều có rẻ hơn không, hoặc xin file giá để gửi người khác. Chỉ gửi link trả về, không tự viết lại bảng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
   { name: 'tao_don', description: 'Tạo đơn thật (chờ cọc) cho đơn có tiền hàng gồm VAT không quá 20 triệu, khi khách đã đồng ý giá và ship và muốn đặt. Code tự tính lại mọi số tiền, không truyền số tiền vào. Trả mã đơn, tổng tiền, tiền cọc, link báo giá và tài khoản chuyển cọc. lich_giao là ngày và khoảng giờ khách muốn nhận (hoặc giao ngay), phải hỏi khách trước. Chỉ gọi một lần mỗi cuộc chat. Đơn lớn hơn 20 triệu thì dùng ghi_lien_he với chot_don=true.', parameters: { type: 'object', properties: { danh_sach_hang: { type: 'array', items: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang', 'm2'] } }, dia_chi_giao: S, ten: S, sdt: S, lich_giao: S }, required: ['danh_sach_hang', 'dia_chi_giao', 'sdt', 'lich_giao'] } },
   { name: 'ghi_lien_he', description: 'Ghi tên và số điện thoại khách để bên bán liên hệ lại (gửi mẫu, giữ hàng, đơn lớn). Chỉ gọi khi khách đã cho số. Khi khách đã đồng ý giá và ship và muốn đặt, gọi thêm một lần với chot_don=true, ghi_chu ghi đủ mã, m², tiền hàng, địa chỉ, ship khách bù.', parameters: { type: 'object', properties: { ten: S, sdt: S, ghi_chu: S, chot_don: { type: 'boolean' } }, required: ['sdt', 'ghi_chu'] } },
 ];

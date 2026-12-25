@@ -275,10 +275,11 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
               if (m.k === 'me') return <div key={i} className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.img && <img src={m.img} alt="Ảnh bạn đã gửi" className="mb-1.5 max-h-40 rounded-lg" />}<p>{m.text}</p></div></div>;
               if (m.k === 'bot') return (
                 <div key={i}>
-                  {(() => {                    const q = m.text.match(/https?:\/\/[^\s]+\/api\/bao-gia\?ma=DH\d{6}-\d{4}&k=[0-9a-f]{16}/);
+                  {(() => {                    const q = m.text.match(/https?:\/\/[^\s]+\/api\/(?:bao-gia\?ma=DH\d{6}-\d{4}|bang-gia\?ma=[A-Za-z0-9%\-]{1,30})&k=[0-9a-f]{16}/);
+                    const isBG = !!q && q[0].includes('/api/bang-gia');
                     const body = q ? m.text.replace(q[0], '').replace(/[ \t]+([.,;:])/g, '$1').replace(/\n{3,}/g, '\n\n').trim() : m.text;
                     return <div className="max-w-[85%]"><p className="whitespace-pre-line rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3 py-2">{body}</p>
-                      {q && <div className="mt-2 flex gap-2"><a href={q[0]} target="_blank" rel="noopener noreferrer" className="rounded-full bg-brand px-3 py-1.5 font-semibold text-white">Xem báo giá</a><a href={q[0] + '&dl=1'} download className="rounded-full border border-brand bg-white px-3 py-1.5 font-semibold text-brand">Tải về</a></div>}</div>;
+                      {q && <div className="mt-2 flex gap-2"><a href={q[0]} target="_blank" rel="noopener noreferrer" className="rounded-full bg-brand px-3 py-1.5 font-semibold text-white">{isBG ? 'Xem bảng giá' : 'Xem báo giá'}</a><a href={q[0] + '&dl=1'} download className="rounded-full border border-brand bg-white px-3 py-1.5 font-semibold text-brand">Tải về</a></div>}</div>;
                   })()}
                   {m.imgs && m.imgs.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{m.imgs.map((u) => <img key={u} src={u} alt="Mẫu thảm" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 rounded-lg border border-stone-200 object-cover" />)}</div>}
                   {m.chips && i === lastIdx && (

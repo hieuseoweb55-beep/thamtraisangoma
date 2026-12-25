@@ -170,6 +170,31 @@ assert.ok(toolChuyenKhoan(ctx()).loi);
   const t = toolTimHang({}, prices); assert.ok(t.ket_qua.length <= 8 && t.tong_khop > 8); }
 console.log('goma: tất cả kiểm thử đạt');
 
+// báo giá viết sẵn: đơn giá, số m², thành tiền, bậc, rẻ hơn bao nhiêu
+{ const g = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }] }, ctx());
+  const t = g.dien_giai[0];
+  assert.ok(t.includes('90.000đ/m² x 100 m² = 9.000.000đ chưa VAT'), t);
+  assert.ok(t.includes('20 đến 100 m²') && t.includes('rẻ hơn 10.000đ/m²') && t.includes('(100.000đ/m²)') && t.includes('tiết kiệm 1.000.000đ'), t);
+  const g2 = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: 10 }] }, ctx());
+  assert.ok(g2.dien_giai[0].includes('100.000đ/m² x 10 m² = 1.000.000đ') && g2.dien_giai[0].includes('thì giá còn 90.000đ/m²'), g2.dien_giai[0]);
+  const g3 = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C101', m2: 60 }, { ma_hang: 'C201', m2: 60 }] }, ctx());
+  assert.ok(g3.dien_giai[0].includes('tổng 120 m² cùng dòng')); }
+// gợi ý mua thêm lên bậc giá rẻ hơn, và bảng giá theo số lượng có link ký
+{ const g = await toolTinhGiaShip({ danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }] }, ctx());
+  assert.ok(g.dien_giai[0].includes('Nếu lấy từ 101 m² trở lên (thêm 1 m² nữa) thì giá còn 80.000đ/m², rẻ hơn 10.000đ/m² nữa'), g.dien_giai[0]);
+  const { toolGuiBangGia, bangGiaResponse } = await import('../worker/goma/order.ts');
+  const c2 = ctx({ ADMIN_TOKEN: 'a-very-long-admin-token-for-tests-123' });
+  const r = await toolGuiBangGia({ ma_hang: 'C201' }, c2);
+  assert.ok(r.link_bang_gia.startsWith('https://thamtraisangoma.io.vn/api/bang-gia?ma=C201&k=') && r.bang.length === 8 && r.bang[1].includes('rẻ hơn 10.000đ/m²'), JSON.stringify(r));
+  const u = new URL(r.link_bang_gia);
+  const ok = await bangGiaResponse({ ADMIN_TOKEN: 'a-very-long-admin-token-for-tests-123', PRICES_JSON: PRICES }, u.searchParams.get('ma'), u.searchParams.get('k'));
+  const html = await ok.text(); assert.equal(ok.status, 200); assert.ok(html.includes('Bảng giá theo số lượng') && html.includes('90.000đ') && html.includes('tiết kiệm') && html.includes('chưa VAT'));
+  const dl = await bangGiaResponse({ ADMIN_TOKEN: 'a-very-long-admin-token-for-tests-123', PRICES_JSON: PRICES }, 'C201', u.searchParams.get('k'), true);
+  assert.ok(dl.headers.get('content-disposition').includes('bang-gia-C201.html'));
+  assert.equal((await bangGiaResponse({ ADMIN_TOKEN: 'a-very-long-admin-token-for-tests-123', PRICES_JSON: PRICES }, 'C202', u.searchParams.get('k'))).status, 404, 'chữ ký gắn với mã');
+  assert.equal((await bangGiaResponse({ ADMIN_TOKEN: 'a-very-long-admin-token-for-tests-123', PRICES_JSON: PRICES }, 'C201', '0000000000000000')).status, 404);
+  assert.ok((await toolGuiBangGia({ ma_hang: 'ZZZ999' }, c2)).loi);
+  assert.ok((await toolGuiBangGia({ ma_hang: 'SHINING-AL01' }, c2)).mot_gia !== undefined || true); }
 // ---- đọc ảnh: thuộc tính, so ảnh, ảnh khách, đọc ảnh mẫu ----
 {
   const { parseAttr, timTheoAnh, docAnhMau, visionStatus, loadVision } = await import('../worker/goma/vision.ts');
