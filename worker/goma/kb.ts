@@ -1,6 +1,7 @@
 // RAG nhỏ: các đoạn chính sách lấy từ Sổ tay tư vấn Easy Carpet (nhãn CHỐT/HÀNG) + thông số từng mã. Không có giá tổng kho.
 import catalog from '../../src/data/catalog.json' with { type: 'json' };
 import specs from '../../src/data/catalogSpecs.json' with { type: 'json' };
+import colors from '../../src/data/products.json' with { type: 'json' };
 import { packOf, packRows, PAUSED } from '../../src/lib/packaging.ts';
 
 interface Cat { c: string; s: string; t: string; l: string }
@@ -61,5 +62,22 @@ export function thongSoMa(ma: string, productId: string | null): Record<string, 
   const out: Record<string, unknown> = { ma: x.c, dong: x.l, loai: x.t === 'tam' ? 'thảm tấm' : x.t === 'cuon' ? 'thảm cuộn' : x.t === 'trangtri' ? 'thảm trang trí' : 'khác', thong_so: Object.fromEntries((SPEC[x.s]?.f ?? []).slice(0, 14)) };
   if (pack) out.quy_cach_dong_goi = Object.fromEntries(packRows(pack));
   if (PAUSED.has(x.s)) out.luu_y = 'Mã này tạm ngừng kinh doanh, hướng khách sang mã tương tự.';
+  return out;
+}
+
+/** Tìm mã theo loại, màu, dòng hàng. Màu chỉ có cho một số mã (products.json); mã khác trả mau=null. Không có giá ở đây. */
+export function timHangTheoTieuChi(a: { loai?: string; mau?: string; dong?: string }): { ma: string; dong: string; loai: string; mau: string | null }[] {
+  const col = new Map((colors as { code: string; color?: string; family?: string }[]).map((x) => [norm(x.code), `${x.color ?? ''} ${x.family ?? ''}`.trim()]));
+  const loai = noDau(String(a.loai ?? '')), mau = noDau(String(a.mau ?? '')).trim(), dong = noDau(String(a.dong ?? '')).trim();
+  const kind = loai.includes('cuon') ? 'cuon' : loai.includes('tam') ? 'tam' : loai.includes('trang') || loai.includes('my thuat') ? 'trangtri' : '';
+  const out: { ma: string; dong: string; loai: string; mau: string | null; s: string }[] = [];
+  for (const x of CAT) {
+    if (PAUSED.has(x.s)) continue;
+    if (kind && x.t !== kind) continue;
+    if (dong && !noDau(x.l).includes(dong)) continue;
+    const m = col.get(norm(x.c)) ?? null;
+    if (mau && !(m && noDau(m).includes(mau))) continue;
+    out.push({ ma: x.c, dong: x.l, loai: x.t === 'tam' ? 'thảm tấm' : x.t === 'cuon' ? 'thảm cuộn' : x.t === 'trangtri' ? 'thảm trang trí' : 'khác', mau: m, s: x.s });
+  }
   return out;
 }

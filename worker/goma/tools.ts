@@ -3,7 +3,7 @@ import type { D1Like } from "../hub/db.ts";
 import { PRODUCTS, type Prod } from './products.ts';
 import { uocGioGiao, type XeKey } from './delivery.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy, dongHang, bacGia, LOAI_XE, type CartItem, type Prices } from './calc.ts';
-import { searchKb, thongSoMa } from './kb.ts';
+import { searchKb, thongSoMa, timHangTheoTieuChi } from './kb.ts';
 
 export interface ToolEnv {
   PRICES_JSON?: string; GAS_SHIP_URL?: string; GAS_STOCK_URL?: string; GAS_IMG_URL?: string;
@@ -213,6 +213,25 @@ export function toolThongSo(args: Args, prices: Prices | null) {
   return out;
 }
 
+/** Tìm mã theo màu/loại/dòng và giá bán (đ/m², chưa VAT, bậc dưới 20 m²). Chỉ trả mã có thật trong danh mục. */
+export function toolTimHang(args: Args, prices: Prices | null) {
+  const gia = (ma: string) => {
+    const p = timSanPham(ma);
+    if (!p || !prices) return 0;
+    return prices.bac[dongHang(p.id)]?.[0] ?? prices.one[p.id] ?? 0;
+  };
+  const max = num(args.gia_toi_da);
+  let ds = timHangTheoTieuChi({ loai: String(args.loai ?? ''), mau: String(args.mau ?? ''), dong: String(args.dong ?? '') }).map((x) => ({ ma: x.ma, dong: x.dong, loai: x.loai, mau: x.mau, gia_tu_m2: gia(x.ma) }));
+  if (isFinite(max) && max > 0) ds = ds.filter((x) => x.gia_tu_m2 > 0 && x.gia_tu_m2 <= max);
+  if (args.sap_xep === 'gia_tang') ds.sort((a, b) => (a.gia_tu_m2 || 1e12) - (b.gia_tu_m2 || 1e12));
+  const tong = ds.length;
+  return {
+    tong_khop: tong,
+    ket_qua: ds.slice(0, 8).map((x) => ({ ...x, gia_tu_m2: x.gia_tu_m2 ? `${fmt(x.gia_tu_m2)}/m² chưa VAT (đơn dưới 20 m², đơn lớn rẻ hơn theo bậc)` : 'liên hệ, chưa có giá' })),
+    ghi_chu: tong === 0 ? 'Không có mã khớp trong dữ liệu. Không được tự nghĩ ra mã; nói em kiểm tra rồi báo lại hoặc mời xem mẫu thực.' : 'Chỉ được nêu các mã trong kết quả này. mau=null nghĩa là chưa có dữ liệu màu của mã đó, đừng khẳng định màu, dùng tra_anh để xem hoặc mời xem mẫu.',
+  };
+}
+
 export async function toolGhiLienHe(args: Args, ctx: ToolCtx, ip: string) {
   const phone = String(args.sdt ?? '').trim().slice(0, 20);
   if (!/^(0|\+?84)\d{9,10}$/.test(phone.replace(/[\s.\-]/g, ''))) return { loi: 'Số điện thoại chưa đúng, hỏi lại khách.' };
@@ -255,6 +274,7 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx, ip: string
     case 'uoc_gio_giao': return toolUocGioGiao(args);
     case 'thong_tin_chuyen_khoan': return toolChuyenKhoan(ctx);
     case 'tra_anh': return toolTraAnh(args, ctx);
+    case 'tim_hang': return toolTimHang(args, parsePrices(ctx.env.PRICES_JSON));
     case 'tra_kien_thuc': return { ket_qua: searchKb(String(args.cau_hoi ?? '')) };
     case 'ghi_lien_he': return toolGhiLienHe(args, ctx, ip);
     case 'tao_don': return (await import('./order.ts')).toolTaoDon(args, ctx, ip);
@@ -271,6 +291,7 @@ export const TOOL_DECLS = [
   { name: 'uoc_gio_giao', description: 'Ước tính giờ xe đến nơi và khách có kịp giờ nhận không. xe và km lấy từ tinh_gia_ship. gio_khach_can dạng HH:MM nếu khách nói muốn nhận lúc nào. Khách yêu cầu giao ngay: giao_ngay=true. Đơn hẹn giờ (mai giao, chiều giao): sau khi khách chuyển cọc cần dư 30 phút cho kế toán kiểm tra tiền và 30 phút cắt hàng; kết quả cho biết khách phải chuyển cọc chậm nhất lúc nào (khach_coc_xong_muon_nhat).', parameters: { type: 'object', properties: { xe: S, km: N, gio_xuat: S, gio_khach_can: S, gio_coc_xong: S, giao_ngay: { type: 'boolean' } }, required: ['xe', 'km'] } },
   { name: 'thong_tin_chuyen_khoan', description: 'Số tài khoản để khách chuyển cọc. Chỉ gọi sau khi khách đã đồng ý giá, ship và muốn đặt, và đã gọi ghi_lien_he với chot_don=true.', parameters: { type: 'object', properties: {} } },
   { name: 'tra_anh', description: 'Ảnh và đặc điểm nhận dạng của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
+  { name: 'tim_hang', description: 'Tìm mã hàng theo tiêu chí khi khách hỏi chung chung (màu, loại, dòng hàng, giá rẻ). Chỉ trả mã có thật và giá bán. Màu chỉ có dữ liệu cho một số mã. Luôn gọi công cụ này thay vì tự nghĩ ra mã.', parameters: { type: 'object', properties: { loai: { type: 'string', description: 'cuon, tam hoặc trang tri' }, mau: { type: 'string', description: 'ví dụ xám, đỏ, xanh, vàng, nâu, đen' }, dong: { type: 'string', description: 'tên dòng hàng, ví dụ Rainbow, Sapphire' }, gia_toi_da: N, sap_xep: { type: 'string', description: 'gia_tang để xếp từ rẻ đến đắt' } } } },
   { name: 'tra_kien_thuc', description: 'Tra chính sách và kiến thức bán hàng: cọc, đổi trả, thi công, bộ mẫu, tính mét dài, mốc giá, chống cháy, chọn thảm.', parameters: { type: 'object', properties: { cau_hoi: S }, required: ['cau_hoi'] } },
   { name: 'tao_don', description: 'Tạo đơn thật (chờ cọc) cho đơn có tiền hàng gồm VAT không quá 20 triệu, khi khách đã đồng ý giá và ship và muốn đặt. Code tự tính lại mọi số tiền, không truyền số tiền vào. Trả mã đơn, tổng tiền, tiền cọc, link báo giá và tài khoản chuyển cọc. lich_giao là ngày và khoảng giờ khách muốn nhận (hoặc giao ngay), phải hỏi khách trước. Chỉ gọi một lần mỗi cuộc chat. Đơn lớn hơn 20 triệu thì dùng ghi_lien_he với chot_don=true.', parameters: { type: 'object', properties: { danh_sach_hang: { type: 'array', items: { type: 'object', properties: { ma_hang: S, m2: N }, required: ['ma_hang', 'm2'] } }, dia_chi_giao: S, ten: S, sdt: S, lich_giao: S }, required: ['danh_sach_hang', 'dia_chi_giao', 'sdt', 'lich_giao'] } },
   { name: 'ghi_lien_he', description: 'Ghi tên và số điện thoại khách để bên bán liên hệ lại (gửi mẫu, giữ hàng, đơn lớn). Chỉ gọi khi khách đã cho số. Khi khách đã đồng ý giá và ship và muốn đặt, gọi thêm một lần với chot_don=true, ghi_chu ghi đủ mã, m², tiền hàng, địa chỉ, ship khách bù.', parameters: { type: 'object', properties: { ten: S, sdt: S, ghi_chu: S, chot_don: { type: 'boolean' } }, required: ['sdt', 'ghi_chu'] } },

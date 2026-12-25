@@ -6,6 +6,7 @@ import { toolTaoDon, baoGiaResponse, phieuGiaoResponse, anhTheoMa, quyCach, kyBa
 import { tinhCoc, toolChuyenKhoan, toolUocGioGiao, toolGhiLienHe, timSanPham, toolTinhGiaShip, toolTraTon, toolTraAnh, toolThongSo, parsePrices } from '../worker/goma/tools.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy } from '../worker/goma/calc.ts';
 import { searchKb } from '../worker/goma/kb.ts';
+import { toolTimHang } from '../worker/goma/tools.ts';
 import { runAgent, cleanTurns, providerOf } from '../worker/goma/agent.ts';
 
 // Bảng giá giả (số bịa) chỉ để thử logic; giá thật nằm trong secret PRICES_JSON, không nằm trong repo.
@@ -159,4 +160,12 @@ assert.equal(tinhCoc(10_000_000).ty_le, '20%'); // đúng "trên 10 triệu" m�
 assert.ok(toolChuyenKhoan(ctx()).loi);
 { const r = toolChuyenKhoan({ ...ctx({ BANK_ACCOUNTS: 'ABC|111222333|NGUYEN VAN A\nXYZ|444555666|NGUYEN VAN A' }), contact: { phone: '0912 345 678' } });
   assert.equal(r.tai_khoan.length, 2); assert.equal(r.tai_khoan[0].so_tai_khoan, '111222333'); assert.equal(r.noi_dung_chuyen_khoan, 'COC 0912345678'); }
+// tim_hang: chỉ trả mã có thật (không bịa mã như PP01), lọc theo màu và giá, mã chưa có màu thì mau=null
+{ const cat = JSON.parse(readFileSync(new URL('../src/data/catalog.json', import.meta.url), 'utf8')).map((x) => x.c);
+  const r = toolTimHang({ loai: 'cuon', mau: 'xám', sap_xep: 'gia_tang' }, prices);
+  assert.ok(r.tong_khop > 0, 'có mã cuộn màu xám'); for (const x of r.ket_qua) { assert.ok(cat.includes(x.ma)); assert.ok(/xám/i.test(x.mau)); }
+  assert.ok(!JSON.stringify(r).includes('PP01'));
+  const rr = toolTimHang({ mau: 'hồng neon tím than' }, prices); assert.equal(rr.tong_khop, 0); assert.ok(rr.ghi_chu.includes('Không được tự nghĩ ra mã'));
+  const g = toolTimHang({ loai: 'cuon', gia_toi_da: 1 }, prices); assert.equal(g.tong_khop, 0);
+  const t = toolTimHang({}, prices); assert.ok(t.ket_qua.length <= 8 && t.tong_khop > 8); }
 console.log('goma: tất cả kiểm thử đạt');
