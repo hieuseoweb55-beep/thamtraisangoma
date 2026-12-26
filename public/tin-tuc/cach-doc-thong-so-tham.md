@@ -2,7 +2,7 @@
 
 > Hiểu các thông số trên bảng thông số thảm trải sàn: tổng độ dày, trọng lượng g/m², cấu trúc sợi, khổ cuộn, và cách so sánh giữa các mã.
 
-Danh mục: Kiến thức. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://thamtraisangoma.io.vn/tin-tuc/cach-doc-thong-so-tham
+Danh mục: Kiến thức. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://easycarpet.io.vn/tin-tuc/cach-doc-thong-so-tham
 
 Bảng thông số thảm thường có vài dòng như độ dày, trọng lượng, khổ. Đọc đúng giúp bạn so sánh hai báo giá cho công bằng.
 

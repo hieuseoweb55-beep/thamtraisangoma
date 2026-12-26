@@ -2,7 +2,7 @@
 
 > Các bước lót thảm cuộn tại công trình: kiểm tra mặt nền, đo cắt dư, thả phẳng, nối thảm, cố định và hoàn thiện viền.
 
-Danh mục: Thi công. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://thamtraisangoma.io.vn/tin-tuc/cach-lot-tham-cuon
+Danh mục: Thi công. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://easycarpet.io.vn/tin-tuc/cach-lot-tham-cuon
 
 Thảm cuộn trải liền nên cho bề mặt đẹp, nhưng đòi hỏi đo đạc và cắt chính xác. Dưới đây là quy trình chung. Với keo và băng dính, luôn làm theo hướng dẫn của nhà sản xuất loại bạn mua.
 

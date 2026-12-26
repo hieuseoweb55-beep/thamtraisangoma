@@ -185,7 +185,7 @@ console.log('goma: tất cả kiểm thử đạt');
   const { toolGuiBangGia, bangGiaResponse } = await import('../worker/goma/order.ts');
   const c2 = ctx({ ADMIN_TOKEN: 'a-very-long-admin-token-for-tests-123' });
   const r = await toolGuiBangGia({ ma_hang: 'C201' }, c2);
-  assert.ok(r.link_bang_gia.startsWith('https://thamtraisangoma.io.vn/api/bang-gia?ma=C201&k=') && r.bang.length === 8 && r.bang[1].includes('rẻ hơn 10.000đ/m²'), JSON.stringify(r));
+  assert.ok(r.link_bang_gia.startsWith('https://easycarpet.io.vn/api/bang-gia?ma=C201&k=') && r.bang.length === 8 && r.bang[1].includes('rẻ hơn 10.000đ/m²'), JSON.stringify(r));
   const u = new URL(r.link_bang_gia);
   const ok = await bangGiaResponse({ ADMIN_TOKEN: 'a-very-long-admin-token-for-tests-123', PRICES_JSON: PRICES }, u.searchParams.get('ma'), u.searchParams.get('k'));
   const html = await ok.text(); assert.equal(ok.status, 200); assert.ok(html.includes('Bảng giá theo số lượng') && html.includes('90.000đ') && html.includes('tiết kiệm') && html.includes('chưa VAT'));

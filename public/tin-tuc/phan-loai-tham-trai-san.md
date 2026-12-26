@@ -2,7 +2,7 @@
 
 > Cách phân loại thảm trải sàn theo hình thức, chất liệu sợi, cấu trúc bề mặt và lớp đế, để chọn đúng loại cho công trình.
 
-Danh mục: Kiến thức. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://thamtraisangoma.io.vn/tin-tuc/phan-loai-tham-trai-san
+Danh mục: Kiến thức. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://easycarpet.io.vn/tin-tuc/phan-loai-tham-trai-san
 
 Cùng gọi là thảm trải sàn nhưng các loại khác nhau khá nhiều về cách thi công, độ bền, cảm giác khi đi và chi phí. Có bốn cách phân loại hay dùng, bạn chỉ cần nắm bốn cách này là đọc được hầu hết bảng thông số.
 

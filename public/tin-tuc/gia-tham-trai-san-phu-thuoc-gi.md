@@ -2,7 +2,7 @@
 
 > Các yếu tố quyết định giá thảm trải sàn, đơn vị tính giá, và danh sách cần hỏi khi nhận báo giá để so sánh công bằng.
 
-Danh mục: Giá cả. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://thamtraisangoma.io.vn/tin-tuc/gia-tham-trai-san-phu-thuoc-gi
+Danh mục: Giá cả. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://easycarpet.io.vn/tin-tuc/gia-tham-trai-san-phu-thuoc-gi
 
 Bài này không đưa bảng giá cố định, vì giá thay đổi theo thời điểm, số lượng và nơi giao. Thay vào đó là cách hiểu giá và hỏi cho đủ, để hai báo giá của hai nơi so sánh được với nhau.
 

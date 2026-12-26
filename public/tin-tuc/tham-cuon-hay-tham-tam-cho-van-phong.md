@@ -2,11 +2,11 @@
 
 > So sánh thảm cuộn và thảm tấm cho văn phòng: giá, thi công, hao hụt, sửa chữa, kèm ví dụ tính cho phòng 7 x 5 m.
 
-Danh mục: Kiến thức. Đăng 23/12/2026, cập nhật 23/12/2026. Nguồn: https://thamtraisangoma.io.vn/tin-tuc/tham-cuon-hay-tham-tam-cho-van-phong
+Danh mục: Kiến thức. Đăng 23/12/2026, cập nhật 23/12/2026. Nguồn: https://easycarpet.io.vn/tin-tuc/tham-cuon-hay-tham-tam-cho-van-phong
 
 Văn phòng hay sửa đổi, có dây đi dưới sàn hoặc mặt bằng nhiều góc cạnh thì nên chọn thảm tấm. Phòng rộng, vuông vắn, ít thay đổi và muốn bề mặt liền mạch thì thảm cuộn đáng cân nhắc.
 
-![Thảm cuộn và thảm tấm](https://thamtraisangoma.io.vn/anh/tham-cuon-hay-tham-tam/1-mo-bai.png)
+![Thảm cuộn và thảm tấm](https://easycarpet.io.vn/anh/tham-cuon-hay-tham-tam/1-mo-bai.png)
 
 ## So sánh nhanh
 
@@ -30,14 +30,14 @@ Bảng tổng hợp từ Home Depot và DG Floors, viết cho thị trường M�
 | Phòng họp, phòng giám đốc vuông vắn | Thảm cuộn | Liền mạch, nhìn sang hơn |
 | Văn phòng thuê, sắp chuyển | Thảm tấm | Dễ tháo và dùng lại hơn |
 
-![Gợi ý chọn thảm theo khu vực văn phòng](https://thamtraisangoma.io.vn/anh/tham-cuon-hay-tham-tam/2-khu-vuc.png)
+![Gợi ý chọn thảm theo khu vực văn phòng](https://easycarpet.io.vn/anh/tham-cuon-hay-tham-tam/2-khu-vuc.png)
 
 ## Ví dụ: phòng 7 × 5 m (35 m²)
 
 - Thảm cuộn khổ 4 m: mua 2 tấm, mỗi tấm 5 × 4 m, tổng 40 m². Dải dư 1 × 5 m khách vẫn phải trả tiền.
 - Thảm tấm 50 × 50 cm, thùng 6 m²: mua 6 thùng, tổng 36 m².
 
-![So sánh lượng thảm phải mua cho phòng 7 × 5 m](https://thamtraisangoma.io.vn/anh/tham-cuon-hay-tham-tam/3-vi-du-7x5.png)
+![So sánh lượng thảm phải mua cho phòng 7 × 5 m](https://easycarpet.io.vn/anh/tham-cuon-hay-tham-tam/3-vi-du-7x5.png)
 
 Vì vậy đừng chỉ so giá mỗi mét vuông. Hãy so tổng số mét phải mua, cộng keo và công thi công.
 

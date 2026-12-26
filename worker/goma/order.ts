@@ -81,7 +81,7 @@ export async function toolTaoDon(args: Args, ctx: ToolCtx, ip: string): Promise<
   ctx.contact = { name: ten, phone };
   const secret = ctx.env.ADMIN_TOKEN || '';
   const k = secret ? await kyBaoGia(secret, code) : '';
-  const base = (ctx.env.ALLOWED_ORIGIN || 'https://thamtraisangoma.io.vn').replace(/\/$/, '');
+  const base = (ctx.env.ALLOWED_ORIGIN || 'https://easycarpet.io.vn').replace(/\/$/, '');
   const link = k ? `${base}/api/bao-gia?ma=${code}&k=${k}` : '';
   const linkGiao = k ? `${base}/api/phieu-giao?ma=${code}&k=${k}` : '';
   const tongTra = tienHangVat + (sh.khach_bu_them as number);
@@ -159,7 +159,7 @@ export async function toolGuiBangGia(args: Record<string, unknown>, ctx: ToolCtx
   const t = prices.bac[dongHang(p.id)];
   if (!t) { const g = prices.one[p.id]; return g ? { ten: p.name, mot_gia: `${fmt(g)}/m² chưa VAT cho mọi số lượng`, ghi_chu: 'Mã này không giảm theo số lượng, không cần bảng giá.' } : { loi: 'Mã này chưa có giá, báo liên hệ.' }; }
   const secret = ctx.env.ADMIN_TOKEN || '';
-  const base = (ctx.env.ALLOWED_ORIGIN || 'https://thamtraisangoma.io.vn').replace(/\/$/, '');
+  const base = (ctx.env.ALLOWED_ORIGIN || 'https://easycarpet.io.vn').replace(/\/$/, '');
   const k = secret ? await kyBaoGia(secret, 'BG-' + chuanHoaMa(ma)) : '';
   return {
     ten: p.name,

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api
 
-Sitemap: https://thamtraisangoma.io.vn/sitemap.xml
+Sitemap: https://easycarpet.io.vn/sitemap.xml

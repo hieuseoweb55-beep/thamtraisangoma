@@ -2,7 +2,7 @@
 
 > Các tiêu chí chọn thảm trải sàn cho từng loại công trình: lưu lượng đi lại, vệ sinh, khả năng thay thế, ngân sách và thẩm mỹ.
 
-Danh mục: Kiến thức. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://thamtraisangoma.io.vn/tin-tuc/chon-tham-theo-cong-trinh
+Danh mục: Kiến thức. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://easycarpet.io.vn/tin-tuc/chon-tham-theo-cong-trinh
 
 Không có loại thảm tốt nhất cho mọi nơi. Hãy cân nhắc năm tiêu chí rồi quyết định loại nào hợp công trình của bạn.
 

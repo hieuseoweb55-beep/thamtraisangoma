@@ -2,7 +2,7 @@
 
 > Hướng dẫn lát thảm tấm 50 x 50 cm: bắt đầu từ đâu, các kiểu lát phổ biến, hướng sợi và cách tính số tấm dự phòng.
 
-Danh mục: Thi công. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://thamtraisangoma.io.vn/tin-tuc/cach-lot-tham-tam
+Danh mục: Thi công. Đăng 18/12/2026, cập nhật 18/12/2026. Nguồn: https://easycarpet.io.vn/tin-tuc/cach-lot-tham-tam
 
 Thảm tấm dễ thi công, thay thế từng tấm khi bẩn hoặc hỏng, và ít hao hụt ở mặt bằng nhiều góc cạnh. Các bước dưới đây là cách làm phổ biến.
 
