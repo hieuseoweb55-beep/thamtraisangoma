@@ -1,5 +1,5 @@
 {
-  // Tên khác với Worker "thamtraisangoma" đang chạy, nên không đè lên site cũ.
+  // Tên Worker khớp với Worker đang chạy trên Cloudflare.
   "name": "dai-ly-tham-tron",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",

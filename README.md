@@ -1,7 +1,7 @@
 # Easy Carpet (bản làm lại, chưa đăng)
 
 Trang cẩm nang và công cụ về thảm trải sàn. Bán hàng chỉ là phần phụ: danh mục mã thảm trơn và form xin báo giá.
-Đây là bản sao độc lập, KHÔNG đè lên site `thamtraisangoma.io.vn` đang chạy.
+Site Easy Carpet (easycarpet.io.vn).
 
 ## Cấu trúc
 - `/` trang chủ, `/cong-cu/*` 4 công cụ, `/tin-tuc/*` 6 bài, `/san-pham` mã thảm, `/bao-gia` form, `/hoi-dap`

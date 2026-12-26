@@ -1,6 +1,6 @@
 # Thiết lập trợ lý AI (Worker `/api/agent`)
 
-Mọi giá trị dưới đây là **secret**, đặt trong Cloudflare: Workers & Pages > dai-ly-tham-tron / thamtraisangoma > Settings > Variables and Secrets > Add (loại Secret). KHÔNG ghi vào code hay repo (repo công khai).
+Mọi giá trị dưới đây là **secret**, đặt trong Cloudflare: Workers & Pages > Worker của site > Settings > Variables and Secrets > Add (loại Secret). KHÔNG ghi vào code hay repo (repo công khai).
 
 | Tên | Nội dung | Bắt buộc |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Mọi giá trị dưới đây là **secret**, đặt trong Cloudflare: Workers 
 | `ANTHROPIC_API_KEY` | Key Claude (dùng khi không có hai mục trên, hoặc `AGENT_PROVIDER=claude`) | |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Nhận liên hệ khách để lại | Có nếu muốn nhận liên hệ |
 
-Biến thường (không bí mật): `AGENT_PROVIDER` = `gemini` hoặc `claude`; `GEMINI_MODEL` (mặc định `gemini-3.6-flash`); `CHAT_MODEL` (Claude); `ALLOWED_ORIGIN` = `https://thamtraisangoma.io.vn`.
+Biến thường (không bí mật): `AGENT_PROVIDER` = `gemini` hoặc `claude`; `GEMINI_MODEL` (mặc định `gemini-3.6-flash`); `CHAT_MODEL` (Claude); `ALLOWED_ORIGIN` = `https://easycarpet.io.vn`.
 
 ## Quy tắc đã cài trong code
 - Giá chỉ là giá bán đại lý. Trợ lý không có đường nào đọc giá tổng kho: cột "giá tiền" của sheet ảnh không được đọc, chữ có số kiểu giá bị cắt.
