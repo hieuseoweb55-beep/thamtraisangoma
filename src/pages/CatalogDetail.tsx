@@ -8,6 +8,7 @@ import { catId } from '../lib/quoteItem';
 import { catBySlug, imagesOf, sameLine, specsOf, typeLabel } from '../lib/catalogItem';
 import StockBox from '../components/StockBox';
 import PriceBlock from '../components/PriceBlock';
+import { ROOM_PHOTOS } from '../data/roomPhotos';
 import { PAUSED, estimate, packOf, packRows } from '../lib/packaging';
 
 export default function CatalogDetail() {
@@ -43,6 +44,7 @@ export default function CatalogDetail() {
   const inList = has(catId(x.s));
   const submit = () => { add(catId(x.s), n > 0 ? n : undefined); nav('/bao-gia'); };
   const rel = sameLine(x);
+  const rooms = (ROOM_PHOTOS[x.s] ?? []).map((f) => `/anh/phong/g/${f}`);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -67,6 +69,19 @@ export default function CatalogDetail() {
             </div>
           )}
           </div>
+          {rooms.length > 0 && (
+            <div className="mt-6">
+              <h2 className="text-sm font-semibold text-stone-700">Thảm {x.c} khi trải trong không gian</h2>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {rooms.map((u, i) => (
+                  <a key={u} href={u} target="_blank" rel="noreferrer" aria-label={`Ảnh không gian ${i + 1}`} className="aspect-square overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
+                    <img src={u} alt={`Thảm ${x.c} trải trong không gian, ảnh minh họa`} loading="lazy" className="h-full w-full object-cover" />
+                  </a>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-stone-500">Ảnh phối cảnh do AI tạo, chỉ mang tính tham khảo; màu và vân thực tế có thể chênh nhẹ, vui lòng xem mẫu thật.</p>
+            </div>
+          )}
           {paused ? (
             <p className="order-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Mã này tạm ngừng kinh doanh. Bạn xem các mã khác cùng dòng bên dưới, hoặc nhắn để được gợi ý mã thay thế.</p>
           ) : (

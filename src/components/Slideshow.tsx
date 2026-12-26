@@ -4,6 +4,22 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { photoOf } from '../lib/photos';
 import { picksFromLines } from '../lib/pattern';
 import { HeroArt, RollVsTile } from './Illus';
+import { catalog } from '../lib/catalogItem';
+
+const nk = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
+/** Link tới trang đúng mã thảm; mã chưa có trang riêng thì đưa về danh sách dòng đó. */
+function linkOfRoom(src: string): string {
+  const file = (src.split('/').pop() ?? '').replace(/\.\w+$/, '');
+  const m = file.match(/^(diamond|manila|sky|thaisilk|wilton|rainbow)-(.+)$/);
+  const code = nk(m ? m[2] : file);
+  const hit = catalog.find((x) => nk(x.c) === code);
+  if (hit) return `/mau-tham/${hit.s}`;
+  return m && m[1] === 'diamond' ? '/mau-tham?dong=Diamond' : '/mau-tham';
+}
+const linkOfCode = (code: string) => {
+  const hit = catalog.find((x) => x.c === code);
+  return hit ? `/mau-tham/${hit.s}` : '/mau-tham';
+};
 
 interface Slide {
   tag: string;
@@ -45,7 +61,7 @@ export default function Slideshow({ title }: { title: string }) {
     >
       <div className="grid">
         {slides.map((s, k) => {
-          const imgs = s.rooms ? s.rooms.map((r) => ({ id: r.alt, src: r.src })) : s.spec ? picksFromLines(s.spec).map((x) => ({ id: x.code, src: x.src })) : (s.ids ?? []).map((id) => ({ id, src: photoOf(id) })).filter((x) => x.src);
+          const imgs = s.rooms ? s.rooms.map((r) => ({ id: r.alt, src: r.src, to: linkOfRoom(r.src) })) : s.spec ? picksFromLines(s.spec).map((x) => ({ id: x.code, src: x.src, to: linkOfCode(x.code) })) : (s.ids ?? []).map((id) => ({ id, src: photoOf(id), to: `/san-pham/${id}` })).filter((x) => x.src);
           const Heading = k === 0 ? 'h1' : 'h2';
           return (
             <div key={s.tag} aria-hidden={k !== i} className={`col-start-1 row-start-1 bg-gradient-to-br ${s.bg} transition-opacity duration-700 ${k === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
@@ -63,8 +79,9 @@ export default function Slideshow({ title }: { title: string }) {
                   {imgs.length >= 4 ? (
                     <div className="grid grid-cols-3 gap-2 sm:gap-3">
                       {imgs.slice(0, 6).map((x, n) => (
-                        <img key={x.id} src={x.src} alt={s.rooms ? x.id : `Mẫu thảm ${x.id.toUpperCase()}`} loading={k === 0 ? 'eager' : 'lazy'} referrerPolicy="no-referrer" className={`aspect-square w-full rounded-lg object-cover shadow-lg ring-1 ring-white/20 ${n === 0 ? 'col-span-2 row-span-2' : ''}`} />
+                        <Link key={x.id} to={x.to} tabIndex={k === i ? 0 : -1} title={s.rooms ? x.id : `Xem thảm ${x.id.toUpperCase()}`} className={n === 0 ? 'col-span-2 row-span-2 block' : 'block'}><img src={x.src} alt={s.rooms ? x.id : `Mẫu thảm ${x.id.toUpperCase()}`} loading={k === 0 ? 'eager' : 'lazy'} referrerPolicy="no-referrer" className={`aspect-square w-full rounded-lg object-cover shadow-lg ring-1 ring-white/20`} /></Link>
                       ))}
+                      {s.rooms && <p className="col-span-3 text-xs text-white/70">Ảnh phối cảnh do AI tạo, chỉ mang tính tham khảo. Bấm vào ảnh để xem đúng mã thảm.</p>}
                     </div>
                   ) : k === 2 ? <RollVsTile className="w-full rounded-xl bg-white p-3" /> : <HeroArt className="w-full rounded-xl bg-white p-3" />}
                 </div>
