@@ -1,6 +1,7 @@
 // Logic tính giá, chọn xe, hỗ trợ ship: PORT NGUYÊN VĂN từ "Ông Goma đại lý" (bản 24/12/2026), chỉ nhánh HCM.
 // Hàm thuần: không đụng mạng, không đọc biến toàn cục. Giá được truyền vào qua Prices (lấy từ secret).
 import type { Prod } from './products';
+import { congVat } from './vat.ts';
 
 export interface Prices { bac: Record<string, number[]>; one: Record<string, number> }
 export interface CartItem { product: Prod; quantity: number; price: number; manual?: boolean }
@@ -46,7 +47,7 @@ export function tinhDonHang(cart: CartItem[], prices: Prices): DonResult | null 
     if (p.type === 'ROLL' && p.width && p.width >= 3.66) hasLargeRoll = true;
     if (p.id.startsWith('ACC_UL')) hasUnderlay = true;
   }
-  const totalIncVat = totalValue * 1.08;
+  const totalIncVat = congVat(totalValue);
 
   let moto = true, v500 = true, v1000 = true, totalBoxes = 0, hasThin = false, hasCDia = false, hasOther = false;
   let thinM2 = 0, cdiaM2 = 0, otherM2 = 0, thinMD = 0, cdiaMD = 0, otherMD = 0;

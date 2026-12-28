@@ -3,6 +3,7 @@ import type { D1Like } from "../hub/db.ts";
 import { PRODUCTS, type Prod } from './products.ts';
 import { uocGioGiao, type XeKey } from './delivery.ts';
 import { tinhDonHang, hoTroAhamove, giaDaiLy, dongHang, bacGia, LOAI_XE, type CartItem, type Prices } from './calc.ts';
+import { congVat, vatPct } from './vat.ts';
 import { searchKb, thongSoMa, timHangTheoTieuChi, noDau as boDau } from './kb.ts';
 import { loadVision, type VisionRow } from './vision.ts';
 
@@ -77,7 +78,7 @@ export function tinhDon(args: Args, prices: Prices) {
   return { items };
 }
 
-// Cọc theo chính sách trong kho kiến thức, tính trên tiền hàng GỒM VAT 8%, không gồm cước. Làm tròn lên nghìn.
+// Cọc theo chính sách trong kho kiến thức, tính trên tiền hàng GỒM VAT, không gồm cước. Làm tròn lên nghìn.
 export function tinhCoc(tienHangCoVat: number) {
   const v = Math.round(tienHangCoVat);
   const lam = (p: number) => Math.ceil((v * p) / 100 / 1000) * 1000;
@@ -132,8 +133,8 @@ export async function toolTinhGiaShip(args: Args, ctx: ToolCtx) {
   if (!r) return { loi: 'Không tính được đơn.' };
   const out: Record<string, unknown> = {
     dien_giai: dienGiaiGia(items, prices),
-    xe: r.actLabel, tong_bill_chua_vat: Math.round(tongBill), tong_bill_co_vat: Math.round(tongBill * 1.08),
-    coc: { ...tinhCoc(tongBill * 1.08), cach_tinh: 'trên tiền hàng gồm VAT 8%, không gồm ship' },
+    xe: r.actLabel, tong_bill_chua_vat: Math.round(tongBill), tong_bill_co_vat: Math.round(congVat(tongBill)),
+    coc: { ...tinhCoc(congVat(tongBill)), cach_tinh: `trên tiền hàng gồm VAT ${vatPct()}%, không gồm ship` },
   };
   const diaChi = typeof args.dia_chi_giao === 'string' ? args.dia_chi_giao.trim().slice(0, 200) : '';
   if (!diaChi) { out.huong_dan = 'Chưa có địa chỉ giao nên chưa tính được ship. Hỏi địa chỉ giao đầy đủ nếu khách cần phí ship.'; return out; }

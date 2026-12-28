@@ -3,6 +3,7 @@ import catalog from '../../src/data/catalog.json' with { type: 'json' };
 import { ensureSchema, type D1Like } from '../hub/db.ts';
 import { timSanPham, tinhDon, toolTinhGiaShip, tinhCoc, parsePrices, toolChuyenKhoan, chuanHoaMa, type ToolCtx } from './tools.ts';
 import { dongHang, bacGia } from './calc.ts';
+import { congVat, vatPct, vatPctDaLuu } from './vat.ts';
 
 export const TRAN_DON_TU_DONG = 20_000_000; // tiền hàng gồm VAT, trên mức này chuyển cho người xử lý
 type Args = Record<string, unknown>;
@@ -58,7 +59,7 @@ export async function toolTaoDon(args: Args, ctx: ToolCtx, ip: string): Promise<
   const maKhach = (id: string) => (Array.isArray(args.danh_sach_hang) ? (args.danh_sach_hang as Args[]) : []).map((d) => String(d.ma_hang ?? '').trim().slice(0, 20)).filter((m) => m && timSanPham(m)?.id === id);
   const lines: OrderLine[] = r0.items.map((i) => { const mas = maKhach(i.product.id); return { ten: i.product.name, m2: i.quantity, don_gia: Math.round(i.price), thanh_tien: Math.round(i.quantity * i.price), ma: mas.join(', ').toUpperCase() || undefined, anh: mas.map(anhTheoMa).find(Boolean), quy_cach: quyCach(i.product, i.quantity) }; });
   const tienHang = lines.reduce((s, l) => s + l.thanh_tien, 0);
-  const tienHangVat = Math.round(tienHang * 1.08);
+  const tienHangVat = Math.round(congVat(tienHang));
   if (tienHangVat > TRAN_DON_TU_DONG) {
     return { loi: `Đơn trên ${fmt(TRAN_DON_TU_DONG)} do tư vấn viên làm. Xin SĐT, gọi ghi_lien_he với chot_don=true, nói tư vấn viên sẽ gọi lại báo giá chi tiết.` };
   }
@@ -88,7 +89,7 @@ export async function toolTaoDon(args: Args, ctx: ToolCtx, ip: string): Promise<
   ctx.events.push({ kind: 'ai', title: `AI tạo đơn ${code}: ${fmt(tienHangVat)} gồm VAT, cọc ${fmt(coc)}, chờ khách cọc`, detail: `${ten || 'Khách'} ${phone}. ${lines.map((l) => `${l.m2} m² ${l.ten}`).join(', ')}. Giao: ${diaChi}. Khách muốn nhận: ${lich}. Xe ${String(sh.xe)}, ${String(sh.khoang_cach_km)} km, khách bù ship ${fmt(sh.khach_bu_them as number)}.` });
   if (ctx.env.TELEGRAM_BOT_TOKEN && ctx.env.TELEGRAM_CHAT_ID) {
     const msg = ['🧾 <b>AI vừa tạo đơn ' + code + '</b> (chờ khách cọc)', `Khách: <b>${esc(ten || 'chưa rõ tên')}</b> ${esc(phone)}`, `Giao: ${esc(diaChi)}`, `Khách muốn nhận: <b>${esc(lich)}</b> (chưa xác nhận)`, ...lines.map((l) => `• ${l.m2} m² ${esc(l.ten)} × ${fmt(l.don_gia)} = ${fmt(l.thanh_tien)}`),
-      `Tiền hàng chưa VAT: ${fmt(tienHang)} | gồm VAT 8%: <b>${fmt(tienHangVat)}</b>`, `${esc(String(sh.xe))}, ${esc(String(sh.khoang_cach_km))} km, khách bù ship ${fmt(sh.khach_bu_them as number)}`,
+      `Tiền hàng chưa VAT: ${fmt(tienHang)} | gồm VAT ${vatPctDaLuu(tienHang, tienHangVat)}%: <b>${fmt(tienHangVat)}</b>`, `${esc(String(sh.xe))}, ${esc(String(sh.khoang_cach_km))} km, khách bù ship ${fmt(sh.khach_bu_them as number)}`,
       `Khách trả tổng: ${fmt(tongTra)} | Cọc yêu cầu: <b>${fmt(coc)}</b> (nội dung CK: COC ${esc(phone.replace(/\D/g, ''))})`, link ? esc(link) : '', linkGiao ? 'Phiếu giao hàng: ' + esc(linkGiao) : '', 'Việc của anh: kiểm tiền cọc, xác nhận với khách rồi báo kho cắt hàng.', `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
     await fetch(`https://api.telegram.org/bot${ctx.env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: ctx.env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }) }).catch(() => null);
   }
@@ -139,7 +140,7 @@ export async function baoGiaResponse(env: { DB?: D1Like; ADMIN_TOKEN?: string; B
 <h1>Báo giá ${esc(o.code)}</h1><small>Easy Carpet · ${esc(ngay)} · Hotline/Zalo/Telegram 0995 858 122</small>
 <p>Khách: <b>${esc(o.customer_name || '')}</b> ${esc(o.phone)}<br>Giao tới: ${esc(o.address)}${o.lich_giao ? `<br>Khách muốn nhận: ${esc(o.lich_giao)} <small>(chưa xác nhận)</small>` : ''}</p>
 <table><tr><th>Sản phẩm</th><th class="r">m²</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr>${lines.map((l) => `<tr><td>${l.anh ? `<img src="${esc(l.anh)}" alt="${esc(l.ma || l.ten)}" width="72" height="72" referrerpolicy="no-referrer" style="object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px">` : ''}<b>${esc(l.ma || '')}</b> ${esc(l.ten)}</td><td class="r">${l.m2}</td><td class="r">${fmt(l.don_gia)}</td><td class="r">${fmt(l.thanh_tien)}</td></tr>`).join('')}</table>
-<p>Tiền hàng chưa VAT: ${fmt(o.tien_hang)}<br>VAT 8%: ${fmt(o.tien_hang_vat - o.tien_hang)}<br><b>Tiền hàng gồm VAT: ${fmt(o.tien_hang_vat)}</b><br>${esc(o.xe)}, ${o.km} km, khách bù ship: ${fmt(o.ship_khach)}<br><b>Tổng khách thanh toán: ${fmt(o.tien_hang_vat + o.ship_khach)}</b></p>
+<p>Tiền hàng chưa VAT: ${fmt(o.tien_hang)}<br>VAT ${vatPctDaLuu(o.tien_hang, o.tien_hang_vat)}%: ${fmt(o.tien_hang_vat - o.tien_hang)}<br><b>Tiền hàng gồm VAT: ${fmt(o.tien_hang_vat)}</b><br>${esc(o.xe)}, ${o.km} km, khách bù ship: ${fmt(o.ship_khach)}<br><b>Tổng khách thanh toán: ${fmt(o.tien_hang_vat + o.ship_khach)}</b></p>
 <div class="box"><b>Cọc giữ hàng: ${fmt(o.coc)}</b><br><small>Giao tận nơi cần cọc trước. Kho giữ hàng và lên lịch giao sau khi đã nhận cọc.</small>${bank.tai_khoan ? '<br>' + bank.tai_khoan.map((t) => `${esc(t.ngan_hang)}: ${esc(t.so_tai_khoan)} · ${esc(t.chu_tai_khoan)}`).join('<br>') + `<br>Nội dung chuyển khoản: <b>${esc(bank.noi_dung_chuyen_khoan)}</b>` : ''}</div>
 <p><small>Giá và thời gian giao có thể thay đổi nếu địa chỉ hoặc số lượng đổi. Ảnh và màu thảm trên website là minh họa, màu thực tế có thể khác đôi chút.</small></p><p class="np"><a href="?ma=${esc(o.code)}&k=${esc(k)}&dl=1" download><button>Tải về</button></a> <a href="/api/phieu-giao?ma=${esc(o.code)}&k=${esc(k)}"><button>Phiếu giao hàng</button></a> <button onclick="print()">In / lưu PDF</button></p></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...(dl ? { 'Content-Disposition': `attachment; filename="bao-gia-${o.code}.html"` } : {}) } });
@@ -185,7 +186,7 @@ export async function bangGiaResponse(env: { ADMIN_TOKEN?: string; PRICES_JSON?:
 <p style="display:flex;gap:12px;align-items:center">${anh ? `<img src="${esc(anh)}" alt="${esc(ma)}" width="88" height="88" referrerpolicy="no-referrer" style="object-fit:cover;border-radius:8px">` : ''}<span><b>${esc(p.name)}</b><br><small>Mã khách hỏi: ${esc(ma)}. Bảng này áp dụng chung cho cả dòng hàng.</small></span></p>
 <table><tr><th>Số lượng mua</th><th class="r">Đơn giá/m² (chưa VAT)</th><th class="r">Rẻ hơn giá dưới 20 m²</th><th class="r">Ví dụ</th></tr>${rows.map(({ g, i }) => `<tr><td>${esc(BAC_TEN[i])}</td><td class="r"><b>${fmt(g)}</b></td><td class="r ${i > 0 ? 'g' : ''}">${i > 0 && t[0] > g ? 'rẻ hơn ' + fmt(t[0] - g) + '/m²' : '-'}</td><td class="r"><small>${BAC_VD[i]} m² = ${fmt(BAC_VD[i] * g)}${i > 0 && t[0] > g ? `<br>tiết kiệm ${fmt(BAC_VD[i] * (t[0] - g))}` : ''}</small></td></tr>`).join('')}</table>
 <div class="box"><b>Mua càng nhiều, giá càng tốt.</b> Giá tính theo tổng m² cùng dòng hàng trong một đơn, mua thêm tới mốc kế tiếp là đơn giá giảm cho toàn bộ đơn.</div>
-<p><small>Giá chưa VAT 8%, chưa gồm phí giao hàng. Giá tham khảo, tư vấn viên xác nhận lại khi chốt đơn. Ảnh và màu thảm trên website là minh họa, màu thực tế có thể khác đôi chút.</small></p>
+<p><small>Giá chưa VAT ${vatPct()}%, chưa gồm phí giao hàng. Giá tham khảo, tư vấn viên xác nhận lại khi chốt đơn. Ảnh và màu thảm trên website là minh họa, màu thực tế có thể khác đôi chút.</small></p>
 <p class="np"><a href="?ma=${esc(ma)}&k=${esc(k)}&dl=1" download><button>Tải về</button></a> <button onclick="print()">In / lưu PDF</button></p></body></html>`;
   void bacGia;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...(dl ? { 'Content-Disposition': `attachment; filename="bang-gia-${ma}.html"` } : {}) } });
