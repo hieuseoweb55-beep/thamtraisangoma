@@ -14,6 +14,8 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
+  // Giữ biến đặt trên dashboard Cloudflare. Thiếu dòng này, mỗi lần cập nhật web sẽ xóa các biến loại Text (loại Secret thì không bị).
+  "keep_vars": true,
   "vars": {
     // Điền tên miền thật (https://ten-mien.vn) để chỉ cho phép form từ site mình gửi. Để trống = không kiểm tra.
     "ALLOWED_ORIGIN": "",
