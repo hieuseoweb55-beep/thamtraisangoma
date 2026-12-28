@@ -170,6 +170,7 @@ assert.equal(cleanTurns(Array(40).fill({ role: 'user', text: 'x'.repeat(5000) })
   assert.equal(uocGioGiao('MOTORBIKE', 0).loi !== undefined, true);
   assert.equal(toolUocGioGiao({ xe: 'Xe Tải', km: 16, gio_khach_can: '9h' }).kip_gio_khach_can, false);
   assert.ok(toolUocGioGiao({ xe: 'Phi thuyền', km: 5 }).loi);
+  for (const xe of ['Xe Máy M', 'Xe Van 500kg', 'Xe Van 1000kg', 'Xe Tải 2 Tấn']) assert.ok(!toolUocGioGiao({ xe, km: 17, gio_khach_can: '08:00' }).loi, 'nhận đúng tên xe của tinh_gia_ship: ' + xe);
   // chuyển cọc 07:10 + 30 phút kế toán + 30 phút cắt hàng, van xuất 08:10 đến 09:46
   const cc = uocGioGiao('VAN_500', 16, null, '10:00', '07:10'); assert.equal(cc.xuat_kho_luc, '08:10'); assert.equal(cc.den_noi_luc, '09:46'); assert.equal(cc.khach_coc_xong_muon_nhat, '07:24');
   // cọc sớm thì vẫn chờ tới giờ xe được chạy
