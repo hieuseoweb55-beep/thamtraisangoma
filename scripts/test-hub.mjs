@@ -137,7 +137,7 @@ console.log('hub: tất cả kiểm thử đạt');
 
 // --- cổng Zalo ---
 {
-  const { handleZalo, linkMa, anhMa, maTrongChu, maCanGui } = await import('../worker/hub/zalo.ts');
+  const { handleZalo, linkMa, anhMa, maTrongChu, maCanGui, sdtTrongChu, danLienHe } = await import('../worker/hub/zalo.ts');
   const K = 'k'.repeat(30); const lim = () => false;
   const rq = (auth, body) => new Request('https://x.test/api/zalo', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + auth } : {}) }, body: JSON.stringify(body) });
   assert.equal((await handleZalo(rq(K, { thread: '123456789', text: 'a' }), {}, lim)).status, 503, 'chưa có key thì tắt');
@@ -152,6 +152,20 @@ console.log('hub: tất cả kiểm thử đạt');
   assert.deepEqual(maCanGui([], [], 'Có ảnh không ?', 'Dạ em gửi ảnh và đặc điểm của mã C104 và C204 đây ạ', []), ['C104', 'C204']);
   assert.deepEqual(maCanGui([], [], 'Có thấy tấm ảnh nào đâu ?', 'Anh/chị bấm vào đường link bên dưới nhé', [{ text: 'mã C101' }, { text: 'mã C104 và C204' }]), ['C104', 'C204']);
   assert.deepEqual(maCanGui([], [], 'giá C104 sao', 'C104 giá 100.000đ/m²', []), []);
+  // xin tên và SĐT: mời một lần ở đầu, không lặp lại, có số rồi thì thôi
+  assert.equal(sdtTrongChu('Lan, 0912 345.678 nha'), '0912345678'); assert.equal(sdtTrongChu('+84 912345678'), '+84912345678'); assert.equal(sdtTrongChu('đơn 100.000đ, 09123'), '');
+  assert.match(danLienHe(false, '', []), /mời khéo/); assert.match(danLienHe(false, '', [{ role: 'assistant', text: 'cho em xin tên và số điện thoại ạ' }]), /KHÔNG hỏi lại/);
+  assert.equal(danLienHe(true, '', []), ''); assert.match(danLienHe(false, '0912345678', []), /ghi_lien_he ngay/);
+  {
+    const cu = globalThis.fetch; let gui = '', conv = null; const ghi = [];
+    globalThis.fetch = async (_u, init) => { gui = JSON.stringify(JSON.parse(init.body).system_instruction); return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Dạ vâng ạ' }] } }] })); };
+    const DB = { prepare: (sql) => ({ bind: (...v) => ({ sql, v, run: async () => ({}), all: async () => ({ results: [] }), first: async () => (/FROM conversations/.test(sql) ? conv : null) }) }), batch: async (s) => { ghi.push(...s); } };
+    const hoi = (t) => handleZalo(rq(K, { thread: '123456789', text: t, anh: true }), { ZALO_GATEWAY_KEY: K, GEMINI_API_KEY: 'k', DB }, lim);
+    await hoi('giá C104'); assert.ok(gui.includes('mời khéo khách'));
+    await hoi('Lan 0912 345 678'); assert.ok(gui.includes('VỪA CHO SỐ ĐIỆN THOẠI')); assert.ok(ghi.some((x) => /SET phone/.test(x.sql) && x.v[0] === '0912345678'), 'số được lưu dù AI quên ghi');
+    conv = { customer_name: 'Lan', phone: '0912345678' }; await hoi('còn hàng không'); assert.ok(gui.includes('KHÔNG xin lại tên') && !gui.includes('mời khéo khách'));
+    globalThis.fetch = cu;
+  }
   { // cả luồng, AI giả nói suông
     const cu = globalThis.fetch; let noi = 'Dạ em gửi ảnh mã C104 đây ạ';
     globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: noi }] } }] }));

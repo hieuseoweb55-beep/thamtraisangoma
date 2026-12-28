@@ -1,7 +1,7 @@
 // Kênh Zalo: cổng zca-js chạy trên máy công ty gọi vào đây, AI trả lời, lịch sử lưu vào D1 (channel = 'zalo').
 import catalog from '../../src/data/catalog.json' with { type: 'json' };
 import { runAgent, type AgentEnv } from '../goma/agent.ts';
-import { loadHistory, logTurn, type HubEnv } from './db.ts';
+import { loadContact, loadHistory, logTurn, type HubEnv } from './db.ts';
 
 export interface ZaloEnv extends AgentEnv, HubEnv { ZALO_GATEWAY_KEY?: string }
 const eq = (a: string, b: string) => { let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return d === 0; };
@@ -33,6 +33,19 @@ const KENH_CHUNG = '\n\nKÊNH ZALO: khách đang nhắn qua Zalo, không có nú
 const KENH_LINK = KENH_CHUNG + 'Vẫn gọi mo_trang_ma như bình thường, hệ thống tự thêm đường link xem mã dưới câu trả lời. Mời khách "bấm link bên dưới".';
 const KENH_ANH = KENH_CHUNG + 'Khi giới thiệu mã nào, gọi mo_trang_ma với mã đó: hệ thống tự gửi ẢNH MẪU của mã (có ghi mã) ngay sau câu trả lời, tối đa 3 mã. Em GỬI ĐƯỢC ảnh qua Zalo, không nói là chưa gửi được. Khách hỏi ảnh thì PHẢI gọi mo_trang_ma với các mã đang nói tới. Nói "em gửi ảnh mẫu bên dưới", không nói có link trừ khi khách xin link hoặc hỏi website. Mã đã gửi ảnh ở lượt trước thì không gọi lại, trừ khi khách muốn xem lại.';
 
+/** SĐT Việt Nam khách gõ trong tin, bỏ dấu cách, chấm, gạch. */
+export const sdtTrongChu = (t: string): string => (/(?<!\d)(?:0|\+?84)(?:[\s.\-]?\d){9}(?!\d)/.exec(t)?.[0] ?? '').replace(/[\s.\-]/g, '');
+const XIN_LIEN_HE = '\nCHƯA CÓ TÊN VÀ SỐ ĐIỆN THOẠI KHÁCH. Trả lời câu khách hỏi trước, rồi câu cuối cùng mời khéo khách cho xin tên và số điện thoại để tiện xưng hô và tư vấn viên hỗ trợ nhanh hơn. Chỉ là gợi ý: khách chưa cho thì vẫn tư vấn bình thường, không đặt làm điều kiện.';
+const DA_XIN = '\nĐã mời khách cho tên và số điện thoại rồi. KHÔNG hỏi lại, trừ khi khách muốn đặt hàng, gửi mẫu hoặc cần tư vấn viên gọi lại.';
+const VUA_CHO = '\nKhách VỪA CHO SỐ ĐIỆN THOẠI trong tin này: gọi ghi_lien_he ngay (ghi_chu là nhu cầu của khách), cảm ơn ngắn gọn rồi tư vấn tiếp. Nếu khách chưa nói tên thì hỏi tên một lần để tiện xưng hô.';
+/** Lời dặn về việc xin liên hệ: mời một lần ở đầu cuộc trò chuyện, không lặp lại. */
+export function danLienHe(daCo: boolean, sdtMoi: string, hist: { role: string; text: string }[]): string {
+  if (sdtMoi) return VUA_CHO;
+  if (daCo) return '';
+  const daXin = hist.length >= 10 || hist.some((h) => h.role === 'assistant' && /(số điện thoại|sđt|số đt)/i.test(h.text.normalize('NFC')));
+  return daXin ? DA_XIN : XIN_LIEN_HE;
+}
+
 export async function handleZalo(req: Request, env: ZaloEnv, limited: (key: string, max: number) => boolean): Promise<Response> {
   const key = (env.ZALO_GATEWAY_KEY || '').trim();
   if (!key || key.length < 24) return J({ ok: false, error: 'off' }, 503);
@@ -46,9 +59,11 @@ export async function handleZalo(req: Request, env: ZaloEnv, limited: (key: stri
   const guiAnh = b?.anh === true; // cổng bản mới tự gửi được ảnh; bản cũ chỉ gửi chữ nên nhận link
   const sid = 'zalo_' + thread;
   const hist = await loadHistory(env, sid, 10);
+  const daCo = await loadContact(env, sid);
+  const sdt = sdtTrongChu(text), sdtMoi = sdt && sdt !== daCo?.phone ? sdt : '';
   const turns = [...hist, { role: 'user' as const, text }];
   while (turns.length && turns[0].role !== 'user') turns.shift();
-  const out = await runAgent(env, turns, 'zalo:' + thread, null, false, guiAnh ? KENH_ANH : KENH_LINK);
+  const out = await runAgent(env, turns, 'zalo:' + thread, sdtMoi ? null : daCo, false, (guiAnh ? KENH_ANH : KENH_LINK) + danLienHe(!!daCo, sdtMoi, hist));
   if (!out) return J({ ok: false, error: 'ai_off' }, 503);
   const base = (env.ALLOWED_ORIGIN || 'https://easycarpet.io.vn').replace(/\/$/, '');
   const codes = maCanGui(out.codes, guiAnh ? out.images : [], text, out.reply, hist);
@@ -56,6 +71,6 @@ export async function handleZalo(req: Request, env: ZaloEnv, limited: (key: stri
   const links = !guiAnh || /(^|[^\p{L}])(link|web|website)(?!\p{L})/iu.test(text) ? linkMa(codes, base) : '';
   const them = links || (!photos.length && HUA_SUONG.test(out.reply.normalize('NFC')) ? 'Anh/chị nhắn giúp em mã hàng muốn xem, em gửi mẫu ngay ạ.' : '');
   const reply = them ? `${out.reply}\n\n${them}` : out.reply;
-  await logTurn(env, sid, 'zalo', text, reply, out.events, out.contact);
+  await logTurn(env, sid, 'zalo', text, reply, out.events, out.contact ?? (sdtMoi ? { phone: sdtMoi } : undefined)); // AI quên ghi thì số vẫn được lưu
   return J({ ok: true, reply, ...(guiAnh ? { photos } : {}) });
 }
