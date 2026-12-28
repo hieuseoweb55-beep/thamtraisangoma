@@ -11,7 +11,7 @@ const KEYS = ['space', 'area', 'shape', 'look', 'want'] as const;
 
 type Answers = Record<string, string>;
 type Msg =
-  | { k: 'bot'; text: string; chips?: { v: string; label: string }[]; qk?: string; imgs?: string[] }
+  | { k: 'bot'; text: string; chips?: { v: string; label: string }[]; qk?: string; imgs?: string[]; codes?: string[] }
   | { k: 'me'; text: string; img?: string }
   | { k: 'result'; a: Answers }
   | { k: 'lead' };
@@ -110,15 +110,7 @@ const catOfImage = (u: string): Cat | undefined => {
   if (!imgIndex) { imgIndex = new Map(); for (const x of catalog) for (const g of imagesOf(x)) { const k = baseOf(g); if (!imgIndex.has(k)) imgIndex.set(k, x); } }
   return imgIndex.get(baseOf(u));
 };
-const codesIn = (text: string): Cat[] => {
-  const w = text.split(/[^A-Za-z0-9]+/).filter(Boolean);
-  const out: Cat[] = [];
-  for (let i = 0; i < w.length; i++) for (let n = 1; n <= 3 && i + n <= w.length; n++) {
-    const hit = byCode.get(w.slice(i, i + n).join('').toUpperCase());
-    if (hit && !out.includes(hit)) out.push(hit);
-  }
-  return out.slice(0, 3);
-};
+const catsOf = (codes?: string[]): Cat[] => (codes ?? []).map((x) => byCode.get(nrm(x))).filter((x): x is Cat => !!x);
 
 const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
@@ -252,7 +244,8 @@ function ChatCore({ embedded = false, active = true, onClose }: { embedded?: boo
         if (res.ok && d?.ok) {
           setBusy(false);
           const imgs: string[] = site.showProductImages && Array.isArray(d.images) ? d.images.filter((u: unknown) => typeof u === 'string' && u.startsWith('https://gomacarpet.com/')).slice(0, 6) : [];
-          setMsgs([...base, { k: 'bot', text: String(d.reply), imgs }]);
+          const codes: string[] = Array.isArray(d.codes) ? d.codes.filter((u: unknown) => typeof u === 'string').slice(0, 3) : [];
+          setMsgs([...base, { k: 'bot', text: String(d.reply), imgs, codes }]);
           if (speakOn || spoken) speak(String(d.reply));
           return;
         }
@@ -337,7 +330,7 @@ function ChatCore({ embedded = false, active = true, onClose }: { embedded?: boo
                       {c && <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1 text-center text-[10px] font-semibold text-white">{c.c}</span>}
                     </button>); })}</div>}
                   {m.imgs && m.imgs.length > 0 && <p className="mt-1 text-[11px] text-stone-500">Bấm vào ảnh để xem to và hỏi tiếp về ảnh đó.</p>}
-                  {!m.chips && codesIn(m.text).length > 0 && <div className="mt-2 flex flex-wrap gap-2">{codesIn(m.text).map((c) => <Link key={c.s} to={`/mau-tham/${c.s}`} onClick={() => onClose?.()} className="inline-flex items-center gap-1 rounded-full border border-brand bg-white px-3 py-1.5 font-semibold text-brand hover:bg-teal-50"><ExternalLink className="h-3.5 w-3.5" />Xem trang mã {c.c}</Link>)}</div>}
+                  {!m.chips && catsOf(m.codes).length > 0 && <div className="mt-2 flex flex-wrap gap-2">{catsOf(m.codes).map((c) => <Link key={c.s} to={`/mau-tham/${c.s}`} onClick={() => onClose?.()} className="inline-flex items-center gap-1 rounded-full border border-brand bg-white px-3 py-1.5 font-semibold text-brand hover:bg-teal-50"><ExternalLink className="h-3.5 w-3.5" />Xem trang mã {c.c}</Link>)}</div>}
                   {m.chips && i === lastIdx && (
                     <div className="mt-2 flex flex-wrap gap-2">{m.chips.map((c) => <button key={c.v} onClick={() => choose(m.qk!, c.v)} className="rounded-full border border-brand bg-white px-3 py-1.5 font-medium text-brand hover:bg-teal-50">{c.label}</button>)}</div>
                   )}

@@ -225,7 +225,7 @@ export default {
         if (ctx) ctx.waitUntil(log); else await log;
       }
       if (photoImages.length) out.images = [...photoImages, ...out.images].slice(0, 6);
-      return json({ ok: true, reply: out.reply, images: out.images });
+      return json({ ok: true, reply: out.reply, images: out.images, codes: out.codes });
     }
 
     if (path === '/api/chat') {

@@ -13,7 +13,7 @@ export interface ToolEnv {
   ALLOWED_ORIGIN?: string;
   BANK_ACCOUNTS?: string; // Secret, mỗi dòng: Ngân hàng|Số tài khoản|Tên chủ tài khoản. Không để trong repo.
 }
-export interface ToolCtx { env: ToolEnv; images: string[]; leadSent: boolean; orderSent?: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
+export interface ToolCtx { env: ToolEnv; images: string[]; codes?: string[]; leadSent: boolean; orderSent?: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
 
 export const chuanHoaMa = (s: unknown) => String(s ?? '').toUpperCase().replace(/[\s\-_]/g, '');
 const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN') + 'đ';
@@ -224,6 +224,13 @@ export async function toolTraAnh(args: Args, ctx: ToolCtx) {
   };
 }
 
+export function toolMoTrangMa(args: Args, ctx: ToolCtx) {
+  const ds = (Array.isArray(args.ma_hang) ? args.ma_hang : [args.ma_hang]).map((x) => String(x ?? '').trim().slice(0, 30)).filter((x) => chuanHoaMa(x).length >= 2);
+  ctx.codes = ctx.codes ?? [];
+  for (const m of ds) if (ctx.codes.length < 3 && !ctx.codes.includes(m)) ctx.codes.push(m);
+  return { ok: ds.length > 0, huong_dan: 'Nút "Xem trang mã" đã hiện dưới câu trả lời. Chỉ mời khách bấm nút, không viết đường link.' };
+}
+
 export function toolThongSo(args: Args, prices: Prices | null) {
   const p = timSanPham(args.ma_hang);
   const out = thongSoMa(String(args.ma_hang ?? ''), p?.id ?? null);
@@ -307,6 +314,7 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx, ip: string
     case 'uoc_gio_giao': return toolUocGioGiao(args);
     case 'thong_tin_chuyen_khoan': return toolChuyenKhoan(ctx);
     case 'tra_anh': return toolTraAnh(args, ctx);
+    case 'mo_trang_ma': return toolMoTrangMa(args, ctx);
     case 'tim_hang': return toolTimHang(args, parsePrices(ctx.env.PRICES_JSON), await loadVision(ctx.env.DB));
     case 'tra_kien_thuc': return { ket_qua: searchKb(String(args.cau_hoi ?? '')) };
     case 'ghi_lien_he': return toolGhiLienHe(args, ctx, ip);
@@ -325,6 +333,7 @@ export const TOOL_DECLS = [
   { name: 'uoc_gio_giao', description: 'Ước tính giờ xe đến nơi và khách có kịp giờ nhận không. xe và km lấy từ tinh_gia_ship. gio_khach_can dạng HH:MM nếu khách nói muốn nhận lúc nào. Khách yêu cầu giao ngay: giao_ngay=true. Đơn hẹn giờ (mai giao, chiều giao): sau khi khách chuyển cọc cần dư 30 phút cho kế toán kiểm tra tiền và 30 phút cắt hàng; kết quả cho biết khách phải chuyển cọc chậm nhất lúc nào (khach_coc_xong_muon_nhat).', parameters: { type: 'object', properties: { xe: S, km: N, gio_xuat: S, gio_khach_can: S, gio_coc_xong: S, giao_ngay: { type: 'boolean' } }, required: ['xe', 'km'] } },
   { name: 'thong_tin_chuyen_khoan', description: 'Số tài khoản để khách chuyển cọc. Chỉ gọi sau khi khách đã đồng ý giá, ship và muốn đặt, và đã gọi ghi_lien_he với chot_don=true.', parameters: { type: 'object', properties: {} } },
   { name: 'tra_anh', description: 'Ảnh và đặc điểm nhận dạng của một mã hàng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
+  { name: 'mo_trang_ma', description: 'Gắn nút bấm để khách mở trang xem mã hàng (ảnh to, chi tiết) ngay dưới câu trả lời. Gọi khi bạn giới thiệu hoặc gợi ý một mã cụ thể, hoặc khi khách muốn xem mã nào. Tối đa 3 mã mỗi lượt, chỉ mã có thật từ công cụ.', parameters: { type: 'object', properties: { ma_hang: { type: 'array', items: S } }, required: ['ma_hang'] } },
   { name: 'tim_hang', description: 'Tìm mã hàng theo tiêu chí khi khách hỏi chung chung (màu, loại, dòng hàng, giá rẻ). Chỉ trả mã có thật và giá bán. Màu chỉ có dữ liệu cho một số mã. Luôn gọi công cụ này thay vì tự nghĩ ra mã.', parameters: { type: 'object', properties: { loai: { type: 'string', description: 'cuon, tam hoặc trang tri' }, mau: { type: 'string', description: 'ví dụ xám, đỏ, xanh, vàng, nâu, đen' }, dong: { type: 'string', description: 'tên dòng hàng, ví dụ Rainbow, Sapphire' }, kieu: { type: 'string', description: 'tron hoặc hoa van' }, gia_toi_da: N, sap_xep: { type: 'string', description: 'gia_tang để xếp từ rẻ đến đắt' } } } },
   { name: 'tra_kien_thuc', description: 'Tra chính sách và kiến thức bán hàng: cọc, đổi trả, thi công, bộ mẫu, tính mét dài, mốc giá, chống cháy, chọn thảm.', parameters: { type: 'object', properties: { cau_hoi: S }, required: ['cau_hoi'] } },
   { name: 'gui_bang_gia', description: 'Tạo link bảng giá theo số lượng (giá giảm dần khi mua nhiều m²) của dòng hàng chứa một mã, có nút xem và tải về. Gọi khi khách hỏi bảng giá, giá theo số lượng, mua nhiều có rẻ hơn không, hoặc xin file giá để gửi người khác. Chỉ gửi link trả về, không tự viết lại bảng.', parameters: { type: 'object', properties: { ma_hang: S }, required: ['ma_hang'] } },
