@@ -112,9 +112,9 @@ const VOICE_BLOCK = `
 
 KHÁCH ĐANG NÓI CHUYỆN BẰNG GIỌNG NÓI, câu trả lời sẽ được đọc to. Trả lời như người thật nói miệng: tối đa 2 câu ngắn (dưới 40 từ), thân mật, tự nhiên, không gạch đầu dòng, không bảng, không ký hiệu lạ. Nói gọn ý chính, thiếu gì hỏi lại đúng một ý. Riêng khi báo giá vẫn phải nói đủ đơn giá, số m², thành tiền và bậc giá rẻ hơn bao nhiêu. Vẫn dùng công cụ để lấy giá, ship, tồn kho như bình thường, không tự tính tiền.`;
 
-export async function runAgent(env0: AgentEnv, turns: Turn[], ip: string, contact?: { name: string; phone: string } | null, voice = false): Promise<{ reply: string; images: string[]; codes: string[]; events: ToolCtx['events']; contact?: ToolCtx['contact'] } | null> {
+export async function runAgent(env0: AgentEnv, turns: Turn[], ip: string, contact?: { name: string; phone: string } | null, voice = false, kenh = ''): Promise<{ reply: string; images: string[]; codes: string[]; events: ToolCtx['events']; contact?: ToolCtx['contact'] } | null> {
   const env1 = await withAi(env0);
-  const env = { ...env1, PERSONA_BLOCK: (env1.PERSONA_BLOCK || '') + (contact ? customerBlock(contact) : '') + (voice ? VOICE_BLOCK : '') };
+  const env = { ...env1, PERSONA_BLOCK: (env1.PERSONA_BLOCK || '') + (contact ? customerBlock(contact) : '') + (voice ? VOICE_BLOCK : '') + kenh };
   const p = providerOf(env);
   if (!p || !turns.length || turns[turns.length - 1].role !== 'user') return null;
   const ctx: ToolCtx = { env, images: [], leadSent: false, events: [] };

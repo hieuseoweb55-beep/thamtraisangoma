@@ -1,58 +1,106 @@
-// Cổng Zalo cho Easy Carpet (zca-js, không chính thức). Chạy trên máy công ty, 24/7.
-// Biến môi trường: SITE_URL (https://...), ZALO_GATEWAY_KEY (giống Secret trên Cloudflare).
-// Lần đầu: npm run login (quét mã QR bằng điện thoại có số Zalo). Sau đó: npm start.
+// Cổng Zalo cho Easy Carpet (zca-js, không chính thức). Chạy trên máy công ty, 24/7. Hướng dẫn: README.md.
+// Cấu hình đọc từ cau-hinh.txt (tạo bằng 1-cai-dat.bat) hoặc biến môi trường: SITE_URL, ZALO_GATEWAY_KEY.
+// Mã thoát: 2 = lỗi tạm, chạy lại được; 3 = cần người xử lý; 4 = Zalo Web đang mở ở nơi khác.
 import { Zalo, ThreadType } from 'zca-js';
 import fs from 'node:fs';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+const file = (n) => fileURLToPath(new URL('./' + n, import.meta.url));
+const CONFIG = file('cau-hinh.txt'), SESSION = file('zalo-session.json'), QR = file('qr.png');
+if (fs.existsSync(CONFIG)) for (const line of fs.readFileSync(CONFIG, 'utf8').split(/\r?\n/)) {
+  const m = /^\uFEFF?\s*([A-Z_]+)\s*=\s*(.*?)\s*$/.exec(line);
+  if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+}
 const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
 const KEY = process.env.ZALO_GATEWAY_KEY || '';
-const SESSION = fileURLToPath(new URL('./zalo-session.json', import.meta.url));
 const PAUSE_MIN = Number(process.env.HUMAN_PAUSE_MIN || 30); // anh nhắn tay vào cuộc trò chuyện thì AI nghỉ chừng này phút
 const MAX_PER_MIN = 6; // chặn một khách gửi dồn dập
-if (!SITE || KEY.length < 24) { console.error('Thiếu SITE_URL hoặc ZALO_GATEWAY_KEY (ít nhất 24 ký tự).'); process.exit(1); }
+const log = (...a) => console.log(new Date().toLocaleTimeString('vi-VN'), ...a);
+const dung = (ma, ...a) => { console.error(...a); process.exit(ma); };
+if (!SITE || KEY.length < 24) dung(3, 'Thiếu SITE_URL hoặc ZALO_GATEWAY_KEY (ít nhất 24 ký tự). Chạy lại 1-cai-dat.bat.');
+
+// Kiểm tra khóa với web: gửi yêu cầu rỗng, đúng khóa thì web trả 400 (thiếu dữ liệu), không tốn lượt AI.
+const goiWeb = (body, ms) => fetch(`${SITE}/api/zalo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms) });
+const st = await goiWeb({}, 20_000).then((r) => r.status).catch((e) => dung(2, 'Không vào được', SITE, '-', e?.message || e));
+if (st === 503) dung(3, 'Web CHƯA có Secret ZALO_GATEWAY_KEY. Thêm trên Cloudflare rồi bấm Deploy.');
+if (st === 403) dung(3, 'Khóa KHÔNG KHỚP: ZALO_GATEWAY_KEY trong cau-hinh.txt khác với trên Cloudflare.');
+if (st !== 400) dung(2, 'Web trả mã lạ', st, 'khi kiểm tra khóa.');
+log('Kết nối web: OK, khóa khớp.');
+if (process.argv.includes('--check')) process.exit(0);
 
 const zalo = new Zalo({ selfListen: true, logging: false });
 let api;
-if (process.argv.includes('--login') || !fs.existsSync(SESSION)) {
-  console.log('Đăng nhập bằng mã QR: mở ảnh qr.png (cùng thư mục) và quét bằng ứng dụng Zalo trên điện thoại.');
-  const qrPath = fileURLToPath(new URL('./qr.png', import.meta.url));
-  api = await zalo.loginQR({ qrPath }, (ev) => {
-    if (ev.type === 0) ev.actions.saveToFile(qrPath).then(() => console.log('Đã tạo qr.png, hãy quét bằng Zalo trên điện thoại.')).catch((e) => console.error('Không lưu được QR:', e?.message || e));
-    else if (ev.type === 1) { console.log('Mã QR hết hạn, tạo mã mới...'); ev.actions.retry(); }
-    else if (ev.type === 2) console.log('Đã quét, hãy bấm xác nhận trên điện thoại.');
-    else if (ev.type === 3) { console.error('Đã từ chối đăng nhập.'); process.exit(1); }
-  });
+if (process.argv.includes('--login')) {
+  try {
+    api = await zalo.loginQR({ qrPath: QR }, (ev) => {
+      if (ev.type === 0) ev.actions.saveToFile(QR).then(() => {
+        log('Đã tạo mã QR (qr.png). Mở Zalo trên điện thoại, bấm biểu tượng quét QR và quét.');
+        if (process.platform === 'win32') spawn('cmd', ['/c', 'start', '', QR], { detached: true, stdio: 'ignore' }).unref();
+      }).catch((e) => console.error('Không lưu được QR:', e?.message || e));
+      else if (ev.type === 1) { log('Mã QR hết hạn, tạo mã mới...'); ev.actions.retry(); }
+      else if (ev.type === 2) log('Đã quét, hãy bấm xác nhận trên điện thoại.');
+      else if (ev.type === 3) dung(3, 'Đã từ chối đăng nhập.');
+    });
+  } catch (e) { dung(3, 'Đăng nhập không thành công:', e?.message || e); }
   const ctx = api.getContext();
   fs.writeFileSync(SESSION, JSON.stringify({ cookie: api.getCookie().toJSON().cookies, imei: ctx.imei, userAgent: ctx.userAgent }), { mode: 0o600 });
-  console.log('Đã lưu phiên đăng nhập. Chạy: npm start');
-  if (process.argv.includes('--login')) process.exit(0);
-} else {
-  api = await zalo.login(JSON.parse(fs.readFileSync(SESSION, 'utf8')));
+  fs.rmSync(QR, { force: true });
+  log('Đăng nhập xong, đã lưu phiên. Giờ chạy 3-chay.bat.');
+  process.exit(0);
+}
+if (!fs.existsSync(SESSION)) dung(3, 'Chưa đăng nhập Zalo. Chạy 2-dang-nhap.bat trước.');
+try { api = await zalo.login(JSON.parse(fs.readFileSync(SESSION, 'utf8'))); }
+catch (e) {
+  const zaloTuChoi = e?.name === 'ZcaApiError' || e instanceof SyntaxError;
+  dung(zaloTuChoi ? 3 : 2, 'Không đăng nhập lại được:', e?.message || e, zaloTuChoi ? '. Chạy lại 2-dang-nhap.bat để quét QR.' : '');
 }
 
 const pausedUntil = new Map(); // thread -> thời điểm AI được trả lời lại
 const recent = new Map(); // thread -> các mốc giờ tin gần đây
+const daGui = []; // tin do cổng vừa gửi: { thread, text, id }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Zalo gửi lại cho cổng cả tin do chính cổng gửi. Phải nhận ra để không tưởng là người nhắn tay.
+async function laTinCuaCong(thread, msg) {
+  const text = typeof msg.data?.content === 'string' ? msg.data.content.trim() : null;
+  const khop = () => daGui.some((x) => x.thread === thread && ((text !== null && x.text === text) || (x.id && x.id === String(msg.data?.msgId))));
+  if (khop()) return true;
+  await sleep(3000); // tin có thể về trước khi lệnh gửi trả mã tin
+  return khop();
+}
 
 api.listener.on('message', async (msg) => {
   try {
     const thread = String(msg.threadId || '');
     if (msg.type !== ThreadType.User || !thread) return; // chỉ chat riêng, bỏ qua nhóm
-    if (msg.isSelf) { pausedUntil.set(thread, Date.now() + PAUSE_MIN * 60_000); return; } // anh nhắn tay: AI nhường
+    if (msg.isSelf) { // anh nhắn tay: AI nhường
+      if (!(await laTinCuaCong(thread, msg))) { pausedUntil.set(thread, Date.now() + PAUSE_MIN * 60_000); log(`Có người nhắn tay, AI nghỉ ${PAUSE_MIN} phút ở cuộc này.`); }
+      return;
+    }
     const text = typeof msg.data?.content === 'string' ? msg.data.content.trim() : '';
-    if (!text) return; // ảnh, sticker, file: để anh xử lý
-    if ((pausedUntil.get(thread) || 0) > Date.now()) return;
+    if (!text) { log('Khách gửi ảnh, sticker hoặc file: để anh xử lý.'); return; }
+    const nghi = () => (pausedUntil.get(thread) || 0) > Date.now();
+    if (nghi()) return;
     const now = Date.now(); const ts = (recent.get(thread) || []).filter((t) => now - t < 60_000); ts.push(now); recent.set(thread, ts);
     if (ts.length > MAX_PER_MIN) return;
-    const r = await fetch(`${SITE}/api/zalo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ thread, text }), signal: AbortSignal.timeout(60_000) });
+    log('Có tin khách, đang hỏi AI...');
+    const r = await goiWeb({ thread, text }, 60_000);
     const j = await r.json().catch(() => null);
-    if (!r.ok || !j?.ok || !j.reply) { console.error('AI lỗi', r.status, j?.error); return; }
+    if (!r.ok || !j?.ok || !j.reply) { console.error('AI lỗi', r.status, j?.error ?? ''); return; }
     await sleep(1500 + Math.random() * 3500); // chờ một chút cho giống người gõ
-    await api.sendMessage({ msg: String(j.reply).slice(0, 2000) }, thread, ThreadType.User);
+    if (nghi()) return; // anh vừa nhắn tay trong lúc AI soạn
+    const tin = { thread, text: String(j.reply).slice(0, 2000).trim(), id: '' };
+    daGui.push(tin); if (daGui.length > 200) daGui.shift();
+    const kq = await api.sendMessage({ msg: tin.text }, thread, ThreadType.User);
+    tin.id = String(kq?.message?.msgId ?? '');
+    log('AI đã trả lời.');
   } catch (e) { console.error('Lỗi xử lý tin:', e?.message || e); }
 });
+api.listener.on('connected', () => log('Đã nối Zalo, đang chờ tin khách. Để cửa sổ này mở.'));
 api.listener.on('error', (e) => console.error('Listener lỗi:', e?.message || e));
-api.listener.on('closed', (code) => { console.error('Mất kết nối Zalo, mã', code, '. Thoát để dịch vụ tự chạy lại.'); process.exit(2); });
-api.listener.start();
-console.log('Cổng Zalo đang chạy. Đừng mở Zalo Web trên trình duyệt cùng lúc, listener sẽ bị dừng.');
+api.listener.on('closed', (code) => {
+  if (code === 3000 || code === 3003) dung(4, 'Zalo Web đang mở ở nơi khác nên cổng bị ngắt. Đóng tab chat.zalo.me của số này.');
+  dung(2, 'Mất kết nối Zalo, mã', code);
+});
+api.listener.start({ retryOnClose: true });

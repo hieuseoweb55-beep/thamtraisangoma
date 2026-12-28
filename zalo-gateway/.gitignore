@@ -1,5 +1,6 @@
 node_modules
 zalo-session.json
+cau-hinh.txt
 .env
 *.log
 qr.png
