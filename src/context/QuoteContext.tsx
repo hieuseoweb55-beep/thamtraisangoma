@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { resolveItem } from '../lib/quoteItem';
 
 export interface QuoteItem { id: string; qty: number }
 
@@ -17,7 +18,8 @@ const QuoteCtx = createContext<Ctx | null>(null);
 function load(): QuoteItem[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string' && typeof x.qty === 'number') : [];
+    // Bỏ mã đã gỡ khỏi web để số đếm trên nút Báo giá không lệch.
+    return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string' && typeof x.qty === 'number' && resolveItem(x.id)) : [];
   } catch {
     return [];
   }

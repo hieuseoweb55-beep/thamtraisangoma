@@ -27,13 +27,16 @@ export function parsePrices(raw?: string): Prices | null {
   return null;
 }
 
+/** Mã nằm trong dải số của dòng hàng nhưng không có thật: Rainbow PT 03-08 không có PT07. */
+const KHONG_CO = /PT0?7$/;
+
 /** Tìm sản phẩm theo mã khách gõ (khớp đúng, theo tiền tố, theo dải số trong tên). */
 export function timSanPham(maNhap: unknown): Prod | null {
   const u = String(maNhap ?? '').toUpperCase().replace(/[\s_]/g, '');
   const tienTo = ([[/^CL-?P/, 'SKY_CLP'], [/^866/, 'RAINBOW_866'], [/^SHR/, 'THAISILK_SHR'], [/^(SUNSET|SEA|M19)/, 'MANILA'], [/^RP\d/, 'WILTON'], [/^FOREST/, 'MELODY_FOREST']] as [RegExp, string][]).find((x) => x[0].test(u));
   if (tienTo) return PRODUCTS.find((p) => p.id === tienTo[1]) ?? null;
   const ma = chuanHoaMa(maNhap);
-  if (!ma) return null;
+  if (!ma || KHONG_CO.test(ma)) return null;
   let p = PRODUCTS.find((x) => chuanHoaMa(x.id) === ma);
   if (p) return p;
   p = PRODUCTS.find((x) => chuanHoaMa(x.name).includes(ma));

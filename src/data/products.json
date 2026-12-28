@@ -418,24 +418,6 @@
   ]
  },
  {
-  "id": "pt07",
-  "code": "PT 07",
-  "group": "rainbow-pt",
-  "type": "cuon",
-  "width": "3,66 m",
-  "thickness": "10mm",
-  "weight": "1650g/m2",
-  "fiber": "PP",
-  "backing": "Cước",
-  "pile": "Sợi Thẳng – Mặt Cắt",
-  "color": "Vàng đậm",
-  "family": "Vàng / Be",
-  "swatch": "#ca8a04",
-  "images": [
-   "https://gomacarpet.com/wp-content/uploads/2025/02/6f7e73885b78469bb849220db8c3d6ba.jpg"
-  ]
- },
- {
   "id": "pt08",
   "code": "PT 08",
   "group": "rainbow-pt",

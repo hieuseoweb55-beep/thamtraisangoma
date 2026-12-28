@@ -7,7 +7,7 @@ Site Easy Carpet (easycarpet.io.vn).
 - `/` trang chủ, `/cong-cu/*` 4 công cụ, `/tin-tuc/*` 6 bài, `/san-pham` mã thảm, `/bao-gia` form, `/hoi-dap`
 - `site.config.json`: tên, tên miền, số điện thoại, Zalo, email, ngưỡng đơn lớn. Sửa ở đây, không phải sửa code.
 - `src/data/articles.ts`: nội dung bài viết. `src/data/faq.ts`: hỏi đáp. `src/data/groups.ts`: mô tả 4 dòng thảm.
-- `src/data/products.json`: 31 mã thảm trơn (Rainbow C, 866, PT, Sapphire). Không có giá, không có tồn kho.
+- `src/data/products.json`: 30 mã thảm trơn (Rainbow C, 866, PT, Sapphire). Không có giá, không có tồn kho.
 - `src/data/pricing.ts`: giá hiển thị công khai (đang để trống). KHÔNG ghi giá đại lý hay giá sàn vào đây.
 - `src/lib/calc.ts`: thuật toán tính cuộn, tấm, so sánh báo giá (có kiểm thử).
 - `worker/index.ts`: nhận form, gửi Telegram. Token nằm trong secret, không nằm trong JS của trang.
