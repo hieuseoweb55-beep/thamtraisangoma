@@ -193,7 +193,7 @@ export function toolChuyenKhoan(ctx: ToolCtx) {
 }
 
 // ---- giờ giao: tính bằng công thức, không để AI tự nhẩm ----
-const XE_TEN: Record<string, XeKey> = { 'xe may': 'MOTORBIKE', 'van nho': 'VAN_500', 'van lon': 'VAN_1000', 'xe tai': 'TRUCK_2T' };
+const XE_TEN: Record<string, XeKey> = { 'xe may': 'MOTORBIKE', 'van nho': 'VAN_500', 'van 500': 'VAN_500', 'van lon': 'VAN_1000', 'van 1000': 'VAN_1000', 'xe tai': 'TRUCK_2T' }; // gồm cả tên xe do tinh_gia_ship trả về
 export function toolUocGioGiao(args: Args) {
   const t = String(args.xe ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
   const k = Object.keys(XE_TEN).find((x) => t.includes(x));
