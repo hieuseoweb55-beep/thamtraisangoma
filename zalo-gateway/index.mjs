@@ -3,6 +3,7 @@
 // Mã thoát: 2 = lỗi tạm, chạy lại được; 3 = cần người xử lý; 4 = Zalo Web đang mở ở nơi khác.
 import { Zalo, ThreadType } from 'zca-js';
 import fs from 'node:fs';
+import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -49,6 +50,12 @@ if (process.argv.includes('--login')) {
   log('Đăng nhập xong, đã lưu phiên. Giờ chạy 3-chay.bat.');
   process.exit(0);
 }
+// Chỉ cho một cổng Easy Carpet chạy trên máy: hai bản cùng lúc sẽ ngắt kết nối của nhau.
+await new Promise((ok) => {
+  const khoa = net.createServer();
+  khoa.once('error', (e) => (e.code === 'EADDRINUSE' ? dung(3, 'Cổng Zalo Easy Carpet ĐANG CHẠY ở cửa sổ khác rồi. Đóng cửa sổ này lại là được.') : ok()));
+  khoa.listen(47915, '127.0.0.1', () => { khoa.unref(); ok(); });
+});
 if (!fs.existsSync(SESSION)) dung(3, 'Chưa đăng nhập Zalo. Chạy 2-dang-nhap.bat trước.');
 try { api = await zalo.login(JSON.parse(fs.readFileSync(SESSION, 'utf8'))); }
 catch (e) {
