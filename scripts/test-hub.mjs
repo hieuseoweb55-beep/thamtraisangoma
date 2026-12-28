@@ -137,7 +137,7 @@ console.log('hub: tất cả kiểm thử đạt');
 
 // --- cổng Zalo ---
 {
-  const { handleZalo, linkMa } = await import('../worker/hub/zalo.ts');
+  const { handleZalo, linkMa, anhMa, maTrongChu, maCanGui } = await import('../worker/hub/zalo.ts');
   const K = 'k'.repeat(30); const lim = () => false;
   const rq = (auth, body) => new Request('https://x.test/api/zalo', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + auth } : {}) }, body: JSON.stringify(body) });
   assert.equal((await handleZalo(rq(K, { thread: '123456789', text: 'a' }), {}, lim)).status, 503, 'chưa có key thì tắt');
@@ -145,4 +145,20 @@ console.log('hub: tất cả kiểm thử đạt');
   assert.equal((await handleZalo(rq(K, { thread: '1', text: 'a' }), { ZALO_GATEWAY_KEY: K }, lim)).status, 400);
   const r = await handleZalo(rq(K, { thread: '123456789', text: 'a' }), { ZALO_GATEWAY_KEY: K }, () => true); assert.equal((await r.json()).limited, true);
   assert.equal(linkMa(['sunset 1873', 'KHONG-CO'], 'https://x.test'), 'Xem mã Sunset1873: https://x.test/mau-tham/sunset1873'); assert.equal(linkMa([], 'https://x.test'), '');
+  const a = anhMa(['C101', 'c102', 'C103', 'C104'], ['https://gomacarpet.com/z.jpg'], 'https://x.test'); assert.equal(a.length, 3); assert.equal(a[0].chu_thich, 'Mã C101'); assert.match(a[0].anh, /^https:\/\/gomacarpet\.com\//); assert.equal(a[0].link, 'https://x.test/mau-tham/c101');
+  assert.deepEqual(anhMa(['KHONG-CO'], ['https://gomacarpet.com/z.jpg'], 'https://x.test'), [{ chu_thich: '', anh: 'https://gomacarpet.com/z.jpg', link: '' }]);
+  // khách hỏi ảnh mà trợ lý quên gọi công cụ: lấy mã từ câu trả lời, rồi từ lượt trước
+  assert.deepEqual(maTrongChu('mã c204 và C104, Forest 04, giá 100.000đ/m²'), ['C204', 'C104', 'FOREST-04']); assert.deepEqual(maTrongChu('C1045 hoặc 1C104'), []);
+  assert.deepEqual(maCanGui([], [], 'Có ảnh không ?', 'Dạ em gửi ảnh và đặc điểm của mã C104 và C204 đây ạ', []), ['C104', 'C204']);
+  assert.deepEqual(maCanGui([], [], 'Có thấy tấm ảnh nào đâu ?', 'Anh/chị bấm vào đường link bên dưới nhé', [{ text: 'mã C101' }, { text: 'mã C104 và C204' }]), ['C104', 'C204']);
+  assert.deepEqual(maCanGui([], [], 'giá C104 sao', 'C104 giá 100.000đ/m²', []), []);
+  { // cả luồng, AI giả nói suông
+    const cu = globalThis.fetch; let noi = 'Dạ em gửi ảnh mã C104 đây ạ';
+    globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: noi }] } }] }));
+    const hoi = async (body) => (await handleZalo(rq(K, { thread: '123456789', text: 'Có ảnh không', ...body }), { ZALO_GATEWAY_KEY: K, GEMINI_API_KEY: 'k' }, lim)).json();
+    let j = await hoi({ anh: true }); assert.equal(j.photos.length, 1); assert.equal(j.photos[0].chu_thich, 'Mã C104'); assert.ok(!j.reply.includes('http'));
+    j = await hoi({}); assert.ok(j.reply.includes('/mau-tham/c104') && !j.photos);
+    noi = 'Dạ em gửi ảnh đây ạ'; j = await hoi({ anh: true }); assert.equal(j.photos.length, 0); assert.match(j.reply, /nhắn giúp em mã hàng/);
+    globalThis.fetch = cu;
+  }
 }
