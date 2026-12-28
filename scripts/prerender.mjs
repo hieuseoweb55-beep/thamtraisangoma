@@ -14,6 +14,7 @@ const rich = (s) => inline(s).map((p) => (p.a ? `<a href="${e(p.a)}">${e(p.x)}</
 
 const bodyHtml = (a) => a.body.map((b) => {
   if (b.t === 'img') return `<img src="${b.src}" alt="${e(b.alt)}" width="${b.w ?? 1600}" height="${b.h ?? 900}">${b.cap ? `<p><small>${e(b.cap)}</small></p>` : ''}`;
+  if (b.t === 'video') return `<p><a href="https://www.youtube.com/watch?v=${e(b.id)}">Video: ${e(b.title)}</a></p>${b.cap ? `<p><small>${e(b.cap)}</small></p>` : ''}`;
   if (b.t === 'h2') return `<h2>${e(b.x)}</h2>`;
   if (b.t === 'p') return `<p>${rich(b.x)}</p>`;
   if (b.t === 'note') return `<p><em>${e(b.x)}</em></p>`;

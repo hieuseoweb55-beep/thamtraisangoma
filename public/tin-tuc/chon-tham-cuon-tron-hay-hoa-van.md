@@ -6,6 +6,10 @@ Danh mục: Kiến thức. Đăng 28/12/2026, cập nhật 28/12/2026. Nguồn: 
 
 Nhiều người chọn thảm theo màu trước, trải xong mới thấy nhanh xẹp, lộ đường nối hoặc phải mua dư nhiều. Bài này đi qua các điểm nên xem trước khi chốt.
 
+[Video: Chọn thảm cuộn: trơn hay hoa văn, sợi vòng hay sợi cắt?](https://www.youtube.com/watch?v=DW6KPbMlS8o)
+
+*Video tóm tắt bài viết, 78 giây. Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa*
+
 ![Phòng ngủ trải thảm (ảnh minh họa)](https://easycarpet.io.vn/anh/chon-tham-cuon-tron-hay-hoa-van/1.jpg)
 
 *Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa*

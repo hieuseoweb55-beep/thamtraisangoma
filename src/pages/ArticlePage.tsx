@@ -36,6 +36,12 @@ export default function ArticlePage() {
               {b.cap && <figcaption className="mt-1.5 text-center text-xs text-stone-500">{b.cap}</figcaption>}
             </figure>
           );
+          if (b.t === 'video') return (
+            <figure key={i}>
+              <iframe src={`https://www.youtube-nocookie.com/embed/${b.id}`} title={b.title} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="mx-auto aspect-[9/16] w-full max-w-xs rounded-xl border border-stone-200 bg-stone-900" />
+              {b.cap && <figcaption className="mt-1.5 text-center text-xs text-stone-500">{b.cap}</figcaption>}
+            </figure>
+          );
           if (b.t === 'note') return <p key={i} className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{b.x}</p>;
           return (
             <div key={i} className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
