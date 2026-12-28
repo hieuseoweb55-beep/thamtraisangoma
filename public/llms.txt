@@ -3,6 +3,7 @@
 > Bạn chọn, bạn quyết, bạn làm chủ. Kiến thức, công cụ tính toán và báo giá cho người đang cần thảm trải sàn. Trang tin tức, kiến thức và công cụ tính toán về thảm trải sàn (tiếng Việt). Người vận hành cũng bán thảm trơn, phần danh mục mã thảm và báo giá là hàng của người bán, các bài kiến thức không nhằm quảng cáo.
 
 ## Tin tức và kiến thức (bản Markdown)
+- [Chọn thảm cuộn: trơn hay hoa văn, sợi vòng hay sợi cắt?](https://easycarpet.io.vn/tin-tuc/chon-tham-cuon-tron-hay-hoa-van.md): Các điểm nên xem trước khi chốt thảm cuộn: kiểu sợi, chất sợi, mật độ, trơn hay hoa văn, khổ thảm, đường nối và lớp lót, kèm ví dụ tính m². (Kiến thức, cập nhật 2026-12-28)
 - [Thảm cuộn hay thảm tấm: chọn loại nào cho văn phòng?](https://easycarpet.io.vn/tin-tuc/tham-cuon-hay-tham-tam-cho-van-phong.md): So sánh thảm cuộn và thảm tấm cho văn phòng: giá, thi công, hao hụt, sửa chữa, kèm ví dụ tính cho phòng 7 x 5 m. (Kiến thức, cập nhật 2026-12-23)
 - [Phân loại thảm trải sàn: cuộn, tấm, chất liệu sợi và cấu trúc bề mặt](https://easycarpet.io.vn/tin-tuc/phan-loai-tham-trai-san.md): Cách phân loại thảm trải sàn theo hình thức, chất liệu sợi, cấu trúc bề mặt và lớp đế, để chọn đúng loại cho công trình. (Kiến thức, cập nhật 2026-12-18)
 - [Cách đọc thông số thảm: độ dày, trọng lượng g/m², mật độ, khổ](https://easycarpet.io.vn/tin-tuc/cach-doc-thong-so-tham.md): Hiểu các thông số trên bảng thông số thảm trải sàn: tổng độ dày, trọng lượng g/m², cấu trúc sợi, khổ cuộn, và cách so sánh giữa các mã. (Kiến thức, cập nhật 2026-12-18)

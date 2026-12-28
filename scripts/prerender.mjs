@@ -2,6 +2,7 @@
 // không chạy JavaScript vẫn đọc được. Khi trình duyệt tải xong, React sẽ thay nội dung này bằng bản tương tác.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { articles, sortedArticles } from '../src/data/articles.ts';
+import { inline } from '../src/lib/inline.ts';
 import { articleLd, websiteLd, viDate } from '../src/lib/ld.ts';
 
 const cfg = JSON.parse(readFileSync('site.config.json', 'utf8'));
@@ -9,12 +10,14 @@ const base = cfg.siteUrl.replace(/\/$/, '');
 const tpl = readFileSync('dist/index.html', 'utf8');
 const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const rich = (s) => inline(s).map((p) => (p.a ? `<a href="${e(p.a)}">${e(p.x)}</a>` : p.b ? `<strong>${e(p.x)}</strong>` : e(p.x))).join('');
+
 const bodyHtml = (a) => a.body.map((b) => {
-  if (b.t === 'img') return `<img src="${b.src}" alt="${e(b.alt)}" width="1600" height="900">`;
+  if (b.t === 'img') return `<img src="${b.src}" alt="${e(b.alt)}" width="${b.w ?? 1600}" height="${b.h ?? 900}">${b.cap ? `<p><small>${e(b.cap)}</small></p>` : ''}`;
   if (b.t === 'h2') return `<h2>${e(b.x)}</h2>`;
-  if (b.t === 'p') return `<p>${e(b.x)}</p>`;
+  if (b.t === 'p') return `<p>${rich(b.x)}</p>`;
   if (b.t === 'note') return `<p><em>${e(b.x)}</em></p>`;
-  if (b.t === 'ul') return `<ul>${b.x.map((x) => `<li>${e(x)}</li>`).join('')}</ul>`;
+  if (b.t === 'ul') return `<ul>${b.x.map((x) => `<li>${rich(x)}</li>`).join('')}</ul>`;
   return `<table><thead><tr>${b.head.map((h) => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }).join('\n');
 
