@@ -201,7 +201,7 @@ export default {
     if (path === '/api/agent') {
       if (!providerOf(await withAi(env))) return json({ ok: false, error: 'ai_off' }, 503);
       if (limited(ip + ':agent', 30)) return json({ ok: false, error: 'Bạn đã hỏi nhiều lần, hãy để lại liên hệ để được tư vấn.' }, 429);
-      const b = (await readJson(req, 1_400_000)) as { messages?: unknown; sid?: unknown; contact?: unknown; voice?: unknown; image?: unknown } | null;
+      const b = (await readJson(req, 1_400_000)) as { messages?: unknown; sid?: unknown; contact?: unknown; voice?: unknown; image?: unknown; thu?: unknown } | null;
       const turns = cleanTurns(b?.messages);
       if (!turns.length || turns[turns.length - 1].role !== 'user') return json({ ok: false, error: 'Thiếu nội dung.' }, 400);
       // khối kết quả phân tích ảnh chỉ do hệ thống tạo: khách không được tự gõ giả
@@ -218,7 +218,10 @@ export default {
         turns[turns.length - 1] = { role: 'user', text: userText.slice(0, 450) + ph.note };
         photoImages = ph.images;
       }
-      const out = await runAgent(env, turns, ip, who, b?.voice === true);
+      // thu = true: chạy thử, không tạo đơn, không báo Telegram, không lưu lịch sử
+      const thu = b?.thu === true, vet: string[] = [];
+      const out = await runAgent(env, turns, ip, who, b?.voice === true, '', { thu, vet });
+      if (thu) return json({ ok: !!out, reply: out?.reply ?? '', vet });
       if (!out) return json({ ok: false, error: 'ai_error' }, 502);
       if (validSid(b?.sid) && env.DB) {
         const log = logTurn(env, b!.sid as string, 'website', photoImages.length || b?.image ? userText + ' [khách gửi kèm 1 ảnh]' : userText, out.reply, out.events, out.contact ?? who ?? undefined);

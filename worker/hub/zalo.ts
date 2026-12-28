@@ -3,7 +3,7 @@ import catalog from '../../src/data/catalog.json' with { type: 'json' };
 import { runAgent, type AgentEnv } from '../goma/agent.ts';
 import { loadContact, loadHistory, logTurn, type HubEnv } from './db.ts';
 
-export interface ZaloEnv extends AgentEnv, HubEnv { ZALO_GATEWAY_KEY?: string }
+export interface ZaloEnv extends AgentEnv, HubEnv { ZALO_GATEWAY_KEY?: string; TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string }
 const eq = (a: string, b: string) => { let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return d === 0; };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
@@ -46,6 +46,14 @@ export function danLienHe(daCo: boolean, sdtMoi: string, hist: { role: string; t
   return daXin ? DA_XIN : XIN_LIEN_HE;
 }
 
+export const CAU_CHO = 'Dạ em nhận được tin rồi ạ. Phần này em nhờ tư vấn viên kiểm tra và nhắn lại mình sớm nhé. Cần gấp mình gọi giúp em 0995 858 122 ạ.';
+/** AI không trả lời được: báo chủ shop kèm nguyên câu khách để không mất đơn. */
+async function baoLoi(env: ZaloEnv, text: string, khach: { name?: string; phone?: string } | null, vet: string[]): Promise<void> {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const msg = ['⚠️ AI Zalo không trả lời được, anh nhắn khách giúp.', `Khách: ${[khach?.name, khach?.phone].filter(Boolean).join(' ') || 'chưa rõ, xem trong Zalo'}`, `Khách nhắn: "${text.slice(0, 600)}"`, `Lý do: ${vet.slice(-3).join(' | ').slice(0, 400) || 'chưa cài khóa AI'}`].join('\n');
+  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: msg, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }).catch(() => null);
+}
+
 export async function handleZalo(req: Request, env: ZaloEnv, limited: (key: string, max: number) => boolean): Promise<Response> {
   const key = (env.ZALO_GATEWAY_KEY || '').trim();
   if (!key || key.length < 24) return J({ ok: false, error: 'off' }, 503);
@@ -63,8 +71,14 @@ export async function handleZalo(req: Request, env: ZaloEnv, limited: (key: stri
   const sdt = sdtTrongChu(text), sdtMoi = sdt && sdt !== daCo?.phone ? sdt : '';
   const turns = [...hist, { role: 'user' as const, text }];
   while (turns.length && turns[0].role !== 'user') turns.shift();
-  const out = await runAgent(env, turns, 'zalo:' + thread, sdtMoi ? null : daCo, false, (guiAnh ? KENH_ANH : KENH_LINK) + danLienHe(!!daCo, sdtMoi, hist));
-  if (!out) return J({ ok: false, error: 'ai_off' }, 503);
+  const vet: string[] = [];
+  const out = await runAgent(env, turns, 'zalo:' + thread, sdtMoi ? null : daCo, false, (guiAnh ? KENH_ANH : KENH_LINK) + danLienHe(!!daCo, sdtMoi, hist), { vet });
+  if (!out) {
+    const khach = sdtMoi ? { name: daCo?.name, phone: sdtMoi } : daCo;
+    if (!limited('zaloloi:' + thread, 5)) await baoLoi(env, text, khach, vet);
+    await logTurn(env, sid, 'zalo', text, CAU_CHO, [{ kind: 'quyet', title: 'AI Zalo không trả lời được, cần nhắn khách', detail: `Khách nhắn: ${text.slice(0, 300)}. Lý do: ${vet.slice(-3).join(' | ').slice(0, 200)}` }], sdtMoi ? { phone: sdtMoi } : undefined);
+    return J({ ok: true, reply: CAU_CHO, loi: true });
+  }
   const base = (env.ALLOWED_ORIGIN || 'https://easycarpet.io.vn').replace(/\/$/, '');
   const codes = maCanGui(out.codes, guiAnh ? out.images : [], text, out.reply, hist);
   const photos = guiAnh ? anhMa(codes, out.images, base) : [];
