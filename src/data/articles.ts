@@ -40,6 +40,7 @@ export const articles: Article[] = [
     tool: { to: '/cong-cu/tinh-m2', label: 'Tính m² thảm cho phòng của bạn' },
     body: [
       { t: 'p', x: 'Nhiều người chọn thảm theo màu trước, trải xong mới thấy nhanh xẹp, lộ đường nối hoặc phải mua dư nhiều. Bài này đi qua các điểm nên xem trước khi chốt.' },
+      { t: 'video', id: 'DW6KPbMlS8o', title: 'Chọn thảm cuộn: trơn hay hoa văn, sợi vòng hay sợi cắt?', cap: 'Video tóm tắt bài viết, 78 giây. Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
       { t: 'img', src: '/anh/chon-tham-cuon-tron-hay-hoa-van/1.jpg', alt: 'Phòng ngủ trải thảm (ảnh minh họa)', w: 1376, h: 768, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
       { t: 'h2', x: '1. Kiểu sợi: vòng hay cắt' },
       { t: 'p', x: '**Sợi vòng** là sợi uốn thành vòng nhỏ, đầu sợi không bị xén. Mặt thảm chắc, chịu đi lại tốt, ít lộ vết chân, hợp văn phòng, hành lang. Điểm trừ: độ êm ít hơn, móng thú cưng có thể móc vào vòng sợi.' },
