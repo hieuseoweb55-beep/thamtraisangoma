@@ -55,6 +55,17 @@ export async function logTurn(env: HubEnv, sid: string, channel: string, userTex
   } catch { /* lưu lịch sử là phụ, không làm hỏng câu trả lời */ }
 }
 
+/** Tên và SĐT khách đã cho ở hội thoại này, null nếu chưa có số. */
+export async function loadContact(env: HubEnv, sid: string): Promise<Contact | null> {
+  const db = env.DB;
+  if (!db || !validSid(sid)) return null;
+  try {
+    await ensureSchema(db);
+    const r = await db.prepare('SELECT customer_name, phone FROM conversations WHERE id = ?').bind(sid).first<{ customer_name: string | null; phone: string | null }>();
+    return r?.phone ? cleanContact({ name: r.customer_name ?? '', phone: r.phone }) : null;
+  } catch { return null; }
+}
+
 /** Lấy tối đa n tin gần nhất của một hội thoại, theo thứ tự cũ → mới. */
 export async function loadHistory(env: HubEnv, sid: string, n = 10): Promise<{ role: 'user' | 'assistant'; text: string }[]> {
   const db = env.DB;
