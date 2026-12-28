@@ -1,5 +1,5 @@
 // Dữ liệu có cấu trúc (JSON-LD) cho Google và các AI đọc trang. Không import gì để script build dùng lại được.
-export interface LdArticle { slug: string; title: string; description: string; date: string; updated: string; category: string }
+export interface LdArticle { slug: string; title: string; description: string; date: string; updated: string; category: string; cover?: string }
 
 export function articleLd(a: LdArticle, siteUrl: string, brand: string) {
   const base = siteUrl.replace(/\/$/, '');
@@ -10,6 +10,7 @@ export function articleLd(a: LdArticle, siteUrl: string, brand: string) {
     description: a.description,
     inLanguage: 'vi',
     articleSection: a.category,
+    ...(a.cover ? { image: `${base}${a.cover}` } : {}),
     datePublished: a.date,
     dateModified: a.updated,
     mainEntityOfPage: `${base}/tin-tuc/${a.slug}`,

@@ -110,7 +110,7 @@ export default function Home() {
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {sortedArticles().slice(0, 6).map((a, i) => (
             <Link key={a.slug} to={`/tin-tuc/${a.slug}`} className="overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md">
-              <ArticleCover category={a.category} seed={a.slug.length} photo={COVERS[i % COVERS.length]} className="h-36 w-full" />
+              <ArticleCover category={a.category} seed={a.slug.length} photo={a.cover ?? COVERS[i % COVERS.length]} className="h-36 w-full" />
               <div className="p-5">
               <p className="text-xs text-stone-500"><span className="font-semibold text-brand">{a.category}</span> · {viDate(a.date)}</p>
               <h3 className="mt-1 font-semibold leading-snug">{a.title}</h3>

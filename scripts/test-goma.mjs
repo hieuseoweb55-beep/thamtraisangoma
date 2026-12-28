@@ -70,7 +70,7 @@ assert.ok(!JSON.stringify(out).includes('99.000') && !JSON.stringify(out).includ
 // --- tạo đơn tự động: số tiền do code tính, trần 20 triệu ---
 {
   const rows = [];
-  const db = { prepare: (sql) => ({ bind: (...v) => ({ run: async () => { if (/INSERT INTO orders/.test(sql)) rows.push(v); return {}; }, first: async () => (/FROM orders/.test(sql) ? { code: rows[0]?.[0], created_at: rows[0]?.[1], customer_name: rows[0]?.[3], phone: rows[0]?.[4], address: rows[0]?.[5], lines: rows[0]?.[6], tien_hang: rows[0]?.[7], tien_hang_vat: rows[0]?.[8], coc: rows[0]?.[9], ship_khach: rows[0]?.[10], km: rows[0]?.[11], xe: rows[0]?.[12], status: 'cho_coc' } : null), all: async () => ({ results: [] }) }) }), batch: async () => ({}) };
+  const db = { prepare: (sql) => ({ bind: (...v) => ({ run: async () => { if (/INSERT INTO orders/.test(sql)) rows.push(v); return {}; }, first: async () => (/FROM orders WHERE code/.test(sql) ? { code: rows[0]?.[0], created_at: rows[0]?.[1], customer_name: rows[0]?.[3], phone: rows[0]?.[4], address: rows[0]?.[5], lines: rows[0]?.[6], tien_hang: rows[0]?.[7], tien_hang_vat: rows[0]?.[8], coc: rows[0]?.[9], ship_khach: rows[0]?.[10], km: rows[0]?.[11], xe: rows[0]?.[12], status: 'cho_coc' } : null), all: async () => ({ results: [] }) }) }), batch: async () => ({}) };
   const tg = [];
   globalThis.fetch = async (url, init) => { const u = String(url); if (u.includes('gas.test/ship')) return new Response('cb({"ok":true,"khoangCach":8,"phiGoc":100000,"phiSauGiam":90000})'); if (u.includes('api.telegram.org')) { tg.push(JSON.parse(init.body).text); return new Response('{"ok":true}'); } return new Response('{}'); };
   const mk = () => ({ ...ctx({ DB: db, ADMIN_TOKEN: 'tok-test', TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: '1', BANK_ACCOUNTS: 'ABC|111222333|NGUYEN VAN A', ALLOWED_ORIGIN: 'https://site.test' }), events: [] });
@@ -85,7 +85,7 @@ assert.ok(!JSON.stringify(out).includes('99.000') && !JSON.stringify(out).includ
   assert.equal(r.khach_tra_tong, r.tien_hang_co_vat + r.khach_bu_ship); assert.match(r.ma_don, /^DH\d{6}-\d{4}$/); assert.equal(rows.length, 1);
   assert.match(r.link_bao_gia, /^https:\/\/site\.test\/api\/bao-gia\?ma=DH\d{6}-\d{4}&k=[0-9a-f]{16}$/);
   assert.equal(tg.length, 1); assert.match(tg[0], /Việc của anh/);
-  assert.ok((await toolTaoDon(base, c1, '1.1.1.1')).loi, 'mỗi chat một đơn');
+  assert.equal((await toolTaoDon(base, c1, '1.1.1.1')).ma_don, r.ma_don); assert.equal(rows.length, 1, 'mỗi lượt một đơn, gọi lại trả đúng đơn đó');
   const m = new URL(r.link_bao_gia); const page = await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test', BANK_ACCOUNTS: 'ABC|111222333|NGUYEN VAN A' }, m.searchParams.get('ma'), m.searchParams.get('k'));
   assert.equal(page.status, 200); const html = await page.text(); assert.ok(html.includes('9.720.000') && html.includes('111222333'));
   const dlp = await baoGiaResponse({ DB: db, ADMIN_TOKEN: 'tok-test' }, m.searchParams.get('ma'), m.searchParams.get('k'), true); assert.match(dlp.headers.get('Content-Disposition'), /attachment; filename="bao-gia-DH\d{6}-\d{4}\.html"/);
@@ -127,6 +127,24 @@ assert.equal(seen[0].body.tools[0].function_declarations[0].parameters.type, 'OB
 // vòng lặp vô hạn bị chặn
 globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ functionCall: { name: 'tra_kien_thuc', args: { cau_hoi: 'cọc' } } }] } }] }));
 assert.equal(await runAgent(aenv, [{ role: 'user', text: 'x' }], '1.1.1.1'), null);
+// lên đơn: chuỗi nhiều công cụ, lỗi tạm, câu rỗng, id công cụ, không tạo đơn trùng, đơn xong mà model hỏng vẫn báo được giá
+{
+  const cu = globalThis.fetch, rows = [], tgs = []; let kich = [], gui = [];
+  const DB = { prepare: (sql) => ({ bind: (...v) => ({ run: async () => { if (/INSERT INTO orders/.test(sql)) rows.push({ code: v[0], phone: v[4], lines: v[6], coc: v[9], tien_hang_vat: v[8] }); if (/SET lich_giao/.test(sql)) rows.find((r) => r.code === v[1]).lich_giao = v[0]; return {}; }, all: async () => ({ results: [] }), first: async () => (/FROM orders WHERE phone/.test(sql) ? rows.find((r) => r.phone === v[0] && r.lines === v[1]) ?? null : null) }) }), batch: async () => ({}) };
+  const e = { ...aenv, DB, ADMIN_TOKEN: 't', GAS_SHIP_URL: 'https://gas.test/ship', TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: '1' };
+  const cc = (name, args = {}, id) => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ functionCall: { name, args, ...(id ? { id } : {}) } }] } }] }), chu = (text) => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] }), rong = { candidates: [{ finishReason: 'MAX_TOKENS', content: {} }] };
+  const don = { danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }], dia_chi_giao: '1 Nguyễn Huệ, Q1', ten: 'Lan', sdt: '0912345678', lich_giao: '8h sáng mai' };
+  globalThis.fetch = async (url, init) => { const u = String(url); if (u.includes('telegram')) { tgs.push(1); return new Response('{}'); } if (u.includes('/ship')) return new Response('cb({"ok":true,"khoangCach":8,"phiGoc":100000,"phiSauGiam":90000})'); gui.push(JSON.parse(init.body).body); const k = kich.length > 1 ? kich.shift() : kich[0]; return new Response(JSON.stringify(k)); };
+  const chay = (k, o) => { kich = k; gui = []; return runAgent(e, [{ role: 'user', text: 'ok, gửi anh báo giá và lên đơn, sáng mai 8h giao đến cho anh nhé' }], 'zalo:1', null, false, '', o); };
+  const du = [cc('tinh_gia_ship', { ...don, xac_nhan_gia_niem_yet: true }, 'a1'), cc('tra_kien_thuc', { cau_hoi: 'cọc' }), cc('uoc_gio_giao', { xe: 'van nhỏ', km: 8 }), cc('ghi_lien_he', { sdt: don.sdt, ghi_chu: 'x', chot_don: true }), cc('tao_don', don), cc('thong_tin_chuyen_khoan')];
+  let r = await chay([...du, chu('Đơn của anh đây ạ')], { thu: true }); assert.match(r.reply, /^Đơn của anh đây ạ\n\nBáo giá của mình: https:.*ma=DH/); assert.equal(rows.length, 0); assert.equal(tgs.length, 0, 'chạy thử không ghi, không báo');
+  assert.equal(gui[1].contents.at(-1).parts[0].functionResponse.id, 'a1');
+  r = await chay([{ error: { code: 503, message: 'overloaded' } }, rong, ...du, { error: { code: 400, message: 'hỏng' } }]); assert.equal(rows.length, 1, 'chốt liên hệ xong vẫn tạo được đơn'); assert.ok(r.reply.includes(rows[0].code) && r.reply.includes('/api/bao-gia?ma=')); const n = tgs.length;
+  r = await chay([cc('tao_don', don), chu('ok')]); assert.equal(rows.length, 1, 'khách nhắn lại không tạo đơn trùng'); assert.equal(tgs.length, n);
+  const vet = []; assert.equal(await chay([{ error: { code: 400, message: 'hỏng' } }], { vet }), null); assert.equal(gui.length, 1, 'lỗi 400 không thử lại'); assert.match(vet.join(), /gemini 400/);
+  const nhieu = { candidates: [{ content: { parts: Array(8).fill({ functionCall: { name: 'tra_kien_thuc', args: { cau_hoi: 'cọc' } } }) } }] }; await chay([nhieu, chu('x')]); assert.equal(gui[1].contents.at(-1).parts.length, 8, 'mỗi lời gọi một kết quả');
+  globalThis.fetch = cu;
+}
 // lịch sử
 assert.deepEqual(cleanTurns([{ role: 'assistant', text: 'a' }, { role: 'user', text: 'b' }, { role: 'user', text: 'c' }, { role: 'x', text: 'd' }]), [{ role: 'user', text: 'b\nc' }]);
 assert.equal(cleanTurns(Array(40).fill({ role: 'user', text: 'x'.repeat(5000) }))[0].text.length <= 1200 * 12 + 12, true);
@@ -152,6 +170,7 @@ assert.equal(cleanTurns(Array(40).fill({ role: 'user', text: 'x'.repeat(5000) })
   assert.equal(uocGioGiao('MOTORBIKE', 0).loi !== undefined, true);
   assert.equal(toolUocGioGiao({ xe: 'Xe Tải', km: 16, gio_khach_can: '9h' }).kip_gio_khach_can, false);
   assert.ok(toolUocGioGiao({ xe: 'Phi thuyền', km: 5 }).loi);
+  for (const xe of ['Xe Máy M', 'Xe Van 500kg', 'Xe Van 1000kg', 'Xe Tải 2 Tấn']) assert.ok(!toolUocGioGiao({ xe, km: 17, gio_khach_can: '08:00' }).loi, 'nhận đúng tên xe của tinh_gia_ship: ' + xe);
   // chuyển cọc 07:10 + 30 phút kế toán + 30 phút cắt hàng, van xuất 08:10 đến 09:46
   const cc = uocGioGiao('VAN_500', 16, null, '10:00', '07:10'); assert.equal(cc.xuat_kho_luc, '08:10'); assert.equal(cc.den_noi_luc, '09:46'); assert.equal(cc.khach_coc_xong_muon_nhat, '07:24');
   // cọc sớm thì vẫn chờ tới giờ xe được chạy
@@ -277,7 +296,7 @@ console.log('goma: đọc ảnh đạt');
   const { bangGiaResponse } = await import('../worker/goma/order.ts');
   const db = { rows: {}, prepare: (sql) => ({ bind: (...v) => ({
     run: async () => { if (/INSERT INTO orders/.test(sql)) db.rows[v[0]] = Object.fromEntries(['code', 'created_at', 'conv_id', 'customer_name', 'phone', 'address', 'lines', 'tien_hang', 'tien_hang_vat', 'coc', 'ship_khach', 'km', 'xe'].map((c, i) => [c, v[i]])); return {}; },
-    first: async () => (/FROM orders/.test(sql) ? db.rows[v[0]] ?? null : null), all: async () => ({ results: [] }) }) }), batch: async () => ({}) };
+    first: async () => (/FROM orders WHERE code/.test(sql) ? db.rows[v[0]] ?? null : null), all: async () => ({ results: [] }) }) }), batch: async () => ({}) };
   const tg = [];
   globalThis.fetch = async (url, init) => { if (String(url).includes('api.telegram.org')) tg.push(JSON.parse(init.body).text); return new Response('cb({"ok":true,"khoangCach":8,"phiGoc":100000,"phiSauGiam":90000})'); };
   const env = { DB: db, ADMIN_TOKEN: 'tok-test' };

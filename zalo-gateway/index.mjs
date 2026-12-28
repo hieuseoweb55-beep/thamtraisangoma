@@ -65,6 +65,7 @@ catch (e) {
 
 const pausedUntil = new Map(); // thread -> thời điểm AI được trả lời lại
 const recent = new Map(); // thread -> các mốc giờ tin gần đây
+const daBaoCho = new Map(); // thread -> tới lúc nào thì chưa gửi lại câu báo chờ
 const daGui = []; // tin do cổng vừa gửi: { thread, text, id }
 const dangGuiAnh = new Map(); // thread -> tới lúc nào thì tin ảnh dội về vẫn tính là của cổng
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -141,13 +142,18 @@ api.listener.on('message', async (msg) => {
     const now = Date.now(); const ts = (recent.get(thread) || []).filter((t) => now - t < 60_000); ts.push(now); recent.set(thread, ts);
     if (ts.length > MAX_PER_MIN) return;
     log('Có tin khách, đang hỏi AI...');
-    const r = await goiWeb({ thread, text, anh: true }, 60_000);
-    const j = await r.json().catch(() => null);
-    if (!r.ok || !j?.ok || !j.reply) { console.error('AI lỗi', r.status, j?.error ?? ''); return; }
+    const hoi = () => goiWeb({ thread, text, anh: true }, 110_000).then(async (r) => { const j = await r.json().catch(() => null); return r.ok && j?.ok && j.reply ? j : { hong: `${r.status} ${j?.error ?? ''}` }; }).catch((e) => ({ hong: e?.message || String(e) }));
+    let j = await hoi();
+    if (j.hong) { log('Web lỗi, thử lại một lần:', j.hong); await sleep(3000); j = await hoi(); }
+    if (j.hong) { // web hỏng hẳn: vẫn báo khách một câu, tối đa 10 phút một lần
+      log('AI KHÔNG TRẢ LỜI ĐƯỢC, anh nhắn khách giúp:', j.hong);
+      if (!nghi() && (daBaoCho.get(thread) || 0) < Date.now()) { daBaoCho.set(thread, Date.now() + 600_000); await guiChu(thread, 'Dạ em nhận được tin rồi ạ. Hệ thống đang chậm, em kiểm tra và nhắn lại mình sớm nhé. Cần gấp mình gọi giúp em 0995 858 122 ạ.'); }
+      return;
+    }
     await sleep(1500 + Math.random() * 3500); // chờ một chút cho giống người gõ
     if (nghi()) return; // anh vừa nhắn tay trong lúc AI soạn
     await guiChu(thread, String(j.reply));
-    log('AI đã trả lời.');
+    log(j.loi ? 'AI KHÔNG TRẢ LỜI ĐƯỢC, đã báo khách chờ và báo Telegram. Anh nhắn khách giúp.' : 'AI đã trả lời.');
     if (Array.isArray(j.photos) && j.photos.length) await guiAnhMau(thread, j.photos, nghi);
   } catch (e) { console.error('Lỗi xử lý tin:', e?.message || e); }
 });

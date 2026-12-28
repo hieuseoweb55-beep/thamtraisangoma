@@ -21,6 +21,7 @@ export interface Article {
   title: string;
   description: string;
   minutes: number;
+  cover?: string;    // ảnh đại diện (ảnh phòng trong bài), dùng ở danh sách, đầu bài và khi chia sẻ link
   tool?: { to: string; label: string };
   body: Block[];
 }
@@ -28,6 +29,7 @@ export interface Article {
 export const articles: Article[] = [
   {
     slug: 'chon-tham-cuon-tron-hay-hoa-van',
+    cover: '/anh/chon-tham-cuon-tron-hay-hoa-van/9.jpg',
     category: 'Kiến thức',
     date: '2026-12-28',
     updated: '2026-12-28',

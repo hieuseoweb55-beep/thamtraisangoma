@@ -22,7 +22,7 @@ const bodyHtml = (a) => a.body.map((b) => {
   return `<table><thead><tr>${b.head.map((h) => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }).join('\n');
 
-function page(path, title, description, root, ld) {
+function page(path, title, description, root, ld, image) {
   const full = `${title} | ${cfg.brandName}`;
   const url = base + path;
   let h = tpl
@@ -34,6 +34,7 @@ function page(path, title, description, root, ld) {
     `<meta property="og:description" content="${e(description)}" />`,
     `<meta property="og:type" content="${ld?.['@type'] === 'Article' ? 'article' : 'website'}" />`,
     `<meta property="og:url" content="${url}" />`,
+    image ? `<meta property="og:image" content="${base}${image}" />\n    <meta name="twitter:card" content="summary_large_image" />` : '',
     ld ? `<script type="application/ld+json" data-ld="1">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : '',
   ].join('\n    ');
   h = h.replace('</head>', `    ${extra}\n  </head>`).replace('<div id="root"></div>', `<div id="root">${root}</div>`);
@@ -44,7 +45,7 @@ function page(path, title, description, root, ld) {
 
 for (const a of articles) {
   const root = `<article><p>${e(a.category)} · Đăng ${viDate(a.date)} · Cập nhật ${viDate(a.updated)}</p><h1>${e(a.title)}</h1>\n${bodyHtml(a)}\n<p><strong>Cơ sở nội dung:</strong> ${e(a.basis)}</p><p><a href="/tin-tuc">Tất cả bài viết</a></p></article>`;
-  page(`/tin-tuc/${a.slug}`, a.title, a.description, root, articleLd(a, base, cfg.brandName));
+  page(`/tin-tuc/${a.slug}`, a.title, a.description, root, articleLd(a, base, cfg.brandName), a.cover);
 }
 const listRoot = `<h1>Tin tức và kiến thức</h1><ul>${sortedArticles().map((a) => `<li><a href="/tin-tuc/${a.slug}">${e(a.title)}</a> (${e(a.category)}, ${viDate(a.date)}): ${e(a.description)}</li>`).join('')}</ul>`;
 page('/tin-tuc', 'Tin tức và kiến thức thảm trải sàn', 'Bài viết về phân loại thảm, cách đọc thông số, giá cả, cách lót thảm cuộn và thảm tấm, chọn thảm theo công trình. Có ngày đăng và cơ sở nội dung.', listRoot, websiteLd(base, cfg.brandName, cfg.tagline));
