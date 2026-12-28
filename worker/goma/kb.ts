@@ -2,6 +2,7 @@
 import catalog from '../../src/data/catalog.json' with { type: 'json' };
 import specs from '../../src/data/catalogSpecs.json' with { type: 'json' };
 import colors from '../../src/data/products.json' with { type: 'json' };
+import { vatPct } from './vat.ts';
 import { packOf, packRows, PAUSED } from '../../src/lib/packaging.ts';
 
 interface Cat { c: string; s: string; t: string; l: string }
@@ -11,8 +12,9 @@ const SPEC = specs as unknown as Record<string, { f: [string, string][] }>;
 export const noDau = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const tok = (s: string) => noDau(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
 
+// {VAT} được thay bằng mức VAT hiện hành lúc khách hỏi (xem vat.ts).
 export const RULES: { tieu_de: string; noi_dung: string }[] = [
-  { tieu_de: 'Giá và VAT', noi_dung: 'Giá là đồng/m², chưa VAT 8%, chưa gồm vận chuyển và thi công. Mốc giá tính theo tổng m² các mã cùng dòng trong một đơn. Chỉ báo giá bán của Easy Carpet, không nêu hay đoán giá đầu vào. Có xuất hóa đơn VAT, giá có VAT bằng giá bán cộng 8%. Mã chưa có giá thì nói liên hệ lại, không đoán. Thảm mỹ thuật báo liên hệ.' },
+  { tieu_de: 'Giá và VAT', noi_dung: 'Giá là đồng/m², chưa VAT {VAT}%, chưa gồm vận chuyển và thi công. Mốc giá tính theo tổng m² các mã cùng dòng trong một đơn. Chỉ báo giá bán của Easy Carpet, không nêu hay đoán giá đầu vào. Có xuất hóa đơn VAT, giá có VAT bằng giá bán cộng {VAT}%. Mã chưa có giá thì nói liên hệ lại, không đoán. Thảm mỹ thuật báo liên hệ.' },
   { tieu_de: 'Gợi ý lên mốc giá', noi_dung: 'Khi số m² khách cần nằm sát dưới một mốc (20, 101, 201, 300, 500, 700, 900), so tổng tiền khi mua lên mốc kế tiếp; nếu rẻ hơn thì chủ động báo cho khách kèm con số. Không ép, không gợi ý giảm giá. Dùng tinh_gia_ship hoặc tra_thong_so để lấy giá hai mốc rồi nhân tính.' },
   { tieu_de: 'Tính số lượng', noi_dung: 'Thảm cuộn tính theo mét dài cắt nguyên khổ, phần dư do khổ thảm khách chịu: phòng 3x3 m vẫn mua 3 m dài. Mét dài làm tròn lên 0,1 m. Phòng 7x5 m khổ 4 m thì mua 2 tấm 5x4 m, thừa 1x5 m. Dải nối tối đa 50% khổ; nêu hai phương án tiết kiệm (nhiều mối) và đẹp (ít mối), hạn chế nối giữa phòng. Thảm tấm: phần thiếu 30 đến 50% tấm thì một tấm cắt đôi dùng hai chỗ, trên 50% tính nguyên tấm. 1 m² bằng 4 tấm 50x50. Mua tối thiểu: cuộn 1 m dài, tấm 4 tấm. Thảm tấm nên mua dư 5% để thay sau. Không tự tính phòng nhiều góc, mời khách gửi kích thước.' },
   { tieu_de: 'Thảm hoa văn', noi_dung: 'Thảm hoa văn được tự báo giá. Số m² phải cắt còn tùy bước hoa nên tổng tiền chỉ là tạm tính tới khi tính xong so hoa. Không có đúng mẫu khách tả thì đưa mẫu gần nhất của công ty, không từ chối trơn.' },
@@ -49,7 +51,7 @@ export function searchKb(q: string): { tieu_de: string; noi_dung: string }[] {
     for (const w of qs) if (noDau(d.title).includes(w)) s += 3;
     return { d, s };
   }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 4);
-  return scored.map(({ d }) => ({ tieu_de: d.title, noi_dung: d.text.slice(0, 900) }));
+  return scored.map(({ d }) => ({ tieu_de: d.title, noi_dung: d.text.replaceAll('{VAT}', String(vatPct())).slice(0, 900) }));
 }
 
 const norm = (s: string) => s.toUpperCase().replace(/[\s_\-]/g, '');

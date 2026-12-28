@@ -8,6 +8,11 @@ import { tinhDonHang, hoTroAhamove, giaDaiLy } from '../worker/goma/calc.ts';
 import { searchKb } from '../worker/goma/kb.ts';
 import { toolTimHang } from '../worker/goma/tools.ts';
 import { runAgent, cleanTurns, providerOf } from '../worker/goma/agent.ts';
+import { vatPct } from '../worker/goma/vat.ts';
+
+// Các số tiền gồm VAT bên dưới tính ở mức 8%, nên cố định đồng hồ trong năm 2026. Mức 10% kiểm ở cuối tệp.
+const T_8 = Date.parse('2026-12-28T10:00:00+07:00'), T_10 = Date.parse('2027-01-01T00:00:00+07:00');
+Date.now = () => T_8;
 
 // Bảng giá giả (số bịa) chỉ để thử logic; giá thật nằm trong secret PRICES_JSON, không nằm trong repo.
 const PRICES = JSON.stringify({ bac: { RAINBOW_C: [100000, 90000, 80000, 70000, 60000, 50000, 40000, 30000], RAINBOW_866: [80000, 70000, 60000, 50000, 40000, 30000, 20000, 10000] }, one: { SHINING_AL: 200000, MELODY_FOREST: 150000 } });
@@ -263,3 +268,34 @@ console.log('goma: tất cả kiểm thử đạt');
   void loadVision;
 }
 console.log('goma: đọc ảnh đạt');
+
+// VAT theo ngày: 8% đến hết 31/12/2026 giờ Việt Nam, 10% từ 0h 1/1/2027. Đơn lập năm 2026 giữ nguyên số tiền và nhãn 8%.
+{
+  assert.equal(vatPct(T_10 - 1), 8); assert.equal(vatPct(T_10), 10);
+  const { bangGiaResponse } = await import('../worker/goma/order.ts');
+  const db = { rows: {}, prepare: (sql) => ({ bind: (...v) => ({
+    run: async () => { if (/INSERT INTO orders/.test(sql)) db.rows[v[0]] = Object.fromEntries(['code', 'created_at', 'conv_id', 'customer_name', 'phone', 'address', 'lines', 'tien_hang', 'tien_hang_vat', 'coc', 'ship_khach', 'km', 'xe'].map((c, i) => [c, v[i]])); return {}; },
+    first: async () => (/FROM orders/.test(sql) ? db.rows[v[0]] ?? null : null), all: async () => ({ results: [] }) }) }), batch: async () => ({}) };
+  const tg = [];
+  globalThis.fetch = async (url, init) => { if (String(url).includes('api.telegram.org')) tg.push(JSON.parse(init.body).text); return new Response('cb({"ok":true,"khoangCach":8,"phiGoc":100000,"phiSauGiam":90000})'); };
+  const env = { DB: db, ADMIN_TOKEN: 'tok-test' };
+  const hang = { danh_sach_hang: [{ ma_hang: 'C201', m2: 100 }] };
+  const tao = () => toolTaoDon({ ...hang, dia_chi_giao: '1 Nguyễn Huệ, Q1', ten: 'Lan', sdt: '0912345678', lich_giao: '9h' }, { ...ctx({ ...env, TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: '1' }), events: [] }, '1.1.1.1');
+  const xem = async (fn, ma) => (await fn(env, ma, await kyBaoGia('tok-test', ma))).text();
+  const bangGia = async () => (await bangGiaResponse({ ADMIN_TOKEN: 'tok-test', PRICES_JSON: PRICES }, 'C201', await kyBaoGia('tok-test', 'BG-C201'))).text();
+  const kb = () => searchKb('giá có VAT').find((x) => x.tieu_de === 'Giá và VAT').noi_dung;
+
+  const cu = await tao(); assert.equal(cu.tien_hang_co_vat, 9720000);
+  const bgCu = await xem(baoGiaResponse, cu.ma_don), pgCu = await xem(phieuGiaoResponse, cu.ma_don);
+  assert.ok(bgCu.includes('VAT 8%: 720.000đ')); assert.ok(tg[0].includes('gồm VAT 8%')); assert.ok((await bangGia()).includes('chưa VAT 8%'));
+  assert.ok(kb().includes('cộng 8%') && !kb().includes('{VAT}'));
+
+  Date.now = () => T_10;
+  assert.equal(await xem(baoGiaResponse, cu.ma_don), bgCu, 'báo giá cũ không đổi'); assert.equal(await xem(phieuGiaoResponse, cu.ma_don), pgCu, 'phiếu giao cũ không đổi');
+  const moi = await tao(); assert.equal(moi.tien_hang_co_vat, 9900000); assert.equal(moi.so_tien_coc, 1980000);
+  assert.match(moi.ma_don, /^DH270101-/); assert.ok((await xem(baoGiaResponse, moi.ma_don)).includes('VAT 10%: 900.000đ'));
+  assert.ok(tg[1].includes('gồm VAT 10%')); assert.ok((await bangGia()).includes('chưa VAT 10%')); assert.ok(kb().includes('cộng 10%'));
+  const g = await toolTinhGiaShip({ ...hang, xac_nhan_gia_niem_yet: true }, ctx());
+  assert.equal(g.tong_bill_co_vat, 9900000); assert.ok(g.coc.cach_tinh.includes('VAT 10%'));
+}
+console.log('VAT theo ngày: đạt');
