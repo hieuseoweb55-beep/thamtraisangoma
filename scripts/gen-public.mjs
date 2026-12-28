@@ -20,6 +20,7 @@ export const toMarkdown = (a) => {
     else if (b.t === 'p') out.push(b.x, '');
     else if (b.t === 'ul') out.push(...b.x.map((x) => `- ${x}`), '');
     else if (b.t === 'img') out.push(`![${b.alt}](${base}${b.src})`, ...(b.cap ? ['', `*${b.cap}*`] : []), '');
+    else if (b.t === 'video') out.push(`[Video: ${b.title}](https://www.youtube.com/watch?v=${b.id})`, ...(b.cap ? ['', `*${b.cap}*`] : []), '');
     else if (b.t === 'note') out.push(`> Lưu ý: ${b.x}`, '');
     else if (b.t === 'table') out.push(`| ${b.head.join(' | ')} |`, `| ${b.head.map(() => '---').join(' | ')} |`, ...b.rows.map((r) => `| ${r.join(' | ')} |`), '');
   }

@@ -6,7 +6,8 @@ export type Block =
   | { t: 'ul'; x: string[] }
   | { t: 'table'; head: string[]; rows: string[][] }
   | { t: 'note'; x: string }
-  | { t: 'img'; src: string; alt: string; w?: number; h?: number; cap?: string };
+  | { t: 'img'; src: string; alt: string; w?: number; h?: number; cap?: string }
+  | { t: 'video'; id: string; title: string; cap?: string }; // id: mã video YouTube, dạng dọc (Shorts)
 
 export type Category = 'Kiến thức' | 'Thi công' | 'Giá cả';
 export const categories: Category[] = ['Kiến thức', 'Thi công', 'Giá cả'];
