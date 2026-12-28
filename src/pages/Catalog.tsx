@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check, Plus, Search } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
@@ -9,12 +9,16 @@ import StockLine from '../components/StockLine';
 import { PAUSED } from '../lib/packaging';
 import raw from '../data/catalog.json';
 import { useSeo } from '../lib/seo';
+import { searchCodes } from '../lib/search';
+import { codeIndex } from '../lib/codeIndex';
+import { zaloHref } from '../config/site';
 
 interface Item { c: string; s: string; i: string; t: string; l: string; w: string; r: string }
 const items = raw as Item[];
 const typeLabel: Record<string, string> = { cuon: 'Thảm cuộn', tam: 'Thảm tấm', trangtri: 'Thảm trang trí' };
 const lines = Array.from(new Set(items.map((x) => x.l))).sort((a, b) => items.filter((x) => x.l === b).length - items.filter((x) => x.l === a).length);
 const PAGE = 60;
+const bySlug = new Map(items.map((x) => [x.s, x]));
 // Nhóm theo số liệu thật, một mã nằm trong nhiều nhóm (loại, dòng, độ dày, ngân sách). Mã chưa có số liệu thì không thuộc nhóm đó.
 const TH = thickness as Record<string, number>;
 const thickOf = (s: string) => { const d = TH[s]; return d == null ? '' : d <= 5.5 ? 'mong' : d < 9 ? 'vua' : 'day'; };
@@ -30,13 +34,16 @@ export default function Catalog() {
   const [line, setLine] = useState(sp.get('dong') ?? '');
   const [thick, setThick] = useState(sp.get('day') ?? '');
   const [band, setBand] = useState(sp.get('gia') ?? '');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(sp.get('ma') ?? '');
   const [limit, setLimit] = useState(PAGE);
-  useEffect(() => { setType(sp.get('loai') ?? ''); setLine(sp.get('dong') ?? ''); setThick(sp.get('day') ?? ''); setBand(sp.get('gia') ?? ''); setLimit(PAGE); }, [sp]);
+  useEffect(() => { setType(sp.get('loai') ?? ''); setLine(sp.get('dong') ?? ''); setThick(sp.get('day') ?? ''); setBand(sp.get('gia') ?? ''); setQ(sp.get('ma') ?? ''); setLimit(PAGE); }, [sp]);
+  // Tới từ ô tìm kiếm trên đầu trang: cuộn thẳng xuống kết quả, khỏi bị phần bộ lọc che trên điện thoại.
+  const results = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (sp.get('ma')) results.current?.scrollIntoView(); }, [sp]);
+  const found = useMemo(() => searchCodes(q, codeIndex), [q]);
   const list = useMemo(() => {
-    const k = q.trim().toLowerCase();
-    return items.filter((x) => (!type || x.t === type) && (!line || x.l === line) && (!thick || thickOf(x.s) === thick) && (!band || bandOf(x.s) === band) && (!k || x.c.toLowerCase().includes(k)));
-  }, [type, line, thick, band, q]);
+    return (q.trim() ? found.hits.flatMap((h) => bySlug.get(h.s) ?? []) : items).filter((x) => (!type || x.t === type) && (!line || x.l === line) && (!thick || thickOf(x.s) === thick) && (!band || bandOf(x.s) === band));
+  }, [type, line, thick, band, q, found]);
   const reset = (f: () => void) => { f(); setLimit(PAGE); };
   const chip = (on: boolean) => `rounded-full border px-3 py-1.5 text-sm ${on ? 'border-brand bg-brand text-white' : 'border-stone-300 bg-white hover:border-brand'}`;
   return (
@@ -68,7 +75,7 @@ export default function Catalog() {
         </div>
       </div>
 
-      <p className="mt-5 text-sm text-stone-500">{list.length} mã phù hợp</p>
+      <p ref={results} className="mt-5 scroll-mt-32 text-sm text-stone-600">{found.near ? `Không có mã “${q.trim()}”. ${list.length} mã gần giống:` : `${list.length} mã phù hợp`}</p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {list.slice(0, limit).map((x) => (
           <div key={x.s} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
@@ -92,7 +99,19 @@ export default function Catalog() {
           <button onClick={() => setLimit((n) => n + PAGE)} className="rounded-lg border border-stone-300 bg-white px-6 py-3 font-semibold hover:border-brand">Xem thêm ({list.length - limit} mã)</button>
         </div>
       )}
-      {list.length === 0 && <p className="mt-8 text-stone-600">Không có mã nào khớp. Thử bỏ bớt bộ lọc.</p>}
+      {list.length === 0 && (
+        <div className="mt-6 text-stone-700">
+          <p>{found.hits.length ? 'Có mã khớp nhưng không nằm trong danh sách đang lọc:' : q.trim() ? `Không có mã “${q.trim()}”.` : 'Không có mã nào khớp. Thử bỏ bớt bộ lọc.'}</p>
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 font-semibold text-brand underline">
+            {found.hits.slice(0, 8).map((h) => <Link key={h.s} to={h.to}>{h.c}</Link>)}
+            {q.trim() && !found.hits.length && <>
+              <Link to="/mau-tham" onClick={() => setQ('')}>Xem tất cả mã thảm</Link>
+              <Link to="/cong-cu/tim-tham-theo-anh">Tìm thảm theo ảnh</Link>
+              {zaloHref && <a href={zaloHref} target="_blank" rel="noopener noreferrer">Hỏi mã này qua Zalo</a>}
+            </>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
