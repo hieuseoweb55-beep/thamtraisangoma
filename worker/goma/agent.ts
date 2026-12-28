@@ -176,6 +176,9 @@ export async function runAgent(env0: AgentEnv, turns: Turn[], ip: string, contac
   try { reply = p === 'gemini' ? await runGemini(env, turns, ctx, ip, vet) : await runClaude(env, turns, ctx, ip, vet); }
   catch (e) { if (!(e instanceof Error)) vet.buoc.push('lỗi lạ'); }
   if (!reply && ctx.donMoi) reply = cauBaoDon(ctx.donMoi);
+  // Đơn vừa tạo thì khách phải nhận được link báo giá, kể cả khi model quên chép hoặc chép sai.
+  const linkBg = String(ctx.donMoi?.link_bao_gia ?? '');
+  if (reply && linkBg && !reply.includes(linkBg)) reply = `${reply.slice(0, 1300)}\n\nBáo giá của mình: ${linkBg}`;
   if (!reply) { console.error('AI không trả lời:', vet.buoc.join(' | ')); return null; }
   return { reply: reply.replace(/\*\*/g, '').slice(0, 1500), images: ctx.images, codes: ctx.codes ?? [], events: ctx.events, contact: ctx.contact };
 }
