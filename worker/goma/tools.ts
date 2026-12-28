@@ -14,7 +14,7 @@ export interface ToolEnv {
   ALLOWED_ORIGIN?: string;
   BANK_ACCOUNTS?: string; // Secret, mỗi dòng: Ngân hàng|Số tài khoản|Tên chủ tài khoản. Không để trong repo.
 }
-export interface ToolCtx { env: ToolEnv; images: string[]; codes?: string[]; leadSent: boolean; orderSent?: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
+export interface ToolCtx { env: ToolEnv; images: string[]; codes?: string[]; leadSent: boolean; orderSent?: boolean; donMoi?: Record<string, unknown>; thu?: boolean; events: { kind: 'quyet' | 'ai'; title: string; detail?: string }[]; contact?: { name?: string; phone?: string } }
 
 export const chuanHoaMa = (s: unknown) => String(s ?? '').toUpperCase().replace(/[\s\-_]/g, '');
 const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN') + 'đ';
@@ -289,7 +289,7 @@ export async function toolGhiLienHe(args: Args, ctx: ToolCtx, ip: string) {
     ctx.events.push({ kind: 'quyet', title: `${chot ? 'KHÁCH CHỐT ĐƠN, cần gọi báo cọc và xác nhận lịch giao' : 'Khách để lại SĐT'} ${phone}${ten ? ' (' + ten + ')' : ''}`, detail: ghi });
   }
   let sent = false;
-  if (ctx.env.TELEGRAM_BOT_TOKEN && ctx.env.TELEGRAM_CHAT_ID) {
+  if (!ctx.thu && ctx.env.TELEGRAM_BOT_TOKEN && ctx.env.TELEGRAM_CHAT_ID) {
     const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const msg = [(chot ? '🛒 <b>KHÁCH CHỐT ĐƠN qua trợ lý AI, cần gọi xác nhận</b>' : '💬 <b>Khách để lại liên hệ qua trợ lý AI</b>'), ten ? `Khách: <b>${esc(ten)}</b>` : '', `SĐT: ${esc(phone)}`, '', esc(ghi), `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
     const tg = await fetch(`https://api.telegram.org/bot${ctx.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {

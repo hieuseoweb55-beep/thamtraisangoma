@@ -166,6 +166,13 @@ console.log('hub: tất cả kiểm thử đạt');
     conv = { customer_name: 'Lan', phone: '0912345678' }; await hoi('còn hàng không'); assert.ok(gui.includes('KHÔNG xin lại tên') && !gui.includes('mời khéo khách'));
     globalThis.fetch = cu;
   }
+  { // AI hỏng: khách vẫn nhận câu báo chờ, chủ shop nhận Telegram kèm câu khách
+    const cu = globalThis.fetch, tg = [];
+    globalThis.fetch = async (u, init) => { if (String(u).includes('telegram')) { tg.push(JSON.parse(init.body).text); return new Response('{}'); } return new Response(JSON.stringify({ error: { code: 400, message: 'x' } }), { status: 400 }); };
+    const r = await handleZalo(rq(K, { thread: '123456789', text: 'lên đơn cho anh', anh: true }), { ZALO_GATEWAY_KEY: K, GEMINI_API_KEY: 'k', TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: '1' }, lim), j = await r.json();
+    assert.equal(r.status, 200); assert.equal(j.loi, true); assert.match(j.reply, /tư vấn viên/); assert.equal(tg.length, 1); assert.ok(tg[0].includes('lên đơn cho anh') && tg[0].includes('gemini 400'));
+    globalThis.fetch = cu;
+  }
   { // cả luồng, AI giả nói suông
     const cu = globalThis.fetch; let noi = 'Dạ em gửi ảnh mã C104 đây ạ';
     globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: noi }] } }] }));

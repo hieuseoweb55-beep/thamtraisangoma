@@ -45,7 +45,7 @@ export function quyCach(p: { type: string; width?: number; boxSize?: number }, m
 }
 
 export async function toolTaoDon(args: Args, ctx: ToolCtx, ip: string): Promise<Record<string, unknown>> {
-  if (ctx.orderSent) return { loi: 'Đã tạo đơn trong cuộc chat này rồi.' };
+  if (ctx.donMoi) return ctx.donMoi; // đã tạo trong lượt này: trả lại đúng đơn đó
   const db = ctx.env.DB;
   if (!db) return { loi: 'Chưa tạo được đơn. Bảo khách gọi trực tiếp 0995 858 122.' };
   const phone = String(args.sdt ?? '').trim().replace(/[\s.\-]/g, '').slice(0, 20);
@@ -68,16 +68,24 @@ export async function toolTaoDon(args: Args, ctx: ToolCtx, ip: string): Promise<
   if (typeof sh.khach_bu_them !== 'number') return { loi: 'Chưa tính được ship cho địa chỉ này.', huong_dan: String(sh.huong_dan ?? sh.loi ?? 'Nhờ khách dán lại địa chỉ từ Google Maps.') };
   const coc = tinhCoc(tienHangVat).so_tien_coc;
   const now = Date.now();
-  const code = maDon(now, Math.random());
+  let code = maDon(now, Math.random());
   const ten = String(args.ten ?? '').trim().slice(0, 80);
   const lich = String(args.lich_giao ?? '').trim().slice(0, 120);
   if (!lich) return { loi: 'Thiếu lịch giao. Hỏi khách muốn nhận hàng ngày nào, khoảng giờ nào (hoặc giao ngay), rồi gọi lại. Chỉ ghi lại mong muốn của khách, không hứa giờ giao.' };
-  await ensureSchema(db);
-  await db.prepare(ORDER_SCHEMA).bind().run();
-  await db.prepare('ALTER TABLE orders ADD COLUMN lich_giao TEXT').bind().run().catch(() => null); // bảng cũ chưa có cột
-  await db.prepare('INSERT INTO orders (code, created_at, conv_id, customer_name, phone, address, lines, tien_hang, tien_hang_vat, coc, ship_khach, km, xe) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(code, now, null, ten, phone, diaChi, JSON.stringify(lines), tienHang, tienHangVat, coc, Math.round(sh.khach_bu_them as number), Number(sh.khoang_cach_km) || 0, String(sh.xe ?? '')).run();
-  await db.prepare('UPDATE orders SET lich_giao = ? WHERE code = ?').bind(lich, code).run().catch(() => null);
+  const ship = Math.round(sh.khach_bu_them as number), km = Number(sh.khoang_cach_km) || 0;
+  let trung: { code: string; coc: number; tien_hang_vat: number; lich_giao: string | null } | null = null;
+  if (!ctx.thu) {
+    await ensureSchema(db);
+    await db.prepare(ORDER_SCHEMA).bind().run();
+    await db.prepare('ALTER TABLE orders ADD COLUMN lich_giao TEXT').bind().run().catch(() => null); // bảng cũ chưa có cột
+    // Khách nhắn lại (vì lần trước chưa nhận được trả lời) thì dùng đơn đang chờ cọc y hệt, không tạo đơn thứ hai.
+    trung = await db.prepare("SELECT code, coc, tien_hang_vat, lich_giao FROM orders WHERE phone = ? AND lines = ? AND tien_hang_vat = ? AND ship_khach = ? AND km = ? AND status = 'cho_coc' AND created_at > ? ORDER BY created_at DESC LIMIT 1")
+      .bind(phone, JSON.stringify(lines), tienHangVat, ship, km, now - 12 * 3600_000).first<{ code: string; coc: number; tien_hang_vat: number; lich_giao: string | null }>();
+    if (trung) code = trung.code;
+    else await db.prepare('INSERT INTO orders (code, created_at, conv_id, customer_name, phone, address, lines, tien_hang, tien_hang_vat, coc, ship_khach, km, xe) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(code, now, null, ten, phone, diaChi, JSON.stringify(lines), tienHang, tienHangVat, coc, ship, km, String(sh.xe ?? '')).run();
+    await db.prepare('UPDATE orders SET lich_giao = ? WHERE code = ?').bind(lich, code).run().catch(() => null);
+  }
   ctx.orderSent = true;
   ctx.contact = { name: ten, phone };
   const secret = ctx.env.ADMIN_TOKEN || '';
@@ -86,18 +94,19 @@ export async function toolTaoDon(args: Args, ctx: ToolCtx, ip: string): Promise<
   const link = k ? `${base}/api/bao-gia?ma=${code}&k=${k}` : '';
   const linkGiao = k ? `${base}/api/phieu-giao?ma=${code}&k=${k}` : '';
   const tongTra = tienHangVat + (sh.khach_bu_them as number);
-  ctx.events.push({ kind: 'ai', title: `AI tạo đơn ${code}: ${fmt(tienHangVat)} gồm VAT, cọc ${fmt(coc)}, chờ khách cọc`, detail: `${ten || 'Khách'} ${phone}. ${lines.map((l) => `${l.m2} m² ${l.ten}`).join(', ')}. Giao: ${diaChi}. Khách muốn nhận: ${lich}. Xe ${String(sh.xe)}, ${String(sh.khoang_cach_km)} km, khách bù ship ${fmt(sh.khach_bu_them as number)}.` });
-  if (ctx.env.TELEGRAM_BOT_TOKEN && ctx.env.TELEGRAM_CHAT_ID) {
-    const msg = ['🧾 <b>AI vừa tạo đơn ' + code + '</b> (chờ khách cọc)', `Khách: <b>${esc(ten || 'chưa rõ tên')}</b> ${esc(phone)}`, `Giao: ${esc(diaChi)}`, `Khách muốn nhận: <b>${esc(lich)}</b> (chưa xác nhận)`, ...lines.map((l) => `• ${l.m2} m² ${esc(l.ten)} × ${fmt(l.don_gia)} = ${fmt(l.thanh_tien)}`),
+  const daBao = !!trung && trung.lich_giao === lich; // đơn cũ không đổi gì thì không báo lại
+  if (!daBao) ctx.events.push({ kind: 'ai', title: `AI ${trung ? 'đổi lịch giao đơn' : 'tạo đơn'} ${code}: ${fmt(tienHangVat)} gồm VAT, cọc ${fmt(coc)}, chờ khách cọc`, detail: `${ten || 'Khách'} ${phone}. ${lines.map((l) => `${l.m2} m² ${l.ten}`).join(', ')}. Giao: ${diaChi}. Khách muốn nhận: ${lich}. Xe ${String(sh.xe)}, ${String(sh.khoang_cach_km)} km, khách bù ship ${fmt(sh.khach_bu_them as number)}.` });
+  if (!ctx.thu && !daBao && ctx.env.TELEGRAM_BOT_TOKEN && ctx.env.TELEGRAM_CHAT_ID) {
+    const msg = [`🧾 <b>${trung ? 'Khách đổi lịch giao đơn' : 'AI vừa tạo đơn'} ` + code + '</b> (chờ khách cọc)', `Khách: <b>${esc(ten || 'chưa rõ tên')}</b> ${esc(phone)}`, `Giao: ${esc(diaChi)}`, `Khách muốn nhận: <b>${esc(lich)}</b> (chưa xác nhận)`, ...lines.map((l) => `• ${l.m2} m² ${esc(l.ten)} × ${fmt(l.don_gia)} = ${fmt(l.thanh_tien)}`),
       `Tiền hàng chưa VAT: ${fmt(tienHang)} | gồm VAT ${vatPctDaLuu(tienHang, tienHangVat)}%: <b>${fmt(tienHangVat)}</b>`, `${esc(String(sh.xe))}, ${esc(String(sh.khoang_cach_km))} km, khách bù ship ${fmt(sh.khach_bu_them as number)}`,
       `Khách trả tổng: ${fmt(tongTra)} | Cọc yêu cầu: <b>${fmt(coc)}</b> (nội dung CK: COC ${esc(phone.replace(/\D/g, ''))})`, link ? esc(link) : '', linkGiao ? 'Phiếu giao hàng: ' + esc(linkGiao) : '', 'Việc của anh: kiểm tiền cọc, xác nhận với khách rồi báo kho cắt hàng.', `<i>IP ${esc(ip)}</i>`].filter(Boolean).join('\n');
     await fetch(`https://api.telegram.org/bot${ctx.env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: ctx.env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }) }).catch(() => null);
   }
-  return {
+  return (ctx.donMoi = {
     ok: true, ma_don: code, tien_hang_chua_vat: tienHang, tien_hang_co_vat: tienHangVat, khach_bu_ship: sh.khach_bu_them, khach_tra_tong: tongTra,
     so_tien_coc: coc, trang_thai: 'chờ khách cọc', link_bao_gia: link || undefined, chuyen_khoan: toolChuyenKhoan(ctx),
     huong_dan: 'Đọc mã đơn, tổng tiền, tiền cọc đúng số này. Gửi link_bao_gia cho khách nếu có. Nói đơn đang chờ cọc, kho chỉ giữ hàng và lên lịch giao sau khi tư vấn viên xác nhận đã nhận cọc. Không hứa giờ giao.',
-  };
+  });
 }
 
 export async function phieuGiaoResponse(env: { DB?: D1Like; ADMIN_TOKEN?: string }, ma: string, k: string, dl = false): Promise<Response> {
