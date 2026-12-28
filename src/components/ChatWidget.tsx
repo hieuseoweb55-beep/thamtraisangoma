@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ImagePlus, Mic, Minus, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { ExternalLink, ImagePlus, Maximize2, Mic, Minus, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { L, Q, recommend } from '../lib/advise';
 import Mascot from './Mascot';
 import { site } from '../config/site';
+import { catalog, imagesOf, type Cat } from '../lib/catalogItem';
 
 // Khung chat tư vấn: câu hỏi bấm nút theo kịch bản. Khi khách gõ chữ, trợ lý AI (Worker /api/agent) trả lời, có tra giá, ship, tồn kho bằng công cụ phía máy chủ.
 const KEYS = ['space', 'area', 'shape', 'look', 'want'] as const;
@@ -80,6 +81,45 @@ const shrinkImage = (file: File): Promise<string> => new Promise((resolve, rejec
 });
 const PHOTO_TEXT = 'Mình gửi ảnh, tìm giúp mình loại thảm giống ảnh này.';
 
+
+// Lịch sử chat dùng chung cho khung nổi và ô chat ở trang Tư vấn chọn thảm: giữ khi chuyển trang, lưu trong tab trình duyệt (không lưu ảnh khách gửi).
+type Store = { msgs: Msg[] | null; answers: Answers; notes: string[]; leadDone: boolean };
+const SKEY = 'ec_chat_v1';
+const loadStore = (): Store => {
+  try {
+    const o = JSON.parse(sessionStorage.getItem(SKEY) || 'null') as Store | null;
+    if (o && Array.isArray(o.msgs)) return { msgs: o.msgs, answers: o.answers || {}, notes: Array.isArray(o.notes) ? o.notes : [], leadDone: !!o.leadDone };
+  } catch { /* bỏ qua */ }
+  return { msgs: null, answers: {}, notes: [], leadDone: false };
+};
+let store: Store = loadStore();
+const subs = new Set<() => void>();
+const patch = (p: Partial<Store>) => {
+  store = { ...store, ...p };
+  try { sessionStorage.setItem(SKEY, JSON.stringify({ ...store, msgs: store.msgs?.slice(-40).map((m) => (m.k === 'me' && m.img ? { ...m, img: undefined } : m)) ?? null })); } catch { /* bỏ qua */ }
+  subs.forEach((f) => f());
+};
+const useStore = () => useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => store, () => store);
+
+// Nhận ra mã thảm trong câu trả lời (FOREST-03, C201, 866-01...) để hiện nút mở đúng trang mã đó.
+const nrm = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const byCode = new Map<string, Cat>(catalog.filter((x) => nrm(x.c).length >= 3).map((x) => [nrm(x.c), x]));
+const baseOf = (u: string) => u.replace(/-\d+x\d+(?=\.\w+$)/, '');
+let imgIndex: Map<string, Cat> | null = null;
+const catOfImage = (u: string): Cat | undefined => {
+  if (!imgIndex) { imgIndex = new Map(); for (const x of catalog) for (const g of imagesOf(x)) { const k = baseOf(g); if (!imgIndex.has(k)) imgIndex.set(k, x); } }
+  return imgIndex.get(baseOf(u));
+};
+const codesIn = (text: string): Cat[] => {
+  const w = text.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const out: Cat[] = [];
+  for (let i = 0; i < w.length; i++) for (let n = 1; n <= 3 && i + n <= w.length; n++) {
+    const hit = byCode.get(w.slice(i, i + n).join('').toUpperCase());
+    if (hit && !out.includes(hit)) out.push(hit);
+  }
+  return out.slice(0, 3);
+};
+
 const qOf = (k: string) => Q.find((x) => x.k === k)!;
 const labelOf = (k: string, v: string) => qOf(k).opts.find((o) => o.v === v)?.label ?? v;
 const phoneOk = (s: string) => /^(0|\+?84)\d{9,10}$/.test(s.replace(/[\s.\-]/g, ''));
@@ -111,20 +151,28 @@ const freeIntro = (w: Who | null): Msg[] => [
 const askMsg = (k: string): Msg => ({ k: 'bot', text: qOf(k).title, chips: qOf(k).opts.map((o) => ({ v: o.v, label: o.label })), qk: k });
 
 // Phần lõi của khung chat: dùng cho nút nổi (mọi trang) và cho ô chat nhúng trong trang Tư vấn chọn thảm.
-function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?: () => void }) {
+function ChatCore({ embedded = false, active = true, onClose }: { embedded?: boolean; active?: boolean; onClose?: () => void }) {
   const [who, setWho] = useState<Who | null>(() => loadWho());
   const [gate, setGate] = useState({ name: '', phone: '' });
   const [gateErr, setGateErr] = useState('');
   const startMsgs = (w: Who | null): Msg[] => (embedded ? freeIntro(w) : [...introFor(w), askMsg(KEYS[0])]);
-  const [msgs, setMsgs] = useState<Msg[]>(() => startMsgs(loadWho()));
-  const [answers, setAnswers] = useState<Answers>({});
-  const [notes, setNotes] = useState<string[]>([]);
+  const st = useStore();
+  const msgs = st.msgs ?? [];
+  const setMsgs = (m: Msg[]) => patch({ msgs: m });
+  const answers = st.answers;
+  const setAnswers = (a: Answers) => patch({ answers: a });
+  const notes = st.notes;
+  const setNotes = (f: (n: string[]) => string[]) => patch({ notes: f(store.notes) });
+  const leadDone = st.leadDone;
+  const setLeadDone = (v: boolean) => patch({ leadDone: v });
+  const [zoom, setZoom] = useState<{ u: string; cat?: Cat; mine?: boolean } | null>(null);
+  const [zq, setZq] = useState('');
+  useEffect(() => { if (active && store.msgs === null) patch({ msgs: startMsgs(loadWho()) }); }, [active, st.msgs === null]); // eslint-disable-line react-hooks/exhaustive-deps
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [aiOn, setAiOn] = useState(true);
   const [lead, setLead] = useState({ name: '', phone: '', website: '' });
   const [leadErr, setLeadErr] = useState('');
-  const [leadDone, setLeadDone] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const recRef = useRef<SpeechRec | null>(null);
   const [listening, setListening] = useState(false);
@@ -231,7 +279,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
     setBusy(false);
   };
 
-  const restart = () => { try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } setMsgs(startMsgs(who)); setAnswers({}); setNotes([]); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
+  const restart = () => { try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } setMsgs(startMsgs(who)); setAnswers({}); setNotes(() => []); setLeadDone(false); setLead({ name: '', phone: '', website: '' }); };
 
   const submitGate = (e: FormEvent) => {
     e.preventDefault();
@@ -242,7 +290,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
     saveWho(w); setWho(w); setGateErr('');
     setMsgs(startMsgs(w));
   };
-  const changeWho = () => { saveWho(null); setWho(null); setGate({ name: '', phone: '' }); setAnswers({}); setNotes([]); setLeadDone(false); try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } };
+  const changeWho = () => { saveWho(null); setWho(null); setGate({ name: '', phone: '' }); setAnswers({}); setNotes(() => []); setLeadDone(false); try { sessionStorage.removeItem('ec_sid'); } catch { /* bỏ qua */ } };
 
   const lastIdx = msgs.length - 1;
   return (
@@ -253,6 +301,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
               <button onClick={restart} className="rounded-full px-3 py-1 text-xs font-semibold hover:bg-white/15">Làm lại</button>
             ) : (
               <div className="flex gap-1">
+                <Link to="/tu-van" onClick={() => onClose?.()} aria-label="Mở trang tư vấn lớn hơn" title="Mở trang Tư vấn chọn thảm, cuộc trò chuyện được giữ nguyên" className="rounded-full p-1.5 hover:bg-white/15"><Maximize2 className="h-4 w-4" /></Link>
                 <button onClick={() => onClose?.()} aria-label="Thu gọn" className="rounded-full p-1.5 hover:bg-white/15"><Minus className="h-4 w-4" /></button>
                 <button onClick={() => { onClose?.(); restart(); }} aria-label="Đóng và làm lại" className="rounded-full p-1.5 hover:bg-white/15"><X className="h-4 w-4" /></button>
               </div>
@@ -272,7 +321,7 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
           ) : (<>
           <div ref={boxRef} className="flex-1 space-y-3 overflow-y-auto bg-stone-50 p-3 text-sm">
             {msgs.map((m, i) => {
-              if (m.k === 'me') return <div key={i} className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.img && <img src={m.img} alt="Ảnh bạn đã gửi" className="mb-1.5 max-h-40 rounded-lg" />}<p>{m.text}</p></div></div>;
+              if (m.k === 'me') return <div key={i} className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-white">{m.img && <button type="button" onClick={() => { setZq(''); setZoom({ u: m.img!, mine: true }); }} aria-label="Xem ảnh to" className="mb-1.5 block"><img src={m.img} alt="Ảnh bạn đã gửi" className="max-h-40 rounded-lg" /></button>}<p>{m.text}</p></div></div>;
               if (m.k === 'bot') return (
                 <div key={i}>
                   {(() => {                    const q = m.text.match(/https?:\/\/[^\s]+\/api\/(?:bao-gia\?ma=DH\d{6}-\d{4}|bang-gia\?ma=[A-Za-z0-9%\-]{1,30})&k=[0-9a-f]{16}/);
@@ -281,7 +330,14 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
                     return <div className="max-w-[85%]"><p className="whitespace-pre-line rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3 py-2">{body}</p>
                       {q && <div className="mt-2 flex gap-2"><a href={q[0]} target="_blank" rel="noopener noreferrer" className="rounded-full bg-brand px-3 py-1.5 font-semibold text-white">{isBG ? 'Xem bảng giá' : 'Xem báo giá'}</a><a href={q[0] + '&dl=1'} download className="rounded-full border border-brand bg-white px-3 py-1.5 font-semibold text-brand">Tải về</a></div>}</div>;
                   })()}
-                  {m.imgs && m.imgs.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{m.imgs.map((u) => <img key={u} src={u} alt="Mẫu thảm" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 rounded-lg border border-stone-200 object-cover" />)}</div>}
+                  {m.imgs && m.imgs.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{m.imgs.map((u) => { const c = catOfImage(u); return (
+                    <button key={u} type="button" onClick={() => { setZq(''); setZoom({ u, cat: c }); }} aria-label={c ? `Xem to ảnh mã ${c.c}` : 'Xem to ảnh mẫu thảm'} className="group relative h-24 w-24 overflow-hidden rounded-lg border border-stone-200">
+                      <img src={u} alt={c ? `Thảm ${c.c}` : 'Mẫu thảm'} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                      <span className="absolute right-1 top-1 rounded bg-black/55 p-0.5 text-white"><Maximize2 className="h-3 w-3" /></span>
+                      {c && <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1 text-center text-[10px] font-semibold text-white">{c.c}</span>}
+                    </button>); })}</div>}
+                  {m.imgs && m.imgs.length > 0 && <p className="mt-1 text-[11px] text-stone-500">Bấm vào ảnh để xem to và hỏi tiếp về ảnh đó.</p>}
+                  {!m.chips && codesIn(m.text).length > 0 && <div className="mt-2 flex flex-wrap gap-2">{codesIn(m.text).map((c) => <Link key={c.s} to={`/mau-tham/${c.s}`} onClick={() => onClose?.()} className="inline-flex items-center gap-1 rounded-full border border-brand bg-white px-3 py-1.5 font-semibold text-brand hover:bg-teal-50"><ExternalLink className="h-3.5 w-3.5" />Xem trang mã {c.c}</Link>)}</div>}
                   {m.chips && i === lastIdx && (
                     <div className="mt-2 flex flex-wrap gap-2">{m.chips.map((c) => <button key={c.v} onClick={() => choose(m.qk!, c.v)} className="rounded-full border border-brand bg-white px-3 py-1.5 font-medium text-brand hover:bg-teal-50">{c.label}</button>)}</div>
                   )}
@@ -342,6 +398,26 @@ function ChatCore({ embedded = false, onClose }: { embedded?: boolean; onClose?:
           </form>
           <p className="bg-white px-3 pb-2 text-[11px] text-stone-400">Cuộc trò chuyện được lưu để tư vấn viên hỗ trợ bạn tốt hơn. Ảnh bạn gửi chỉ dùng để tìm mẫu giống, hệ thống không lưu ảnh.</p>
           </>)}
+          {zoom && (
+            <div role="dialog" aria-modal="true" aria-label="Xem ảnh to" className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3" onClick={() => setZoom(null)}>
+              <div className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between px-4 py-2">
+                  <p className="font-semibold">{zoom.mine ? 'Ảnh bạn đã gửi' : zoom.cat ? `Thảm ${zoom.cat.c}` : 'Mẫu thảm'}</p>
+                  <button type="button" onClick={() => setZoom(null)} aria-label="Đóng ảnh" className="rounded-full p-1.5 hover:bg-stone-100"><X className="h-5 w-5" /></button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-auto bg-stone-100"><img src={zoom.mine ? zoom.u : baseOf(zoom.u)} onError={(e) => { if (e.currentTarget.src !== zoom.u) e.currentTarget.src = zoom.u; }} alt={zoom.cat ? `Thảm ${zoom.cat.c}` : 'Ảnh mẫu thảm'} referrerPolicy="no-referrer" className="mx-auto max-h-[60vh] w-auto max-w-full object-contain" /></div>
+                {!zoom.mine && (
+                  <form className="space-y-2 p-3" onSubmit={(e) => { e.preventDefault(); const q = zq.trim() || 'Cho mình biết thêm về mã này: giá, tồn kho, ship.'; const z = zoom; setZoom(null); setZq(''); void send(`Về ảnh mẫu${z.cat ? ` mã ${z.cat.c}` : ' thảm vừa gửi'}: ${q}`); }}>
+                    <input value={zq} onChange={(e) => setZq(e.target.value)} maxLength={400} placeholder="Nhắn câu hỏi về ảnh này (không bắt buộc)" className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+                    <div className="flex flex-wrap gap-2">
+                      <button disabled={busy} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Hỏi về ảnh này</button>
+                      {zoom.cat && <Link to={`/mau-tham/${zoom.cat.s}`} onClick={() => { setZoom(null); onClose?.(); }} className="inline-flex items-center gap-1 rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-brand"><ExternalLink className="h-4 w-4" />Xem trang mã {zoom.cat.c}</Link>}
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          )}
         </section>
   );
 }
@@ -356,7 +432,7 @@ export default function ChatWidget() {
   const hide = pathname === '/bao-gia' || pathname === '/tu-van';
   return (
     <div className={`fixed bottom-4 right-4 z-50 print:hidden ${hide ? 'hidden' : ''}`}>
-      <div className={open ? '' : 'hidden'}><ChatCore onClose={() => setOpen(false)} /></div>
+      <div className={open ? '' : 'hidden'}><ChatCore active={open} onClose={() => setOpen(false)} /></div>
       {!open && <Mascot quiet={quiet} onOpen={() => setOpen(true)} onHush={() => setQuiet(true)} />}
     </div>
   );
