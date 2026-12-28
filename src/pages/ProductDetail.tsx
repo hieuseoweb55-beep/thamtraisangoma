@@ -6,6 +6,8 @@ import { groupBySlug } from '../data/groups';
 import StockBox from '../components/StockBox';
 import PriceBlock from '../components/PriceBlock';
 import { Swatch } from '../components/ProductTile';
+import { PhotoGallery, RoomGallery } from '../components/PhotoGallery';
+import { site } from '../config/site';
 import { useQuote } from '../context/QuoteContext';
 import { useSeo } from '../lib/seo';
 import { tamFromM2, fmtM2 } from '../lib/format';
@@ -46,6 +48,8 @@ export default function ProductDetail() {
     ['Trọng lượng', p.weight],
   ];
 
+  const imgs = site.showProductImages ? p.images : [];
+
   const submit = () => {
     if (n > 0) { add(p.id, n); nav('/bao-gia'); } else { add(p.id); nav('/bao-gia'); }
   };
@@ -57,7 +61,12 @@ export default function ProductDetail() {
       </button>
       <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start md:gap-8">
         <div className="contents md:block md:space-y-6">
-          <div className="order-1"><Swatch p={p} className="aspect-square w-full md:aspect-[16/9] rounded-xl" /></div>
+          <div className="order-1">
+            {imgs.length > 0
+              ? <PhotoGallery key={p.id} imgs={imgs} alt={`Thảm ${p.code} ${g?.name ?? ''}`} />
+              : <Swatch p={p} className="aspect-square w-full md:aspect-[16/9] rounded-xl" />}
+          </div>
+          <RoomGallery slug={p.id} code={p.code} />
           <div className="order-3 rounded-xl border border-stone-200 bg-white p-5">
             <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>
             <input
