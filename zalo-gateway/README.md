@@ -3,6 +3,7 @@
 Thư viện zca-js không chính thức: dùng có thể bị Zalo khóa số. Chạy trên máy Windows bật 24/7, không chạy trên Cloudflare.
 
 ## Cài một lần
+Cách nhanh: bấm đúp `BAT-DAU.bat`, làm theo chữ trên màn hình. Hoặc từng bước:
 1. Cài Node.js bản LTS (từ 20 trở lên) tại https://nodejs.org.
 2. Bấm đúp `1-cai-dat.bat`. File `cau-hinh.txt` mở ra, chép phần sau dấu bằng ở dòng `ZALO_GATEWAY_KEY`.
 3. Cloudflare > Workers & Pages > Worker của web > Settings > Variables and Secrets > Add: Type `Secret`, tên `ZALO_GATEWAY_KEY`, dán khóa, bấm Deploy.
