@@ -8,7 +8,7 @@ Cách nhanh: bấm đúp `BAT-DAU.bat`, làm theo chữ trên màn hình. Hoặc
 2. Bấm đúp `1-cai-dat.bat`. File `cau-hinh.txt` mở ra, chép phần sau dấu bằng ở dòng `ZALO_GATEWAY_KEY`.
 3. Cloudflare > Workers & Pages > Worker của web > Settings > Variables and Secrets > Add: Type `Secret`, tên `ZALO_GATEWAY_KEY`, dán khóa, bấm Deploy.
 4. Bấm đúp `2-dang-nhap.bat`, quét QR bằng Zalo của số 0995858122, bấm xác nhận trên điện thoại.
-5. Bấm đúp `3-chay.bat` và để cửa sổ mở. Muốn tự chạy khi mở máy: bấm đúp `4-tu-chay-khi-mo-may.bat`.
+5. Bấm đúp `3-chay.bat` và để cửa sổ mở. Muốn tự chạy khi mở máy: bấm đúp `4-tu-chay-khi-mo-may.bat` (đặt một lần, đồng thời mở cổng luôn). Chỉ một cổng chạy được trên máy, mở trùng thì cửa sổ sau tự báo và dừng.
 
 `cau-hinh.txt` và `zalo-session.json` là bí mật: ai có `zalo-session.json` là vào được Zalo của số này.
 
