@@ -26,6 +26,8 @@ assert.equal(giaDaiLy(c201, 100, prices), 90000); assert.equal(giaDaiLy(c201, 10
 assert.equal(giaDaiLy(timSanPham('866-01'), 50, prices), 70000);
 assert.equal(timSanPham('al01').id, 'SHINING_AL'); assert.equal(timSanPham('CL-P602A').id, 'SKY_CLP'); assert.equal(timSanPham('forest 02').id, 'MELODY_FOREST');
 assert.equal(timSanPham('zzz999'), null);
+for (const m of ['PT07', 'pt 07', 'PT-7', 'Rainbow PT07']) assert.equal(timSanPham(m), null, `${m} không có thật`);
+for (const m of ['PT03', 'pt 06', 'PT08']) assert.equal(timSanPham(m).id, 'RAINBOW_PT');
 
 // --- chọn xe ---
 let r = tinhDonHang([{ product: timSanPham('c201'), quantity: 10, price: 100000 }], prices); assert.equal(r.actKey, 'MOTORBIKE'); assert.equal(r.freeEligible, false);
