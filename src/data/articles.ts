@@ -6,7 +6,7 @@ export type Block =
   | { t: 'ul'; x: string[] }
   | { t: 'table'; head: string[]; rows: string[][] }
   | { t: 'note'; x: string }
-  | { t: 'img'; src: string; alt: string };
+  | { t: 'img'; src: string; alt: string; w?: number; h?: number; cap?: string };
 
 export type Category = 'Kiến thức' | 'Thi công' | 'Giá cả';
 export const categories: Category[] = ['Kiến thức', 'Thi công', 'Giá cả'];
@@ -25,6 +25,74 @@ export interface Article {
 }
 
 export const articles: Article[] = [
+  {
+    slug: 'chon-tham-cuon-tron-hay-hoa-van',
+    category: 'Kiến thức',
+    date: '2026-12-28',
+    updated: '2026-12-28',
+    basis: 'Tổng hợp từ HGTV, FloorCalc (nguồn nước ngoài, link ở cuối bài) và kinh nghiệm chung trong ngành. Ảnh không gian là ảnh phối cảnh do AI tạo.',
+    title: 'Chọn thảm cuộn: trơn hay hoa văn, sợi vòng hay sợi cắt?',
+    description: 'Các điểm nên xem trước khi chốt thảm cuộn: kiểu sợi, chất sợi, mật độ, trơn hay hoa văn, khổ thảm, đường nối và lớp lót, kèm ví dụ tính m².',
+    minutes: 4,
+    tool: { to: '/cong-cu/tinh-m2', label: 'Tính m² thảm cho phòng của bạn' },
+    body: [
+      { t: 'p', x: 'Nhiều người chọn thảm theo màu trước, trải xong mới thấy nhanh xẹp, lộ đường nối hoặc phải mua dư nhiều. Bài này đi qua các điểm nên xem trước khi chốt.' },
+      { t: 'img', src: '/anh/chon-tham-cuon-tron-hay-hoa-van/1.jpg', alt: 'Phòng ngủ trải thảm (ảnh minh họa)', w: 1376, h: 768, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
+      { t: 'h2', x: '1. Kiểu sợi: vòng hay cắt' },
+      { t: 'p', x: '**Sợi vòng** là sợi uốn thành vòng nhỏ, đầu sợi không bị xén. Mặt thảm chắc, chịu đi lại tốt, ít lộ vết chân, hợp văn phòng, hành lang. Điểm trừ: độ êm ít hơn, móng thú cưng có thể móc vào vòng sợi.' },
+      { t: 'p', x: '**Sợi cắt** là loại đã xén đầu vòng. Đi êm và mềm chân hơn, nhìn sang, nhưng dễ in dấu chân và vết kê đồ, hợp phòng ngủ hoặc nơi ít đi lại.' },
+      { t: 'img', src: '/anh/chon-tham-cuon-tron-hay-hoa-van/2.jpg', alt: 'Mặt thảm nhìn gần (ảnh minh họa)', w: 600, h: 600, cap: 'Ảnh minh họa' },
+      { t: 'h2', x: '2. Chất sợi' },
+      { t: 'ul', x: [
+        '**Nylon:** bền, đàn hồi tốt, hay dùng cho nơi đông người.',
+        '**Polypropylene (PP):** giá dễ chịu, chịu ẩm tốt, thường làm sợi thấp.',
+        '**Len:** tự nhiên, êm, giá cao hơn.',
+      ] },
+      { t: 'p', x: 'Hỏi người bán rõ chất sợi của đúng mã anh chị định mua, vì nhìn bằng mắt rất khó phân biệt.' },
+      { t: 'h2', x: '3. Mật độ sợi' },
+      { t: 'p', x: 'Cùng chất sợi, sợi càng dày đặc thì càng lâu xẹp. Cách thử nhanh: uốn cong miếng mẫu, nếu lộ lớp đế nhiều là thảm thưa. Chiều cao sợi lớn chưa chắc bền hơn; nơi đi nhiều nên ưu tiên sợi thấp và dày.' },
+      { t: 'img', src: '/anh/chon-tham-cuon-tron-hay-hoa-van/6.jpg', alt: 'Cầu thang trải thảm (ảnh minh họa)', w: 1376, h: 768, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
+      { t: 'h2', x: '4. Trơn hay hoa văn' },
+      { t: 'p', x: '**Thảm trơn, vân nhẹ:** phòng thoáng, dễ phối đồ, ghép nối không cần so hoa. Bù lại dễ lộ vết bẩn, nhất là màu rất sáng hoặc rất tối.' },
+      { t: 'p', x: '**Thảm hoa văn, vân loang:** che vết bẩn và dấu chân tốt, hợp nhà hàng, sảnh. Khi ghép phải so bước hoa nên hao hụt cao hơn. Hoa văn lớn trong phòng nhỏ dễ gây rối mắt.' },
+      { t: 'img', src: '/anh/chon-tham-cuon-tron-hay-hoa-van/9.jpg', alt: 'Phòng khách thảm vân (ảnh minh họa)', w: 900, h: 481, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
+      { t: 'img', src: '/anh/chon-tham-cuon-tron-hay-hoa-van/5.jpg', alt: 'Phòng ngủ thảm trơn (ảnh minh họa)', w: 1376, h: 768, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
+      { t: 'h2', x: '5. Khổ thảm quyết định số m² phải mua' },
+      { t: 'p', x: 'Thảm cuộn cắt theo mét dài từ cuộn, khổ thường gặp 3,66 m hoặc 4 m. Phần dư do khổ vẫn tính tiền.' },
+      { t: 'ul', x: [
+        'Phòng 3 × 3 m, khổ 3,66 m: mua 3 m dài = **10,98 m²** cho sàn 9 m².',
+        'Phòng 7 × 5 m, khổ 4 m: mua 2 tấm 4 × 5 m = **40 m²** cho sàn 35 m².',
+      ] },
+      { t: 'p', x: 'Đo cả hai chiều, so với khổ của mã đã chọn rồi mới tính tiền. Thảm hoa văn cần thợ tính riêng.' },
+      { t: 'img', src: '/anh/chon-tham-cuon-tron-hay-hoa-van/7.jpg', alt: 'Nhà hàng trải thảm (ảnh minh họa)', w: 1376, h: 768, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
+      { t: 'h2', x: '6. Chiều sợi và đường nối' },
+      { t: 'p', x: 'Các tấm ghép phải cùng một chiều sợi, nếu ngược chiều sẽ thấy hai màu khác nhau. Đặt đường nối ở nơi ít đi lại, tránh giữa cửa ra vào. Càng ít nối càng đẹp và bền, dù có thể tốn thêm vài mét.' },
+      { t: 'img', src: '/anh/chon-tham-cuon-tron-hay-hoa-van/10.jpg', alt: 'Sảnh trải thảm liền mạch (ảnh minh họa)', w: 1376, h: 768, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
+      { t: 'h2', x: '7. Lớp lót dưới thảm' },
+      { t: 'p', x: 'Lót giúp đi êm, giảm tiếng ồn và che bớt gợn nhỏ của nền. Độ dày thường gặp là 5, 8 và 10 mm. Nơi kéo ghế có bánh xe nhiều không nên lót quá dày vì mặt thảm dễ lún, gợn sóng. Nền cần khô, phẳng và sạch trước khi trải.' },
+      { t: 'h2', x: '8. Giữ thảm bền' },
+      { t: 'ul', x: [
+        'Hút bụi đều, lối đi nhiều thì hút thường hơn.',
+        'Nước đổ: thấm ngay bằng khăn trắng, ấn thấm từ ngoài vào, không chà mạnh.',
+        'Đặt thảm chùi chân ở cửa để giảm cát bụi.',
+        'Kê đệm dưới chân đồ nặng, thỉnh thoảng đổi vị trí.',
+      ] },
+      { t: 'h2', x: '9. Trước khi chốt' },
+      { t: 'ul', x: [
+        'Xem mẫu thật dưới ánh sáng của phòng.',
+        'Ghi đúng mã, khổ và số mét dài.',
+        'Hỏi rõ có gồm keo, lót và công thi công không.',
+        'Đặt đủ một lần để tránh lệch màu giữa các lô.',
+      ] },
+      { t: 'p', x: 'Anh chị có thể tính diện tích và xem giá theo số lượng tại [easycarpet.io.vn](https://easycarpet.io.vn).' },
+      { t: 'h2', x: 'Nguồn tham khảo' },
+      { t: 'ul', x: [
+        'HGTV, hướng dẫn về thảm: https://www.hgtv.com/design/remodel/interior-remodel/carpet-101',
+        'FloorCalc, so hoa văn: https://floorcalc-pro.vercel.app/guides/what-is-pattern-match-in-carpet',
+        'FloorCalc, chiều đường nối: https://floorcalc-pro.vercel.app/guides/carpet-seam-direction-guide',
+      ] },
+    ],
+  },
   {
     slug: 'tham-cuon-hay-tham-tam-cho-van-phong',
     category: 'Kiến thức',
