@@ -24,7 +24,7 @@ export default function ArticlePage() {
       <Link to="/tin-tuc" className="text-sm text-stone-600 hover:text-brand">← Tất cả bài viết</Link>
       <p className="mt-4 text-xs text-stone-500"><span className="font-semibold text-brand">{a.category}</span> · Đăng <time dateTime={a.date}>{viDate(a.date)}</time> · Cập nhật <time dateTime={a.updated}>{viDate(a.updated)}</time> · {a.minutes} phút đọc</p>
       <h1 className="mt-2 text-3xl font-bold leading-tight">{a.title}</h1>
-      <ArticleCover category={a.category} seed={a.slug.length} photo={COVERS[0]} className="mt-6 h-40 w-full overflow-hidden rounded-xl border border-stone-200" />
+      <ArticleCover category={a.category} seed={a.slug.length} photo={a.cover ?? COVERS[0]} className={`mt-6 ${a.cover ? 'aspect-[2/1]' : 'h-40'} w-full overflow-hidden rounded-xl border border-stone-200`} />
       <div className="mt-8 space-y-4 text-stone-700">
         {a.body.map((b, i) => {
           if (b.t === 'h2') return <h2 key={i} className="pt-4 text-xl font-bold text-stone-900">{b.x}</h2>;
