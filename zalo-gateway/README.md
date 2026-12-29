@@ -16,7 +16,7 @@ Cách nhanh: bấm đúp `BAT-DAU.bat`, làm theo chữ trên màn hình. Hoặc
 - Chỉ trả lời chat riêng, tin chữ. Khách gửi ảnh, sticker, file, hoặc nhắn trong nhóm thì cổng bỏ qua để anh xử lý.
 - AI giới thiệu mã nào thì cổng gửi ảnh mẫu của mã đó (tối đa 3 ảnh, có ghi mã). Ảnh hỏng thì gửi link thay.
 - `index.mjs` được cập nhật thì cổng tự khởi động lại với bản mới.
-- Anh nhắn tay vào một cuộc trò chuyện thì AI nghỉ 30 phút ở cuộc đó (`HUMAN_PAUSE_MIN` trong `cau-hinh.txt`).
+- Anh nhắn tay vào một cuộc trò chuyện thì AI nghỉ 10 phút ở cuộc đó, tính từ tin nhắn tay cuối cùng (đổi số ở dòng `HUMAN_PAUSE_MIN` trong `cau-hinh.txt` rồi mở lại cổng).
 - Mỗi khách tối đa 6 tin mỗi phút; Worker còn giới hạn 40 tin mỗi giờ mỗi khách.
 - Lịch sử hội thoại hiện ở `/admin`, kênh `zalo`. Đơn AI tạo vẫn báo Telegram như kênh web.
 - Không mở chat.zalo.me của số này trên trình duyệt, vì cổng sẽ bị ngắt. Dùng Zalo trên điện thoại thì không sao.
