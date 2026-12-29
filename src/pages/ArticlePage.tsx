@@ -19,17 +19,23 @@ export default function ArticlePage() {
   useSeo(a?.title ?? 'Không tìm thấy bài viết', a?.description ?? '', `/tin-tuc/${slug}`, a ? articleLd(a, site.siteUrl, site.brandName) : undefined);
   if (!a) return <NotFound />;
   const more = articles.filter((x) => x.slug !== a.slug).slice(0, 3);
+  // Ảnh đầu bài trùng ảnh đại diện thì chỉ hiện một lần, ở đầu trang (kèm chú thích).
+  const lead = a.body.find((b) => b.t === 'img');
+  const same = lead?.t === 'img' && lead.src === a.cover ? lead : undefined;
   return (
     <article className="mx-auto max-w-3xl px-4 py-10">
       <Link to="/tin-tuc" className="text-sm text-stone-600 hover:text-brand">← Tất cả bài viết</Link>
       <p className="mt-4 text-xs text-stone-500"><span className="font-semibold text-brand">{a.category}</span> · Đăng <time dateTime={a.date}>{viDate(a.date)}</time> · Cập nhật <time dateTime={a.updated}>{viDate(a.updated)}</time> · {a.minutes} phút đọc</p>
       <h1 className="mt-2 text-3xl font-bold leading-tight">{a.title}</h1>
       <ArticleCover category={a.category} seed={a.slug.length} photo={a.cover ?? COVERS[0]} className={`mt-6 ${a.cover ? 'aspect-[2/1]' : 'h-40'} w-full overflow-hidden rounded-xl border border-stone-200`} />
+      {same?.cap && <p className="mt-1.5 text-center text-xs text-stone-500">{same.cap}</p>}
       <div className="mt-8 space-y-4 text-stone-700">
         {a.body.map((b, i) => {
+          if (b === same) return null;
           if (b.t === 'h2') return <h2 key={i} className="pt-4 text-xl font-bold text-stone-900">{b.x}</h2>;
           if (b.t === 'p') return <p key={i} className="leading-relaxed">{rich(b.x)}</p>;
           if (b.t === 'ul') return <ul key={i} className="list-disc space-y-1.5 pl-5">{b.x.map((x) => <li key={x}>{rich(x)}</li>)}</ul>;
+          if (b.t === 'ol') return <ol key={i} className="list-decimal space-y-1.5 pl-5">{b.x.map((x) => <li key={x}>{rich(x)}</li>)}</ol>;
           if (b.t === 'img') return (
             <figure key={i}>
               <img src={b.src} alt={b.alt} width={b.w ?? 1600} height={b.h ?? 900} loading="lazy" className="mx-auto h-auto rounded-xl border border-stone-200" style={{ width: b.w && b.w < 800 ? b.w : '100%' }} />
