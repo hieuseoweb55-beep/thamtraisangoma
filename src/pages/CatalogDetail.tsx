@@ -8,7 +8,7 @@ import { catId } from '../lib/quoteItem';
 import { catBySlug, imagesOf, sameLine, specsOf, typeLabel } from '../lib/catalogItem';
 import StockBox from '../components/StockBox';
 import PriceBlock from '../components/PriceBlock';
-import { PhotoGallery, RoomGallery } from '../components/PhotoGallery';
+import { PhotoGallery, PhotoSet, RoomGallery } from '../components/PhotoGallery';
 import { PAUSED, estimate, packOf, packRows } from '../lib/packaging';
 
 export default function CatalogDetail() {
@@ -50,11 +50,12 @@ export default function CatalogDetail() {
         <ArrowLeft className="h-4 w-4" /> Quay lại
       </button>
       <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start md:gap-8">
+        <PhotoSet slug={x.s} code={x.c} imgs={imgs} alt={`Thảm ${x.c} dòng ${x.l}`}>
         <div className="contents md:block md:space-y-6">
           <div className="order-1">
-          <PhotoGallery key={x.s} imgs={imgs} alt={`Thảm ${x.c} dòng ${x.l}`} />
+          <PhotoGallery key={x.s} />
           </div>
-          <RoomGallery slug={x.s} code={x.c} />
+          <RoomGallery />
           {paused ? (
             <p className="order-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Mã này tạm ngừng kinh doanh. Bạn xem các mã khác cùng dòng bên dưới, hoặc nhắn để được gợi ý mã thay thế.</p>
           ) : (
@@ -69,6 +70,7 @@ export default function CatalogDetail() {
           </div>
           )}
         </div>
+        </PhotoSet>
 
         <div className="contents md:block">
           <div className="order-2">

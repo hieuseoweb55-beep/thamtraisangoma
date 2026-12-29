@@ -6,7 +6,7 @@ import { groupBySlug } from '../data/groups';
 import StockBox from '../components/StockBox';
 import PriceBlock from '../components/PriceBlock';
 import { Swatch } from '../components/ProductTile';
-import { PhotoGallery, RoomGallery } from '../components/PhotoGallery';
+import { PhotoGallery, PhotoSet, RoomGallery } from '../components/PhotoGallery';
 import { site } from '../config/site';
 import { useQuote } from '../context/QuoteContext';
 import { useSeo } from '../lib/seo';
@@ -60,13 +60,14 @@ export default function ProductDetail() {
         <ArrowLeft className="h-4 w-4" /> Quay lại
       </button>
       <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start md:gap-8">
+        <PhotoSet slug={p.id} code={p.code} imgs={imgs} alt={`Thảm ${p.code} ${g?.name ?? ''}`}>
         <div className="contents md:block md:space-y-6">
           <div className="order-1">
             {imgs.length > 0
-              ? <PhotoGallery key={p.id} imgs={imgs} alt={`Thảm ${p.code} ${g?.name ?? ''}`} />
+              ? <PhotoGallery key={p.id} />
               : <Swatch p={p} className="aspect-square w-full md:aspect-[16/9] rounded-xl" />}
           </div>
-          <RoomGallery slug={p.id} code={p.code} />
+          <RoomGallery />
           <div className="order-3 rounded-xl border border-stone-200 bg-white p-5">
             <label htmlFor="qty" className="block text-sm font-semibold">Số m² cần dùng (ước lượng cũng được)</label>
             <input
@@ -83,6 +84,7 @@ export default function ProductDetail() {
             </button>
           </div>
         </div>
+        </PhotoSet>
         <div className="contents md:block">
           <div className="order-2">
           <p className="text-sm font-medium text-brand">{g?.name}</p>
