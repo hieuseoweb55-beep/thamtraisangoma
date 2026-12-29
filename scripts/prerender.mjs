@@ -19,6 +19,7 @@ const bodyHtml = (a) => a.body.map((b) => {
   if (b.t === 'p') return `<p>${rich(b.x)}</p>`;
   if (b.t === 'note') return `<p><em>${e(b.x)}</em></p>`;
   if (b.t === 'ul') return `<ul>${b.x.map((x) => `<li>${rich(x)}</li>`).join('')}</ul>`;
+  if (b.t === 'ol') return `<ol>${b.x.map((x) => `<li>${rich(x)}</li>`).join('')}</ol>`;
   return `<table><thead><tr>${b.head.map((h) => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }).join('\n');
 
