@@ -15,7 +15,7 @@ if (fs.existsSync(CONFIG)) for (const line of fs.readFileSync(CONFIG, 'utf8').sp
 }
 const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
 const KEY = process.env.ZALO_GATEWAY_KEY || '';
-const PAUSE_MIN = Number(process.env.HUMAN_PAUSE_MIN || 30); // anh nhắn tay vào cuộc trò chuyện thì AI nghỉ chừng này phút
+const PAUSE_MIN = Number(process.env.HUMAN_PAUSE_MIN || 10); // anh nhắn tay thì AI nghỉ chừng này phút, tính từ tin nhắn tay cuối cùng
 const MAX_PER_MIN = 6; // chặn một khách gửi dồn dập
 const log = (...a) => console.log(new Date().toLocaleTimeString('vi-VN'), ...a);
 const dung = (ma, ...a) => { console.error(...a); process.exit(ma); };
