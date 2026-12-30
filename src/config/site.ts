@@ -9,6 +9,8 @@ export const site = raw as {
   zalo: string;
   telegram: string;
   address: string;
+  /** Trang chính thức của shop trên mạng xã hội, để Google nối với web. */
+  profiles?: string[];
   email: string;
   showProductImages: boolean;
   bigOrderM2: number;

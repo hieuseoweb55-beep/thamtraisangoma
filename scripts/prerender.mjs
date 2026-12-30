@@ -66,7 +66,7 @@ const image = (html) => html.match(/<main.*?<img[^>]* src="(\/anh\/[^"]+)"/s)?.[
 for (const path of rest) {
   const { html, seo } = render(path);
   if (seo.noindex) throw new Error(`${path} nằm trong sitemap nhưng không có nội dung`);
-  page(path, seo.title, seo.description, html, seo.ld ?? (path === '/' ? websiteLd(base, cfg.brandName, cfg.tagline) : undefined), image(html), { canonical: seo.path });
+  page(path, seo.title, seo.description, html, seo.ld, image(html), { canonical: seo.path });
 }
 const nf = render('/404');
 page('/404', nf.seo.title, nf.seo.description, nf.html, undefined, undefined, { file: '/404.html', noindex: true });

@@ -33,6 +33,23 @@ export function websiteLd(siteUrl: string, brand: string, description: string) {
   return { '@context': 'https://schema.org', '@type': 'WebSite', name: brand, url: siteUrl.replace(/\/$/, ''), inLanguage: 'vi', description };
 }
 
+/** Trang chủ: thông tin web và cửa hàng cho Google. Chỉ ghi điều đang công khai ở chân trang. */
+export function homeLd(cfg: { siteUrl: string; brandName: string; tagline: string; phone: string; address: string; profiles?: string[] }) {
+  const base = cfg.siteUrl.replace(/\/$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', '@id': `${base}/#web`, name: cfg.brandName, url: `${base}/`, inLanguage: 'vi', description: cfg.tagline, publisher: { '@id': `${base}/#cua-hang` } },
+      {
+        '@type': 'HomeGoodsStore', '@id': `${base}/#cua-hang`, name: cfg.brandName, url: `${base}/`, logo: `${base}/logo.png`, image: `${base}/logo.png`,
+        telephone: `+84${cfg.phone.replace(/\D/g, '').replace(/^0/, '')}`,
+        address: { '@type': 'PostalAddress', streetAddress: cfg.address, addressLocality: 'Thành phố Hồ Chí Minh', addressCountry: 'VN' },
+        ...(cfg.profiles?.length ? { sameAs: cfg.profiles } : {}),
+      },
+    ],
+  };
+}
+
 export const viDate = (iso: string) => {
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
