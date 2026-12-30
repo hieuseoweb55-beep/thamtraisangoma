@@ -112,6 +112,17 @@ export default function Catalog() {
           </div>
         </div>
       )}
+      <details className="mt-12 rounded-xl border border-stone-200 bg-white p-5">
+        <summary className="cursor-pointer font-semibold">Danh sách đầy đủ {items.length} mã theo dòng</summary>
+        {lines.map((l) => (
+          <div key={l} className="mt-4">
+            <h2 className="text-sm font-semibold text-stone-600">{l}</h2>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {items.filter((x) => x.l === l).map((x) => <Link key={x.s} to={`/mau-tham/${x.s}`} className="text-brand hover:underline">{x.c}</Link>)}
+            </div>
+          </div>
+        ))}
+      </details>
     </div>
   );
 }

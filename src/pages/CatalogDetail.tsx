@@ -4,6 +4,7 @@ import { ArrowLeft, Check } from 'lucide-react';
 import { site } from '../config/site';
 import { useQuote } from '../context/QuoteContext';
 import { useSeo } from '../lib/seo';
+import { breadcrumbLd } from '../lib/ld';
 import { catId } from '../lib/quoteItem';
 import { catBySlug, imagesOf, sameLine, specsOf, typeLabel } from '../lib/catalogItem';
 import StockBox from '../components/StockBox';
@@ -25,9 +26,11 @@ export default function CatalogDetail() {
   const kind = x ? typeLabel[x.t] ?? 'Thảm' : '';
 
   useSeo(
-    x ? `Thảm ${x.c} dòng ${x.l}` : 'Không tìm thấy mã thảm',
+    x ? `${kind} ${x.c} dòng ${x.l}` : 'Không tìm thấy mã thảm',
     x ? `${kind} ${x.c} dòng ${x.l}.${rows.length ? ' ' + rows.slice(0, 4).map(([k, v]) => `${k}: ${v}`).join(', ') + '.' : ''} Nhập số m² để nhận báo giá.` : 'Mã thảm không tồn tại.',
     `/mau-tham/${slug}`,
+    x ? breadcrumbLd(site.siteUrl, [['Trang chủ', '/'], ['Mã thảm', '/mau-tham'], [`${kind} ${x.c}`, `/mau-tham/${x.s}`]]) : undefined,
+    !x,
   );
 
   if (!x) {
@@ -77,7 +80,7 @@ export default function CatalogDetail() {
           <p className="text-sm font-medium text-brand">
             <Link to={`/mau-tham?dong=${encodeURIComponent(x.l)}`} className="hover:underline">{x.l}</Link> · {kind}
           </p>
-          <h1 className="text-4xl font-bold">{x.c}</h1>
+          <h1 className="text-4xl font-bold">Thảm {x.c}</h1>
 
           <PriceBlock slug={x.s} m2={0} />
           </div>

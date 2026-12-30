@@ -10,6 +10,9 @@ export default function Footer() {
           <p className="mt-1 max-w-xs font-medium text-stone-700">{site.slogan}</p>
           <p className="mt-1 max-w-xs">{site.tagline}</p>
         </div>
+        <nav aria-label="Các mục chính" className="space-y-1">
+          {[['/mau-tham', 'Tất cả mã thảm'], ['/san-pham', 'Thảm trơn'], ['/tin-tuc', 'Tin tức và kiến thức'], ['/cong-cu', 'Công cụ tính toán'], ['/hoi-dap', 'Hỏi đáp và cách đặt hàng']].map(([to, label]) => <p key={to}><Link className="hover:text-brand" to={to}>{label}</Link></p>)}
+        </nav>
         <div className="space-y-1 pr-16 sm:pr-0">
           {site.phone && <p>Điện thoại: <a className="text-brand" href={phoneHref}>{site.phone}</a></p>}
           {zaloHref && <p>Zalo: <a className="text-brand" href={zaloHref} target="_blank" rel="noopener noreferrer">{site.phone}</a></p>}

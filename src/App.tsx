@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ChatWidget from './components/ChatWidget';
@@ -38,7 +38,6 @@ function ScrollTop() {
 export default function App() {
   return (
     <QuoteProvider>
-      <BrowserRouter>
         <ScrollTop />
         <div className="flex min-h-screen flex-col">
           <Header />
@@ -68,10 +67,9 @@ export default function App() {
             </Routes>
           </main>
           <Footer />
-          <FloatingContact />
-          <ChatWidget />
+          {/* Nút liên hệ và khung chat chỉ có trên trình duyệt, không nằm trong HTML dựng sẵn. */}
+          {typeof window !== 'undefined' && <><FloatingContact /><ChatWidget /></>}
         </div>
-      </BrowserRouter>
     </QuoteProvider>
   );
 }

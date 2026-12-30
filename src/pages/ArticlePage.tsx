@@ -18,7 +18,9 @@ export default function ArticlePage() {
   const a = articleBySlug(slug);
   useSeo(a?.title ?? 'Không tìm thấy bài viết', a?.description ?? '', `/tin-tuc/${slug}`, a ? articleLd(a, site.siteUrl, site.brandName) : undefined);
   if (!a) return <NotFound />;
-  const more = articles.filter((x) => x.slug !== a.slug).slice(0, 3);
+  // Ba bài liền sau trong danh sách (hết thì quay vòng), để bài nào cũng có bài khác dẫn tới.
+  const at = articles.indexOf(a);
+  const more = [...articles.slice(at + 1), ...articles.slice(0, at)].slice(0, 3);
   // Ảnh đầu bài trùng ảnh đại diện thì chỉ hiện một lần, ở đầu trang (kèm chú thích).
   const lead = a.body.find((b) => b.t === 'img');
   const same = lead?.t === 'img' && lead.src === a.cover ? lead : undefined;

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { productById } from '../data/products';
 import { groupBySlug } from '../data/groups';
+import { catBySlug } from '../lib/catalogItem';
 import StockBox from '../components/StockBox';
 import PriceBlock from '../components/PriceBlock';
 import { Swatch } from '../components/ProductTile';
@@ -24,7 +25,10 @@ export default function ProductDetail() {
   useSeo(
     p ? `Thảm ${p.code} ${g?.name ?? ''}` : 'Không tìm thấy mã thảm',
     p ? `Thảm ${p.type === 'cuon' ? 'cuộn' : 'tấm'} ${p.code} nhóm ${g?.name}, màu ${p.color.toLowerCase()}, ${p.thickness}, ${p.weight}. Nhập số m² để nhận báo giá.` : 'Mã thảm không tồn tại.',
-    `/san-pham/${id}`,
+    // Mã thảm trơn có cả trang /mau-tham (đủ thông số hơn). Báo Google lấy trang đó làm bản chính để không bị trùng.
+    catBySlug(id) ? `/mau-tham/${id}` : `/san-pham/${id}`,
+    undefined,
+    !p,
   );
 
   if (!p) {
@@ -88,7 +92,7 @@ export default function ProductDetail() {
         <div className="contents md:block">
           <div className="order-2">
           <p className="text-sm font-medium text-brand">{g?.name}</p>
-          <h1 className="text-4xl font-bold">{p.code}</h1>
+          <h1 className="text-4xl font-bold">Thảm {p.code}</h1>
           <PriceBlock slug={p.id} m2={0} />
           </div>
           <div className="order-4">
