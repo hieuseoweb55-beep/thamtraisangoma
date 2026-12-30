@@ -8,7 +8,7 @@ export type Block =
   | { t: 'table'; head: string[]; rows: string[][] }
   | { t: 'note'; x: string }
   | { t: 'img'; src: string; alt: string; w?: number; h?: number; cap?: string }
-  | { t: 'video'; id: string; title: string; cap?: string }; // id: mã video YouTube, dạng dọc (Shorts)
+  | { t: 'video'; id: string; title: string; cap?: string; wide?: boolean }; // id: mã video YouTube. Mặc định khung dọc 9:16 (Shorts), wide: khung ngang 16:9
 
 export type Category = 'Kiến thức' | 'Thi công' | 'Giá cả';
 export const categories: Category[] = ['Kiến thức', 'Thi công', 'Giá cả'];
@@ -105,6 +105,7 @@ export const articles: Article[] = [
     tool: { to: '/cong-cu/tinh-m2', label: 'Tính m² thảm cho phòng của bạn' },
     body: [
       { t: 'p', x: 'Một khách sạn không nên dùng một loại thảm cho mọi chỗ. Phòng nghỉ cần êm, hành lang phải chịu vali, nhà hàng dễ đổ thức ăn, còn cầu thang cần an toàn. Dưới đây là cách chia theo khu vực và cách tính lượng thảm cuộn.' },
+      { t: 'video', id: 'joCSRJo2BTY', title: 'Thảm khách sạn: chọn theo từng khu vực thế nào?', cap: 'Video tóm tắt bài viết, 82 giây. Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa', wide: true },
       { t: 'img', src: '/anh/tham-khach-san-chon-theo-khu-vuc/1.jpg', alt: 'Phòng ngủ khách sạn trải thảm vân loang xám (ảnh minh họa)', w: 1376, h: 768, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
       { t: 'h2', x: '1. Phòng nghỉ' },
       { t: 'p', x: 'Thảm trong phòng thường mòn trước ở ba chỗ: cạnh giường, trước bàn làm việc và lối vào. Nên chọn tông trung tính, có vân nhẹ. Nền trơn một màu dễ lộ dấu chân và vết bẩn hơn.' },

@@ -6,6 +6,10 @@ Danh mục: Kiến thức. Đăng 29/12/2026, cập nhật 29/12/2026. Nguồn: 
 
 Một khách sạn không nên dùng một loại thảm cho mọi chỗ. Phòng nghỉ cần êm, hành lang phải chịu vali, nhà hàng dễ đổ thức ăn, còn cầu thang cần an toàn. Dưới đây là cách chia theo khu vực và cách tính lượng thảm cuộn.
 
+[Video: Thảm khách sạn: chọn theo từng khu vực thế nào?](https://www.youtube.com/watch?v=joCSRJo2BTY)
+
+*Video tóm tắt bài viết, 82 giây. Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa*
+
 ![Phòng ngủ khách sạn trải thảm vân loang xám (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-khach-san-chon-theo-khu-vuc/1.jpg)
 
 *Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa*
