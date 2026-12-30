@@ -11,7 +11,10 @@
   "triggers": { "crons": ["*/15 * * * *"] },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application",
+    // Mọi trang đều được dựng sẵn thành HTML khi build. Địa chỉ không có thật trả về mã 404 (trước đây trả 200, Google coi là trang rác).
+    "not_found_handling": "404-page",
+    // /tin-tuc/ten-bai mở thẳng, không chuyển hướng sang bản có dấu / ở cuối (khớp sitemap và canonical).
+    "html_handling": "drop-trailing-slash",
     "run_worker_first": ["/api/*"]
   },
   // Giữ biến đặt trên dashboard Cloudflare. Thiếu dòng này, mỗi lần cập nhật web sẽ xóa các biến loại Text (loại Secret thì không bị).

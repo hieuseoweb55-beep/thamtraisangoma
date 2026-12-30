@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "node --experimental-strip-types scripts/gen-public.mjs && vite build && node --experimental-strip-types scripts/prerender.mjs",
+    "build": "node --experimental-strip-types scripts/gen-public.mjs && vite build && vite build --ssr src/entry-server.tsx --outDir .ssr && node --experimental-strip-types scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
     "test": "node --experimental-strip-types scripts/test-calc.mjs && node --experimental-strip-types scripts/test-floor.mjs && node --experimental-strip-types scripts/test-packaging.mjs && node --experimental-strip-types scripts/test-worker.mjs && node --experimental-strip-types scripts/test-stock.mjs && node --experimental-strip-types scripts/test-search.mjs && node --experimental-strip-types scripts/test-goma.mjs && node --experimental-strip-types scripts/test-hub.mjs && node --experimental-strip-types scripts/test-ai.mjs",

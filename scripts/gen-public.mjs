@@ -32,10 +32,12 @@ export const toMarkdown = (a) => {
 mkdirSync('public/tin-tuc', { recursive: true });
 for (const a of articles) writeFileSync(`public/tin-tuc/${a.slug}.md`, toMarkdown(a));
 
-const paths = ['/', '/cong-cu', ...tools.map((t) => t.to), '/tin-tuc', ...articles.map((a) => `/tin-tuc/${a.slug}`), '/mau-tham', ...catalog.map((c) => `/mau-tham/${c.s}`), '/tu-van', '/san-pham', ...products.map((p) => `/san-pham/${p.id}`), '/bao-gia', '/hoi-dap'];
-const today = new Date().toISOString().slice(0, 10);
-const lastmod = (p) => (p.startsWith('/tin-tuc/') ? articles.find((a) => `/tin-tuc/${a.slug}` === p)?.updated ?? today : today);
-writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${base}${p === '/' ? '' : p}${p === '/' ? '/' : ''}</loc><lastmod>${lastmod(p)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+const paths = ['/', '/cong-cu', ...tools.map((t) => t.to), '/tin-tuc', ...articles.map((a) => `/tin-tuc/${a.slug}`), '/mau-tham', ...catalog.map((c) => `/mau-tham/${c.s}`), '/tu-van', '/san-pham', ...products.filter((p) => !catalog.some((c) => c.s === p.id)).map((p) => `/san-pham/${p.id}`), '/bao-gia', '/hoi-dap'];
+// Chỉ ghi ngày sửa khi biết chắc (bài viết và trang liệt kê bài). Ghi ngày hôm nay cho mọi trang thì Google sẽ bỏ qua cả cột này.
+const newest = articles.map((a) => a.updated).sort().at(-1);
+const lastmod = (p) => (p === '/' || p === '/tin-tuc' ? newest : articles.find((a) => `/tin-tuc/${a.slug}` === p)?.updated);
+const lastmodTag = (p) => (lastmod(p) ? `<lastmod>${lastmod(p)}</lastmod>` : '');
+writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${base}${p === '/' ? '' : p}${p === '/' ? '/' : ''}</loc>${lastmodTag(p)}</url>`).join('\n')}\n</urlset>\n`);
 writeFileSync('public/robots.txt', `User-agent: *\nAllow: /\nDisallow: /api\n\nSitemap: ${base}/sitemap.xml\n`);
 
 writeFileSync('public/llms.txt', [

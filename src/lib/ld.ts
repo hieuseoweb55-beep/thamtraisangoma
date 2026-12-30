@@ -19,6 +19,16 @@ export function articleLd(a: LdArticle, siteUrl: string, brand: string) {
   };
 }
 
+/** Đường dẫn phân cấp (Trang chủ > Mã thảm > C4). Mục cuối là trang hiện tại. */
+export function breadcrumbLd(siteUrl: string, items: [name: string, path: string][]) {
+  const base = siteUrl.replace(/\/$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: base + path })),
+  };
+}
+
 export function websiteLd(siteUrl: string, brand: string, description: string) {
   return { '@context': 'https://schema.org', '@type': 'WebSite', name: brand, url: siteUrl.replace(/\/$/, ''), inLanguage: 'vi', description };
 }
