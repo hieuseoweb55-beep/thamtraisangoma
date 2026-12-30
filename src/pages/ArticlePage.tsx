@@ -44,7 +44,7 @@ export default function ArticlePage() {
           );
           if (b.t === 'video') return (
             <figure key={i}>
-              <iframe src={`https://www.youtube-nocookie.com/embed/${b.id}`} title={b.title} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="mx-auto aspect-[9/16] w-full max-w-xs rounded-xl border border-stone-200 bg-stone-900" />
+              <iframe src={`https://www.youtube-nocookie.com/embed/${b.id}`} title={b.title} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className={`mx-auto w-full rounded-xl border border-stone-200 bg-stone-900 ${b.wide ? 'aspect-video' : 'aspect-[9/16] max-w-xs'}`} />
               {b.cap && <figcaption className="mt-1.5 text-center text-xs text-stone-500">{b.cap}</figcaption>}
             </figure>
           );
