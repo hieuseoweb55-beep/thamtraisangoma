@@ -4,7 +4,7 @@ import { site } from '../config/site';
 import { groups } from '../data/groups';
 import { products } from '../data/products';
 import { sortedArticles } from '../data/articles';
-import { viDate } from '../lib/ld';
+import { homeLd, viDate } from '../lib/ld';
 import { tools } from '../data/tools';
 import { faq } from '../data/faq';
 import { useSeo } from '../lib/seo';
@@ -21,6 +21,7 @@ export default function Home() {
     'Tin tức, kiến thức và công cụ về thảm trải sàn',
     'Hướng dẫn chọn thảm trải sàn, phân loại thảm cuộn và thảm tấm, cách đọc thông số, giá cả, cách lót, kèm công cụ tính số m² và so sánh báo giá.',
     '/',
+    homeLd(site),
   );
   return (
     <>
