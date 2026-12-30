@@ -3,6 +3,7 @@
 > Bạn chọn, bạn quyết, bạn làm chủ. Kiến thức, công cụ tính toán và báo giá cho người đang cần thảm trải sàn. Trang tin tức, kiến thức và công cụ tính toán về thảm trải sàn (tiếng Việt). Người vận hành cũng bán thảm trơn, phần danh mục mã thảm và báo giá là hàng của người bán, các bài kiến thức không nhằm quảng cáo.
 
 ## Tin tức và kiến thức (bản Markdown)
+- [Easy Carpet: chọn thảm trải sàn mà tự mình nắm được con số](https://easycarpet.io.vn/tin-tuc/gioi-thieu-easy-carpet.md): Easy Carpet là ai: trang chia sẻ kiến thức, công cụ tính m² miễn phí và báo giá thảm trải sàn, với 228 mã để xem, lọc và cách đặt hàng rõ ràng. (Kiến thức, cập nhật 2026-12-30)
 - [Vệ sinh thảm văn phòng: lịch làm thế nào để thảm bền màu lâu?](https://easycarpet.io.vn/tin-tuc/lich-ve-sinh-tham-van-phong.md): Lịch hút bụi, xử lý vết bẩn và giặt thảm văn phòng theo mức đi lại, kèm ví dụ lịch cho văn phòng 100 m² và các lỗi hay gặp. (Kiến thức, cập nhật 2026-12-29)
 - [Thảm khách sạn: chọn theo từng khu vực thế nào?](https://easycarpet.io.vn/tin-tuc/tham-khach-san-chon-theo-khu-vuc.md): Cách chọn thảm khách sạn cho phòng nghỉ, hành lang, sảnh, nhà hàng và cầu thang, tuổi thọ tham khảo từng loại, kèm ví dụ tính m² thảm cuộn. (Kiến thức, cập nhật 2026-12-29)
 - [Chọn thảm cuộn: trơn hay hoa văn, sợi vòng hay sợi cắt?](https://easycarpet.io.vn/tin-tuc/chon-tham-cuon-tron-hay-hoa-van.md): Các điểm nên xem trước khi chốt thảm cuộn: kiểu sợi, chất sợi, mật độ, trơn hay hoa văn, khổ thảm, đường nối và lớp lót, kèm ví dụ tính m². (Kiến thức, cập nhật 2026-12-28)
