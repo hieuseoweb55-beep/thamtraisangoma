@@ -6,6 +6,10 @@ Danh mục: Kiến thức. Đăng 29/12/2026, cập nhật 29/12/2026. Nguồn: 
 
 Nhiều nơi chỉ giặt thảm khi đã thấy xỉn. Lúc đó cát bụi đã nằm sâu trong chân sợi, cọ vào sợi mỗi khi có người bước qua và làm mặt thảm xơ dần. Giữ thảm bền chủ yếu là làm đều những việc nhỏ.
 
+[Video: Vệ sinh thảm văn phòng: lịch làm thế nào để thảm bền màu lâu?](https://www.youtube.com/watch?v=uuvTemsKkZM)
+
+*Video tóm tắt bài viết, 81 giây. Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa*
+
 ![Văn phòng trải thảm tối màu (ảnh minh họa)](https://easycarpet.io.vn/anh/lich-ve-sinh-tham-van-phong/1.jpg)
 
 *Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa*
