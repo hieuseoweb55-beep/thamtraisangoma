@@ -243,6 +243,7 @@ export const articles: Article[] = [
     tool: { to: '/cong-cu/chon-tham', label: 'Dùng công cụ gợi ý loại thảm' },
     body: [
       { t: 'p', x: 'Nhiều nơi chỉ giặt thảm khi đã thấy xỉn. Lúc đó cát bụi đã nằm sâu trong chân sợi, cọ vào sợi mỗi khi có người bước qua và làm mặt thảm xơ dần. Giữ thảm bền chủ yếu là làm đều những việc nhỏ.' },
+      { t: 'video', id: 'uuvTemsKkZM', title: 'Vệ sinh thảm văn phòng: lịch làm thế nào để thảm bền màu lâu?', cap: 'Video tóm tắt bài viết, 81 giây. Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa', wide: true },
       { t: 'img', src: '/anh/lich-ve-sinh-tham-van-phong/1.jpg', alt: 'Văn phòng trải thảm tối màu (ảnh minh họa)', w: 1376, h: 768, cap: 'Ảnh phối cảnh do AI tạo, chỉ mang tính minh họa' },
       { t: 'h2', x: 'Chặn bẩn ngay từ cửa' },
       { t: 'p', x: 'Phần lớn bụi đất đi vào theo đế giày. Một tấm chùi chân đủ dài ở cửa, loại giữ được cả cát và nước, giúp giảm rõ lượng bẩn mang vào trong. Tấm chùi chân cũng phải được hút và giặt, nếu không nó trở thành nguồn bẩn.' },
