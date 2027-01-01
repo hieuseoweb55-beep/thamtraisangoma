@@ -26,11 +26,11 @@ Cầu thang là chỗ thảm chịu lực gắt nhất trong nhà: mỗi bước
 - Bẻ gập mẫu thảm: nếu lộ nhiều đế giữa các hàng sợi thì mật độ thấp, không nên dùng cho cầu thang.
 - Màu trung tính có lẫn sắc độ hoặc hoa văn nhỏ sẽ che bụi tốt hơn màu trơn rất sáng hay rất tối.
 
-![Cầu thang cong trải thảm hoa văn (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/3.jpg)
+![Cầu thang trải dải thảm kẻ sọc (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/3.jpg)
 
 *Ảnh minh họa: Pexels*
 
-![Mặt thảm dệt chắc (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/7.jpg)
+![Thảm hoa văn nhiều màu (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/7.jpg)
 
 *Ảnh minh họa: Pexels*
 
@@ -38,7 +38,7 @@ Cầu thang là chỗ thảm chịu lực gắt nhất trong nhà: mỗi bước
 
 Đo chiều sâu mặt bậc cộng chiều cao bậc, cộng thêm phần bo mép, rồi nhân với số bậc. Ví dụ bậc sâu 28 cm, cao 17 cm, bo mép 3 cm thì mỗi bậc cần 48 cm chiều dài. Cầu thang 17 bậc cần khoảng 8,2 m dải, chưa tính chiếu nghỉ. Chiếu nghỉ đo riêng. Thảm hoa văn cần thêm phần so hoa, nên để thợ tính.
 
-![Thảm hoa văn dùng cho cầu thang (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/10.jpg)
+![Các tấm thảm hoa văn (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/10.jpg)
 
 *Ảnh minh họa: Pexels*
 
@@ -46,7 +46,7 @@ Cầu thang là chỗ thảm chịu lực gắt nhất trong nhà: mỗi bước
 
 Thảm phải được cố định chắc, không nhăn, không phồng. Mép dải cần viền gọn. Hễ thấy thảm xê dịch hay bong ở mũi bậc thì sửa ngay, vì đó là chỗ dễ vấp.
 
-![Cầu thang trải dải thảm kẻ sọc (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/4.jpg)
+![Cầu thang cong trải kín thảm xanh, nhìn từ trên (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/4.jpg)
 
 *Ảnh minh họa: Pexels*
 
@@ -54,7 +54,7 @@ Thảm phải được cố định chắc, không nhăn, không phồng. Mép d
 
 Cầu thang thuộc khu đi lại nhiều. Một hướng dẫn bảo trì thảm thương mại khuyến nghị khu lưu lượng cao nên hút bụi hằng ngày; ở nhà, bạn có thể giãn hơn nhưng đừng để bụi cát đọng ở góc bậc vì cát làm mòn chân sợi. Đổ nước thì thấm ngay bằng khăn trắng sạch, không chà.
 
-![Bậc thang trải thảm màu sáng nhìn từ trên (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/5.jpg)
+![Mặt thảm dệt chắc (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-cau-thang-chon-soi-kieu-trai/5.jpg)
 
 *Ảnh minh họa: Pexels*
 

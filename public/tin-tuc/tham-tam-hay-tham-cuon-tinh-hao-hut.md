@@ -29,7 +29,7 @@ Ví dụ tính cho sàn 10 m × 12 m, tức 120 m²:
 
 Chênh khoảng 8 m². Đây là ví dụ để so sánh, số thật phụ thuộc mặt bằng và hướng trải, nên để thợ đo.
 
-![Phòng họp có thảm trải dưới bàn (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-tam-hay-tham-cuon-tinh-hao-hut/4.jpg)
+![Sàn văn phòng trải thảm cạnh vách kính có rèm (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-tam-hay-tham-cuon-tinh-hao-hut/4.jpg)
 
 *Ảnh minh họa: Pexels*
 
@@ -51,7 +51,7 @@ Chênh khoảng 8 m². Đây là ví dụ để so sánh, số thật phụ thu�
 
 Điểm yếu của thảm tấm là đường ghép vẫn nhìn thấy và thường không êm bằng thảm cuộn. Điểm yếu của thảm cuộn là khi hỏng một chỗ thì khó vá cho đẹp, và vận chuyển cuộn dài cần đường đi đủ rộng.
 
-![Người vận chuyển hai cuộn thảm (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-tam-hay-tham-cuon-tinh-hao-hut/6.jpg)
+![Hành lang trải thảm dài (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-tam-hay-tham-cuon-tinh-hao-hut/6.jpg)
 
 *Ảnh minh họa: Pexels*
 
@@ -62,7 +62,7 @@ Chênh khoảng 8 m². Đây là ví dụ để so sánh, số thật phụ thu�
 3. Với thảm tấm, mua dư một ít viên cùng lô để thay sau này.
 4. Kiểm tra sàn khô và phẳng trước ngày thi công.
 
-![Hành lang trải thảm dài (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-tam-hay-tham-cuon-tinh-hao-hut/7.jpg)
+![Các cuộn thảm hoa văn dựng cạnh nhau (ảnh minh họa)](https://easycarpet.io.vn/anh/tham-tam-hay-tham-cuon-tinh-hao-hut/7.jpg)
 
 *Ảnh minh họa: Pexels*
 
